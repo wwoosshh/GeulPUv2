@@ -69,7 +69,8 @@ a token, a tool result, the quantization — and see the effect of that one chan
 
 ## Install
 
-Windows 10 or 11 (64-bit) with an NVIDIA RTX 30-series or newer card (CUDA), or another GPU with Vulkan 1.3 such as an AMD Radeon;
+Windows 10 or 11 (64-bit) with an NVIDIA RTX 30-series or newer card (CUDA — from 0.24.1 also NVIDIA cards with compute capability 7.x
+such as the Tesla V100), or another GPU with Vulkan 1.3 such as an AMD Radeon;
 from 0.13.0 also Linux x86-64 (glibc 2.34 or later) with an NVIDIA card. Small models need 6 GB of graphics memory; 7B and 8B models
 need 8 GB (Q4_K_M) or 12 GB (Q8_0).
 
@@ -155,7 +156,7 @@ set through every step.
 | 1 vs 8 concurrent requests — lm-evaluation-harness, gsm8k (100 items) | identical | 41 of 100 generations changed (b11643) |
 | Speculative decoding on vs off | identical tokens and logits (17 requests × right, wrong and half-wrong drafts) | 2 of 8 greedy answers changed (b11721, `ngram-simple`) |
 | Prompt cache restored from disk vs recomputed — 54 agent requests | identical (1,728 steps) | — |
-| Another GPU — RTX 3080 Ti · 4070 Ti · 5070 · Radeon RX 9060 XT (exact mode) | identical (82,673 steps) | — |
+| Another GPU — RTX 3080 Ti · 4070 Ti · 5070 · Radeon RX 9060 XT · Tesla V100 (exact mode) | identical (82,673 steps) | — |
 
 llama.cpp does not aim for batch-invariant output; the comparison shows what changes when there is no such contract.
 
@@ -209,7 +210,8 @@ Head sizes 64 · 96 · 128 are accepted, including models that apply RoPE to onl
 the server runs each model file's own chat template with a jinja interpreter that matches transformers byte for byte. Qwen2.5 (7B and
 larger) and Qwen3 take up to 131,072 tokens of context with YaRN. Files whose metadata already asks for RoPE scaling
 (`rope.scaling.type` — community "128K" GGUFs and the like) are refused in every architecture; for Qwen2.5 · Qwen3, the same model's
-file without it reaches 131,072 tokens through this YaRN. GPUs: NVIDIA RTX 30-series and newer on CUDA; other GPUs with Vulkan 1.3
+file without it reaches 131,072 tokens through this YaRN. GPUs: NVIDIA RTX 30-series and newer on CUDA, and from 0.24.1 cards with compute capability 7.x
+(Tesla V100 · T4, RTX 20, GTX 16) on CUDA with replacement instructions; other GPUs with Vulkan 1.3
 (verified on an AMD Radeon RX 9060 XT — on GPUs with 32 KB of shared memory, such as AMD's Windows driver, F16 · BF16 · F32 files
 don't run yet). Qwen3.5, Qwen3.6 MoE, Gemma 4, Gemma 3 and the deepseek2 models run on CUDA only for now. Releases are built for Windows x64 and Linux
 x86-64 (Linux: CUDA — tested under WSL2 and on native Linux — and Vulkan, checked on a Tesla V100 with 0.24.0). Not yet: other architectures (Phi, GLM-4.5 · 4.6 · 4.7 · 5.x — only GLM-4.7-Flash runs, …), other

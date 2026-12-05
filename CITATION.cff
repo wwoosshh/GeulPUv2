@@ -8,8 +8,8 @@ authors:
     affiliation: "Chungwoon University"
     alias: "wwoosshh"
     website: "https://github.com/wwoosshh"
-version: "0.24.0"
-date-released: "2026-11-21"
+version: "0.24.1"
+date-released: "2026-12-06"
 doi: "10.5281/zenodo.23548056"
 license: MIT
 repository-code: "https://github.com/wwoosshh/GeulPUv2"
