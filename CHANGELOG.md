@@ -6,6 +6,19 @@ with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
 
+## 0.24.1 — CUDA on NVIDIA cards with compute capability 7.x (Tesla V100) (2026-12-06)
+
+One feature on the 0.24 line. Under the [versioning rules](docs/versioning.md) it would make a MINOR release; it ships as 0.24.1 so that 0.25.0 stays the Inkling 2 release (still in progress). Outputs of 0.24.0 are unchanged: on cards with compute capability 8.0 or higher the CUDA modules are built byte-identical to 0.24.0's, and the inference servers and the Vulkan path are the same executables as in 0.24.0.
+
+### Added
+
+- **NVIDIA cards with compute capability 7.x (Tesla V100 · T4, RTX 20, GTX 16) now run on CUDA.** They lack the integer tensor-product
+  instruction GeulPU's kernels use, so until now they could not use the CUDA path. The app now looks at the device and builds its CUDA
+  modules with replacement instructions (`--target sm_70` of the PTX backend — the kernel sources are unchanged). The values are the
+  same bit for bit; prompt processing is slower than on cards that have the instruction. Fast mode, the 8-bit KV cache and the CUDA-only architectures (Qwen3.5, Gemma …) run on
+  these cards too. Checked on a Tesla V100 under Linux and Windows (on Windows this release package's reproducibility check gave all
+  32 problems equal to the reference outputs) — see sections 1 and 7 of [docs/support.md](docs/support.md).
+
 ## 0.24.0 — More models: Gemma 3 · Gemma 4 E2B · E4B · 26B-A4B · 31B · GLM-4.7-Flash · Kanana-2 · Korean 7–12B models; MoE expert cache; full logit rows (2026-11-21)
 
 GeulPU runs more models: two new architectures (gemma3 — Gemma 3 from 270M to 27B; deepseek2 — GLM-4.7-Flash and Kanana-2-30B-A3B), the rest of the Gemma 4 family (E2B · E4B · 26B-A4B · 31B) and three Korean models (A.X 4.0 Light, Mi:dm 2.0, Kanana 1.5). MoE models that do not fit in graphics memory get an expert cache, and long prompts and MoE decoding are faster on the newer architectures. The server can return the full logit row of every step (`geulpu.logits`) for outside tools. Models that earlier versions accept give the same output bits as before.

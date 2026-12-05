@@ -25,7 +25,8 @@ pipx install geulpu        # or: uv tool install geulpu   ·   or: pip install g
 geulpu                     # opens http://127.0.0.1:44544 in your browser
 ```
 
-- Needs an NVIDIA RTX 30 series or newer (CUDA), or another GPU with Vulkan 1.3 (AMD Radeon, ...), and an up-to-date graphics driver.
+- Needs an NVIDIA RTX 30 series or newer (CUDA — from 0.24.1 also NVIDIA cards with compute capability 7.x such as the Tesla V100), or
+  another GPU with Vulkan 1.3 (AMD Radeon, ...), and an up-to-date graphics driver.
 - Models, the kernels built for your GPU, results and settings live in `%USERPROFILE%\GeulPU` (set `GEULPU_HOME` to move it).
   Uninstalling the package leaves that folder alone.
 - Options: `geulpu --port 44600`, `geulpu --data D:\GeulPU` (data folder), `geulpu --no-open` (don't open the browser) — the Korean
