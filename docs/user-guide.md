@@ -17,14 +17,14 @@ makes it different, with the measurements. The [README](../README.md) has the ov
 | | |
 |---|---|
 | OS | Windows 10 or 11 (64-bit), or from 0.13.0 Linux x86-64 with glibc 2.34 or later ([On Linux](#on-linux)) |
-| GPU | NVIDIA RTX 30 series or newer runs on CUDA; other GPUs (AMD Radeon, …) run on Vulkan 1.3 (Windows only) |
+| GPU | NVIDIA RTX 30 series or newer runs on CUDA (from 0.24.1 also cards with compute capability 7.x — see below); other GPUs (AMD Radeon, …) run on Vulkan 1.3 (Windows and Linux) |
 | Graphics memory | From 6 GB (small models). 7B / 8B need 8 GB (Q4_K_M) or 12 GB (Q8_0); 14B needs 12 GB or more ([table below](#which-model-fits-your-pc)) |
 | Disk | About 5 MB for the app plus 2–9 GB per model |
 | Internet | Only to find and download models and to check for new versions |
 
 Keep the graphics driver up to date. NVIDIA cards with compute capability 7.x (RTX 20, GTX 16, Tesla V100 · T4) have no integer
 tensor-product instruction: the app builds their CUDA modules with replacement instructions — the same values, with prompt
-processing slower than on cards that have the instruction (checked on a Tesla V100 under Linux only) — or uses Vulkan when the card's Vulkan driver offers cooperative matrices.
+processing slower than on cards that have the instruction (checked on a Tesla V100 under Linux and Windows) — or uses Vulkan when the card's Vulkan driver offers cooperative matrices.
 Older cards (GTX 10 and earlier) cannot use the CUDA path; the app then checks by itself whether they can run on Vulkan. On AMD, a
 Radeon RX 9060 XT has been verified.
 
@@ -654,8 +654,8 @@ flowchart LR
 
 1. The **manager** (`GeulPU.exe`) serves the UI on `127.0.0.1:44544` and opens your browser. It listens only inside this PC; if it is
    already running on that port, it just opens the page. 44544 is the code point of '글' (U+AE00).
-2. It first checks the GPU — CUDA (`nvcuda.dll`) on an NVIDIA RTX 30 or newer, otherwise Vulkan (`vulkan-1.dll`). You can change this
-   in Settings.
+2. It first checks the GPU — CUDA (`nvcuda.dll`) on an NVIDIA RTX 30 or newer, and on NVIDIA cards with compute capability 7.x whose
+   Vulkan driver offers no cooperative matrices; otherwise Vulkan (`vulkan-1.dll`). You can change this in Settings.
 3. The first time a model is used, it **builds kernels**: the kernel generator (`kernel-gen.exe`) writes GPU kernel source in geul for
    the model's architecture, shape and format, and the geul compiler's backends (`ptx-backend.exe`, `spirv-backend.exe`) turn it into
    PTX (NVIDIA) or SPIR-V (Vulkan) in the data folder — once per app version.
