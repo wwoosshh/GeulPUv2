@@ -65,7 +65,8 @@ GeulPU는 Qwen3.6-35B-A3B(MoE) · Qwen3.5 · Qwen3 · Qwen2.5 · DeepSeek-R1-Dis
 
 ## 설치
 
-Windows 10 · 11(64비트)과 NVIDIA RTX 30 시리즈 이상(CUDA), 또는 Vulkan 1.3을 지원하는 다른 GPU(AMD Radeon 등)가 필요합니다. 0.13.0부터는
+Windows 10 · 11(64비트)과 NVIDIA RTX 30 시리즈 이상(CUDA — 0.24.1부터는 Tesla V100 같은 계산 능력 7.x 의 NVIDIA 카드도),
+또는 Vulkan 1.3을 지원하는 다른 GPU(AMD Radeon 등)가 필요합니다. 0.13.0부터는
 Linux x86-64(glibc 2.34 이상)와 NVIDIA 카드에서도 돕니다. 그래픽 메모리는 작은 모델이 6 GB, 7B · 8B 모델이 8 GB(Q4_K_M) · 12 GB(Q8_0)부터입니다.
 
 **파이썬이 있다면** — 명령 한 줄([PyPI](https://pypi.org/project/geulpu/)):
@@ -146,7 +147,7 @@ python 도구/debugger.py compare q4km q8
 | 동시 요청 1 ↔ 8 — lm-evaluation-harness, gsm8k(100문항) | 같음 | 생성 100개 중 41개가 바뀜(b11643) |
 | 추측 디코딩 켬 ↔ 끔 | 토큰 · 로짓이 같음(요청 17개 × 맞는 · 틀린 · 반쯤 틀린 초안) | 탐욕 답 8개 중 2개가 바뀜(b11721, `ngram-simple`) |
 | 디스크의 프롬프트 캐시에서 복원 ↔ 다시 계산 — 에이전트 요청 54개 | 같음(1,728 스텝) | — |
-| 다른 GPU — RTX 3080 Ti · 4070 Ti · 5070 · Radeon RX 9060 XT(정밀 모드) | 같음(82,673 스텝) | — |
+| 다른 GPU — RTX 3080 Ti · 4070 Ti · 5070 · Radeon RX 9060 XT · Tesla V100(정밀 모드) | 같음(82,673 스텝) | — |
 
 llama.cpp는 배치와 상관없이 같은 출력을 목표로 하지 않습니다. 이 비교는 그런 계약이 없을 때 무엇이 바뀌는지를 보입니다.
 
@@ -196,8 +197,8 @@ GeulPU 가 직접 돌려 본 파일(앱의 **GeulPU 확인됨** — 앱에서 �
 헤드 크기 64 · 96 · 128 을 받고, RoPE 를 헤드의 일부에만 거는 모델도 받습니다. 미세조정 모델도 돕니다 — 서버가 모델 파일의 채팅 템플릿을
 그대로 실행합니다(transformers와 바이트까지 같은 jinja 해석기). Qwen2.5(7B 이상) · Qwen3는 YaRN으로 문맥 131,072 토큰까지 받습니다.
 메타데이터에 RoPE 늘이기가 이미 든 파일(`rope.scaling.type` — 커뮤니티의 "128K" GGUF 등)은 어느 구조든 받지 않습니다 —
-Qwen2.5 · Qwen3 는 같은 모델의 늘이기 없는 파일이 이 YaRN 으로 131,072 토큰까지 갑니다. GPU: NVIDIA RTX 30 시리즈 이상은 CUDA, 그
-밖의 Vulkan 1.3 GPU(AMD Radeon RX 9060 XT에서 확인 — AMD의 Windows 드라이버처럼 공유 메모리가 32 KB인 GPU에서는 F16 · BF16 · F32 파일이 아직 돌지 않음). Qwen3.5 · Qwen3.6 MoE · Gemma 4 · Gemma 3 · deepseek2 모델은 아직 CUDA 에서만 돕니다. 릴리스는 Windows x64 · Linux
+Qwen2.5 · Qwen3 는 같은 모델의 늘이기 없는 파일이 이 YaRN 으로 131,072 토큰까지 갑니다. GPU: NVIDIA RTX 30 시리즈 이상은 CUDA, 0.24.1부터는
+계산 능력 7.x 의 카드(Tesla V100 · T4, RTX 20, GTX 16)도 대체 명령의 CUDA, 그 밖의 Vulkan 1.3 GPU(AMD Radeon RX 9060 XT에서 확인 — AMD의 Windows 드라이버처럼 공유 메모리가 32 KB인 GPU에서는 F16 · BF16 · F32 파일이 아직 돌지 않음). Qwen3.5 · Qwen3.6 MoE · Gemma 4 · Gemma 3 · deepseek2 모델은 아직 CUDA 에서만 돕니다. 릴리스는 Windows x64 · Linux
 x86-64용입니다(Linux는 CUDA — WSL2와 실제 Linux에서 시험 — 와 Vulkan — 0.24.0 을 Tesla V100 에서 확인). 아직 안 되는 것: 다른 구조(Phi · GLM-4.5 · 4.6 · 4.7 · 5.x 등 — GLM 은 GLM-4.7-Flash 만), 다른 MoE
 모델(Mixtral · Qwen3-30B-A3B · DeepSeek-V3 등), 이미지 입력, Q2_K · Q3_K · IQ4_XS 밖의 IQ 형식(IQ4_XS 는 CUDA 에서), macOS
 ([자세히 — 크기 · 라이선스 · GPU 마다](사용안내.md#지원하는-모델), 환경 · 구조 · 형식 · 모델 파일마다 한 벌의 표: [지원범위.md](지원범위.md)). 앱의 **모델 찾기**는 Hugging Face 의 GGUF 모델 가운데 GeulPU 에서 실행되는
