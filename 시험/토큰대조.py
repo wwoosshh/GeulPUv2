@@ -30,6 +30,14 @@ sys.path.insert(0, HERE)
     "한국어 문장이 길게 이어질 때: 엔진은 같은 바이트면 같은 토큰을 내야 하고, 숫자 2,048 과 8,192 와 32k 같은 표기도 흔하다. 또 '따옴표' "
     "\"큰따옴표\" (괄호) [대괄호] {중괄호} <꺾쇠> 도 섞인다.",
 ]
+널글 = [                                                            # U+0000 이 든 글(PDF 에서 뽑은 글에 흔하다 — 요청의 \u0000)
+    "PDF 추출\x00텍스트 \x00\x00 끝",
+    "a\x00b \x00 c\x00\n\x00\nd",
+    "\x00",
+    "12\x0034 \x00. \x00's \x00\x00x",
+    " \x00Hello\x00 world\x00\x00\x00!\t\x00\r\n",
+    "<|im_start|>user\nA\x00B<|im_end|>\n<|im_start|>assistant\n",
+]
 채팅꼴 = [                                                           # Gemma 4 의 채팅 틀이 그리는 꼴(<|turn> · <turn|> 는 제어, <|"|> 는 사용자 정의)
     "<bos><|turn>user\nWhat is the capital of France?<turn|>\n<|turn>model\n",
     "<|turn>system\n너는 짧게 답한다.<turn|>\n<|turn>user\n대한민국의 수도는?<turn|>\n<|turn>model\n서울입니다.<turn|>\n",
@@ -55,8 +63,9 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     exe, gguf, 판 = sys.argv[1:4]
     파일들 = sys.argv[4:]
-    글들 = [g.encode("utf-8") for g in 짧은글 + 채팅꼴] + [open(f, "rb").read() for f in 파일들]
-    이름들 = [f"짧은 글 {k}" for k in range(len(짧은글))] + [f"채팅 꼴 {k}" for k in range(len(채팅꼴))] + [os.path.basename(f) for f in 파일들]
+    글들 = [g.encode("utf-8") for g in 짧은글 + 널글 + 채팅꼴] + [open(f, "rb").read() for f in 파일들]
+    이름들 = ([f"짧은 글 {k}" for k in range(len(짧은글))] + [f"널 글 {k}" for k in range(len(널글))] + [f"채팅 꼴 {k}" for k in range(len(채팅꼴))]
+           + [os.path.basename(f) for f in 파일들])
     import 품질 as QQ                                                 # noqa: E402 — llama.cpp 의 어휘만(vocab_only)
     import ctypes
     어휘 = QQ.라마어휘(판, gguf)
