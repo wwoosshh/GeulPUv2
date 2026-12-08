@@ -91,7 +91,7 @@ if ! [ -f $LB/libllama.so ]; then
   [ "$(git -C $LS rev-parse HEAD)" = "$LC" ] || { say "멈춤: llama.cpp $LT 의 커밋이 $LC 가 아니다 — $(git -C $LS rev-parse HEAD)"; exit 1; }
   PATH=$C/bin:$PATH cmake -S $LS -B $LS/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=90 \
     -DCMAKE_CUDA_COMPILER=$C/bin/nvcc -DCUDAToolkit_ROOT=$C -DLLAMA_OPENSSL=OFF -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON \
-    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF > $R/log/llama-cmake.log 2>&1 || { say "멈춤: llama.cpp cmake"; tail -20 $R/log/llama-cmake.log; exit 1; }
+    -DGGML_NATIVE=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF > $R/log/llama-cmake.log 2>&1 || { say "멈춤: llama.cpp cmake"; tail -20 $R/log/llama-cmake.log; exit 1; }
   t0=$(date +%s)
   PATH=$C/bin:$PATH cmake --build $LS/build --target llama ggml-cpu ggml-cuda -j 32 > $R/log/llama-build.log 2>&1 || { say "멈춤: llama.cpp 빌드"; tail -20 $R/log/llama-build.log; exit 1; }
   mkdir -p $LB
