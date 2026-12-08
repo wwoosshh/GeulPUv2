@@ -11,7 +11,8 @@
   header    엔진의 모델 확인(이 저장소의 서버 --모델확인 — 엔진/모델확인.gl: 받는가 · 모듈 이름 · 커널 생성기 인자 · 정밀만 · 8비트 KV ·
             빠른 어텐션 — 2026-10-25, 엔진이 받는 구조 모두), GGUF 의 메타데이터와 패키지한 앱의 모델 확인(/api/state 의 shape — 앱이
             받지 않으면 여기서 멈춘다): 구조 · 형식 · 모양 · 토크나이저 · 템플릿, 앱의 기본 모드(빠른 모드 — 정밀만인 구조와 F16 · BF16 ·
-            F32 파일은 정밀 — 앱의 precision_unquantized)
+            F32 파일은 정밀 — 앱의 precision_unquantized. 다만 BF16 파일을 계산 능력 8.0 이상 GPU 에서 세면 BF16 빠른 모드 — 앱의
+            precision_bf16, 계약 1.4)
   bits      앱이 이 모델에 쓰는 CUDA 모듈마다(정밀 --먼 · 빠른 모드, 허용되면 8비트 KV · 빠른 어텐션) 시험_7B 의 다섯 실행 경로.
             모델 파일이 6 GB 이하면 앱의 기본 모듈과 다른 끝(기본이 빠르면 정밀, 정밀이면 가장 빠른 모듈)으로 시험_긴문맥(문맥 32,768 ·
             기본은 --far 0,0 도) · 시험_추측
@@ -221,19 +222,40 @@ def 엔진규칙(모, 확인):
     모["먼됨"] = bool(확인.get("far_ok", True))
     모["KV8"] = bool(확인.get("kv8_ok")) and not 모["정밀만"]
     모["빠른어텐션"] = ("F2B" if 확인.get("f2b") else "F2") if 모["KV8"] and 확인.get("fast_attention_ok") else None
+    모["BF16"] = bool(확인.get("bf16_ok")) and not 모["정밀만"]          # 계약 1.4 — BF16 텐서 코어의 빠른 모드를 받는 파일
     모["CUDA만"] = bool(확인.get("vulkan_reason"))                       # 0.24.0 24-2 — 목록 초안의 devices · 설명
     모["전문가"] = int(확인.get("experts") or 0)                          # 0.24.0 24-2 — MoE(엔진의 모델 확인 — 목록의 moe · expert_bytes)
     모["전문가바이트"] = int(확인.get("expert_bytes") or 0)
 
 
+_계열 = []
+
+
+def GPU계열():
+    """계약 1.4 — 첫 NVIDIA GPU 의 BF16 계열(앱/상태.gl 의 BF16장치계열 과 같은 규칙): 계산 능력 9 이상 'H', 8.x 'A', 그 밖이나 모르면 ''"""
+    if not _계열:
+        try:
+            r = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"], capture_output=True, text=True,
+                               timeout=60)
+            cc = float(r.stdout.split()[0])
+            _계열.append("H" if cc >= 9 else "A" if cc >= 8 else "")
+        except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+            _계열.append("")
+    return _계열[0]
+
+
 def 변형들(모):
     """앱이 이 모델에 쓰는 CUDA 모듈(앱/일.gl 의 모듈준비 — 정밀은 --먼, 그 구조가 받으면): (이름, 모듈 이름, 생성기 옵션, 참조 옵션).
-    처음이 정밀, 마지막이 가장 빠른 모듈 — 앱의 기본은 기본변형. 정밀만인 구조는 정밀 하나"""
+    처음이 정밀, 마지막이 가장 빠른 모듈 — 앱의 기본은 기본변형. 정밀만인 구조는 정밀 하나. BF16 파일(bf16_ok)을 계산 능력 8.0 이상
+    GPU 에서 세면 앱의 빠른 모드는 BF16 텐서 코어(계약 1.4 — 모듈 _빠른_BF16)라 지금의 빠른 모듈(F1) 대신 그것"""
     m = 모["모듈"]
     h = 모.get("머리옵션", [])
     먼 = ["--먼"] if 모.get("먼됨", True) else []
     out = [("정밀", m + ("_먼" if 먼 else ""), 먼 + h, [])]
     if 모.get("정밀만"):
+        return out
+    if 모.get("BF16") and GPU계열():
+        out.append(("BF16", m + "_빠른_BF16", ["--빠른", "--BF16"] + h, ["--BF16", "--계열", GPU계열()]))
         return out
     out.append(("F1", m + "_빠른", ["--빠른"] + h, ["--빠른"]))
     if 모["KV8"]:
@@ -244,9 +266,12 @@ def 변형들(모):
 
 
 def 기본변형(모):
-    """앱의 기본 모드(앱/일.gl — 모델계산설정): F16 · BF16 · F32 파일(W16)과 정밀만인 구조는 정밀(설정 precision_unquantized 의 기본
-    exact — 0.12.0), 그 밖에는 가장 빠른 모듈(설정 precision 의 기본 fast)"""
+    """앱의 기본 모드(앱/상태.gl — 모델계산설정): BF16 파일을 계산 능력 8.0 이상 GPU 에서 세면 BF16 빠른 모드(설정 precision_bf16 의
+    기본 fast — 계약 1.4), 그 밖의 F16 · BF16 · F32 파일(W16)과 정밀만인 구조는 정밀(설정 precision_unquantized 의 기본 exact — 0.12.0),
+    그 밖에는 가장 빠른 모듈(설정 precision 의 기본 fast)"""
     v = 변형들(모)
+    if v[-1][0] == "BF16":
+        return v[-1]
     return v[0] if 모["형식글"] == "W16" or 모.get("정밀만") else v[-1]
 
 

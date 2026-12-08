@@ -914,8 +914,8 @@
      "type": "object",
      "required": false,
      "description": {
-      "ko": "만든 곳 — device · layer · precision · kv8 · fast_attention · yarn",
-      "en": "where it was made — device, layer, precision, kv8, fast_attention, yarn"
+      "ko": "만든 곳 — device · layer · precision · kv8 · fast_attention · bf16(BF16 텐서 코어의 GPU 계열 H · A, 아니면 \"\") · yarn",
+      "en": "where it was made — device, layer, precision, kv8, fast_attention, bf16 (the BF16 tensor-core GPU family H or A, else \"\"), yarn"
      }
     },
     {
@@ -5619,6 +5619,15 @@
      "description": {
       "ko": "양자화하지 않은 파일의 계산 방식",
       "en": "computation mode for unquantized files"
+     }
+    },
+    {
+     "name": "precision_bf16",
+     "type": "string",
+     "required": false,
+     "description": {
+      "ko": "BF16 파일을 계산 능력 8.0 이상 GPU 에서 셀 때의 계산 방식(빠름은 BF16 텐서 코어 — 기본 빠름)",
+      "en": "computation mode for BF16 files on GPUs of compute capability 8.0+ (fast uses BF16 tensor cores — fast by default)"
      }
     },
     {

@@ -673,6 +673,18 @@ const DICT = {
   "양자화하지 않은 파일에 씁니다. 학습 직후의 파일을 시험하는 연구 용도라 기본은 정밀입니다 — 빠름은 활성값을 8비트로 줄여 프롬프트 처리가 빠르지만(CUDA), 이 파일들에서는 정밀과의 차이가 llama.cpp보다 큽니다. 다음에 모델을 불러올 때 적용": "Used for unquantized files. Exact by default, since these files are mostly tested for research right after training — Fast cuts activations to 8 bits and processes prompts faster (CUDA), but on these files it drifts further from Exact than llama.cpp does. Applies the next time a model is loaded",
   "F16 · BF16 · F32 파일의 계산 방식은 따로 기억합니다 — 기본은 정밀": "F16 · BF16 · F32 files keep their own computation mode — Exact by default",
   "빠름 — 활성값 8비트(llama.cpp와 같은 급). 같은 설정이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다": "Fast — 8-bit activations (llama.cpp class). Reproducible bit for bit with the same settings, but answers can differ from Exact",
+  // 계약 1.4 — BF16 텐서 코어의 빠른 모드
+  "정수 행렬곱": "integer matmul",
+  "빠름 · BF16 — BF16 텐서 코어로 곱합니다(정밀과의 차이가 llama.cpp와 같은 급). 같은 GPU 계열(Ampere · Ada 또는 Hopper · Blackwell)이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다": "Fast · BF16 — multiplies on BF16 tensor cores (as close to Exact as llama.cpp). Reproducible bit for bit within a GPU family (Ampere · Ada or Hopper · Blackwell), but answers can differ from Exact",
+  "BF16 텐서 코어로 곱합니다(정밀과의 차이가 llama.cpp와 같은 급) — 프롬프트가 빠릅니다. 같은 GPU 계열이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다": "Multiplies on BF16 tensor cores (as close to Exact as llama.cpp) — faster prompts. Reproducible bit for bit within a GPU family, but answers can differ from Exact",
+  "BF16 파일의 계산 방식은 따로 기억합니다 — 기본은 빠름(BF16 텐서 코어)": "BF16 files keep their own computation mode — Fast by default (BF16 tensor cores)",
+  "빠른 모드의 행렬곱({} → {})": "fast-mode matmul ({} → {})",
+  "이 실행의 빠른 모드 행렬곱은 {}입니다 — 이 PC에서는 {}로 세어 비트가 같지 않습니다": "This run's fast-mode matmul is {} — this PC computes with {}, so the bits will not match",
+  "계산 방식 — BF16 파일(계산 능력 8.0 이상 GPU)": "Computation mode — BF16 files (GPUs of compute capability 8.0+)",
+  "빠름 — BF16 텐서 코어(llama.cpp와 같은 급)": "Fast — BF16 tensor cores (llama.cpp class)",
+  "BF16 파일을 BF16 텐서 코어가 있는 NVIDIA GPU(계산 능력 8.0 이상 — RTX 30 · 40 계열, A100, H100 등)에서 셀 때는 위 설정 대신 이것을 씁니다. 빠름은 BF16 텐서 코어로 곱해 정밀과의 차이가 llama.cpp와 같은 급이고 프롬프트가 빠릅니다. 답의 비트는 같은 GPU 계열(Ampere · Ada 또는 Hopper · Blackwell)끼리 같습니다. 다음에 모델을 불러올 때 적용": "Used instead of the setting above when a BF16 file runs on an NVIDIA GPU with BF16 tensor cores (compute capability 8.0+ — RTX 30 · 40 series, A100, H100 and others). Fast multiplies on BF16 tensor cores: as close to Exact as llama.cpp, with faster prompts. Answers match bit for bit within a GPU family (Ampere · Ada or Hopper · Blackwell). Applies the next time a model is loaded",
+  "빠른 모드의 행렬곱이 이 실행과 다릅니다 — 실행 {} · 지금 {}. BF16 텐서 코어의 값은 GPU 계열이 같아야 비트까지 같습니다 — 여기서 계산하면 지금 방식의 값입니다.": "The fast-mode matmul differs from this run — run {} · now {}. BF16 tensor-core values match bit for bit only within a GPU family — computing here gives the current mode's values.",
+  "재현 파일과 빠른 모드의 행렬곱이 다릅니다(재현 파일 {} · 여기 {}) — BF16 텐서 코어의 값은 GPU 계열이 같아야 비트까지 같습니다. 설정으로는 맞출 수 없습니다": "The fast-mode matmul differs from the repro file (file {} · here {}) — BF16 tensor-core values match bit for bit only within a GPU family. Settings cannot change this",
   "정밀 — 정밀도 계약 그대로(연구 · 검증용). 같은 모델 파일이면 어느 PC · GPU(NVIDIA · AMD)에서도 비트까지 같습니다": "Exact — the precision contract as written (for research and verification). With the same model file, bit-identical on any PC or GPU (NVIDIA · AMD)",
   "다음에 모델을 불러올 때 {}": "From the next model load: {}",
   "계산 방식: {}": "Computation mode: {}",
@@ -2575,8 +2587,10 @@ function rebuild(page, ...kids) {
 const LAYER = { cuda: 'CUDA', vulkan: 'Vulkan' };
 // 계산 방식 — 정밀(정밀도 계약 그대로) · 빠름(활성값 8비트, 계약 F1), 빠름이면 KV 캐시 8비트(F1A′) · 빠른 어텐션(F2)까지. 답마다 그 답을
 // 셈한 서버의 것을 적어 두고(m.mode — 그 앞의 답은 연구 기록의 것), 위 막대 · 답 · 연구 패널에 보인다 — 연구 · 검증의 수치는 정밀 모드의 값
-const modeNow = () => { const sv = S.st && S.st.server; return sv && sv.state === 'ready' ? { p: sv.precision || 'exact', kv8: !!sv.kv8, f2: !!sv.fast_attention } : null; };
-const modeOfTrace = tr => tr ? { p: tr.precision || 'exact', kv8: !!tr.kv8, f2: !!tr.fast_attention } : null;
+// 계약 1.4 — bf: 빠른 모드가 BF16 텐서 코어면 그 GPU 계열('H' Hopper · Blackwell, 'A' Ampere · Ada — 계열이 같아야 비트가 같다), 아니면 ''
+const modeNow = () => { const sv = S.st && S.st.server; return sv && sv.state === 'ready' ? { p: sv.precision || 'exact', kv8: !!sv.kv8, f2: !!sv.fast_attention, bf: sv.bf16 || '' } : null; };
+const modeOfTrace = tr => tr ? { p: tr.precision || 'exact', kv8: !!tr.kv8, f2: !!tr.fast_attention, bf: tr.bf16 || '' } : null;
+const bf16Name = f => f === 'H' ? 'BF16 · Hopper · Blackwell' : f === 'A' ? 'BF16 · Ampere · Ada' : T('정수 행렬곱');
 const modeOfMsg = m => m.mode || (m.tid && TRACES[m.tid] ? modeOfTrace(TRACES[m.tid]) : null);
 // 0.12.0 12-3d-1 — 계산 방식 설정은 둘: 양자화 파일(precision — 기본 빠름)과 F16 · BF16 · F32 파일(precision_unquantized — 기본 정밀)
 const unquant = m => !!(m && m.shape && m.shape.quant === 'W16');
@@ -2584,8 +2598,10 @@ const unquant = m => !!(m && m.shape && m.shape.quant === 'W16');
 // 2026-10-24 구조 개선 — 엔진이 정한 것(shape.exact_only — 엔진/모델확인.gl), 없으면(옛 상태) 구조 이름으로
 const exactOnly = m => !!(m && m.shape && (m.shape.exact_only !== undefined ? m.shape.exact_only : (m.shape.arch === 'qwen35' || m.shape.arch === 'qwen35moe')));   // 0.12.0 12-3g-4 — MoE 도
 const isMoE = m => !!(m && m.shape && ((m.shape.experts || 0) > 0 || m.shape.arch === 'qwen35moe'));
-const precKey = m => unquant(m) ? 'precision_unquantized' : 'precision';
-const precSet = (m, set) => exactOnly(m) ? 'exact' : unquant(m) ? (set.precision_unquantized || 'exact') : (set.precision || 'fast');
+// 계약 1.4 — BF16 파일을 이 장치의 BF16 텐서 코어(CUDA 계산 능력 8.0 이상)로 셀 수 있으면 계산 방식 설정은 셋째(precision_bf16 — 기본 빠름)
+const bf16Here = m => !!(m && m.shape && m.shape.bf16_ok && S.st && S.st.device && S.st.device.bf16 && S.st.device.layer === 'cuda');
+const precKey = m => bf16Here(m) ? 'precision_bf16' : unquant(m) ? 'precision_unquantized' : 'precision';
+const precSet = (m, set) => exactOnly(m) ? 'exact' : bf16Here(m) ? (set.precision_bf16 || 'fast') : unquant(m) ? (set.precision_unquantized || 'exact') : (set.precision || 'fast');
 // 계산 방식 칩이 가리키는 모델 — 올라 있거나 올리는 중인 모델, 없으면 지금 채팅의 모델
 function modeModel() {
   const sv = S.st.server;
@@ -2594,8 +2610,11 @@ function modeModel() {
   return room ? modelOf(room.model) : null;
 }
 const modeName = p => p === 'fast' ? T('빠름') : T('정밀');
-const modeLabel = md => [modeName(md.p), md.kv8 ? T('KV 8비트') : null, md.f2 ? T('빠른 어텐션') : null].filter(Boolean).join(' · ');
-const modeTip = p => p === 'fast' ? T('빠름 — 활성값 8비트(llama.cpp와 같은 급). 같은 설정이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다')
+const modeLabel = md => [modeName(md.p), md.kv8 ? T('KV 8비트') : null, md.f2 ? T('빠른 어텐션') : null, md.bf ? 'BF16' : null].filter(Boolean).join(' · ');
+// 설정으로 고르는 것만(계산 방식 · KV 캐시 · 빠른 어텐션) — BF16 텐서 코어인지는 모델 · 장치가 정한다(계약 1.4)
+const modeCore = md => md ? modeLabel({ ...md, bf: '' }) : '';
+const modeTip = (p, bf) => p === 'fast' ? (bf ? T('빠름 · BF16 — BF16 텐서 코어로 곱합니다(정밀과의 차이가 llama.cpp와 같은 급). 같은 GPU 계열(Ampere · Ada 또는 Hopper · Blackwell)이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다')
+  : T('빠름 — 활성값 8비트(llama.cpp와 같은 급). 같은 설정이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다'))
   : T('정밀 — 정밀도 계약 그대로(연구 · 검증용). 같은 모델 파일이면 어느 PC · GPU(NVIDIA · AMD)에서도 비트까지 같습니다');
 // GGUF 의 이름(띄어 씀)을 목록의 꼴(하이픈)로 — 한 모델은 어디서나 한 이름
 function prettyName(n) { return String(n || '').trim().replace(/\s+/g, '-'); }
@@ -3005,7 +3024,7 @@ let MODEBUSY = '';
 function modeSpot() {
   const st = S.st, sv = st.server, set = st.settings || {}, vk = st.device.layer === 'vulkan', mm = modeModel();
   const next = vk ? 'exact' : precSet(mm, set);
-  const cur = sv.state === 'ready' ? modeNow() : { p: next, kv8: false, f2: false };
+  const cur = sv.state === 'ready' ? modeNow() : { p: next, kv8: false, f2: false, bf: next === 'fast' && bf16Here(mm) ? st.device.bf16 : '' };
   return { cur, next, vk, mm, pend: sv.state === 'ready' && next !== cur.p };
 }
 function renderModeChip() {
@@ -3017,7 +3036,7 @@ function renderModeChip() {
   b.className = 'mode-chip needs-conn ' + cur.p;
   b.disabled = MODEBUSY ? true : false;
   put(b, h('span', null, MODEBUSY || (pend ? `${modeLabel(cur)} → ${modeName(next)}` : modeLabel(cur))), I('chevD', 's'));
-  b.dataset.tip = pend ? T`다음에 모델을 불러올 때 ${modeName(next)}` : modeTip(cur.p);
+  b.dataset.tip = pend ? T`다음에 모델을 불러올 때 ${modeName(next)}` : modeTip(cur.p, cur.bf);
   b.dataset.tipPos = 'bottom';
   b.setAttribute('aria-label', T`계산 방식: ${modeLabel(cur)}`);
 }
@@ -3046,7 +3065,7 @@ async function setMode(p, ex) {
     if (Object.keys(body).length) await callOp('settings.set', body, xo);
     await refresh();
     const sv = S.st.server, now = modeNow();
-    const off = now && (ex ? modeLabel(now) !== modeLabel({ p, kv8: !!ex.kv8, f2: !!ex.f2 }) : now.p !== p);
+    const off = now && (ex ? modeCore(now) !== modeCore({ p, kv8: !!ex.kv8, f2: !!ex.f2 }) : now.p !== p);
     if (off && (S.st.device.layer === 'cuda' || p === 'exact')) {   // 올라 있는 모델을 그 방식으로 다시
       const id = sv.model;
       MODEBUSY = T('다시 불러오는 중');
@@ -3081,9 +3100,12 @@ $('#mode-chip').addEventListener('click', e => {
   const body = [
     h('div', { class: 'pop-title' }, T('계산 방식')),
     opt('exact', T('정밀'), T('정밀도 계약 그대로 — 연구 · 검증용. 같은 모델 파일이면 어느 PC · GPU(NVIDIA · AMD)에서도 비트까지 같습니다')),
-    opt('fast', T('빠름'), vk ? T('Vulkan 장치는 늘 정밀로 셉니다') : isMoE(mm) ? T('MoE 모델은 아직 정밀로만 셉니다') : exactOnly(mm) ? T('Qwen3.5는 아직 정밀로만 셉니다') : T('활성값 8비트(llama.cpp와 같은 급) — 프롬프트가 빠릅니다. 같은 설정이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다')),
+    opt('fast', T('빠름'), vk ? T('Vulkan 장치는 늘 정밀로 셉니다') : isMoE(mm) ? T('MoE 모델은 아직 정밀로만 셉니다') : exactOnly(mm) ? T('Qwen3.5는 아직 정밀로만 셉니다')
+      : bf16Here(mm) ? T('BF16 텐서 코어로 곱합니다(정밀과의 차이가 llama.cpp와 같은 급) — 프롬프트가 빠릅니다. 같은 GPU 계열이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다')
+      : T('활성값 8비트(llama.cpp와 같은 급) — 프롬프트가 빠릅니다. 같은 설정이면 비트까지 재현되지만, 정밀과는 답이 다를 수 있습니다')),
     h('div', { class: 'pop-note' }, why || (loaded ? T('바꾸면 불러온 모델을 그 방식으로 다시 불러옵니다') : T('다음에 모델을 불러올 때 적용합니다'))),
-    !vk && unquant(mm) ? h('div', { class: 'pop-note' }, T('F16 · BF16 · F32 파일의 계산 방식은 따로 기억합니다 — 기본은 정밀')) : null,
+    !vk && bf16Here(mm) ? h('div', { class: 'pop-note' }, T('BF16 파일의 계산 방식은 따로 기억합니다 — 기본은 빠름(BF16 텐서 코어)'))
+      : !vk && unquant(mm) ? h('div', { class: 'pop-note' }, T('F16 · BF16 · F32 파일의 계산 방식은 따로 기억합니다 — 기본은 정밀')) : null,
   ];
   if (!vk) body.push(h('div', { class: 'sep', role: 'separator' }), h('button', { class: 'opt wrap', role: 'menuitem', onclick: () => { closePop(); show('settings'); } }, I('gear', 's'),
     h('span', { class: 'main' }, h('div', { class: 't' }, T('KV 캐시 8비트 · 빠른 어텐션')),
@@ -3587,7 +3609,7 @@ function fillMsg(e, m, room, done) {
     }, `${T('실행', '경로')} ${m.run}`) : null,
     done && m.np > 0 && m.L > 0 ? h('span', { class: 'stats', 'data-tip': T('이 답까지 쓴 문맥 — 차면 앞의 대화를 요약해 이어 갑니다'), 'data-tip-pos': 'top' },
       T`문맥 ${fmtNum(m.np + (m.nc || 0))} / ${fmtNum(m.L)}`) : null,
-    mo ? h('span', { class: 'tag mtag ' + (mo.p === 'fast' ? 'dim' : 'ok'), 'data-tip': modeTip(mo.p), 'data-tip-pos': 'top' },
+    mo ? h('span', { class: 'tag mtag ' + (mo.p === 'fast' ? 'dim' : 'ok'), 'data-tip': modeTip(mo.p, mo.bf), 'data-tip-pos': 'top' },
       m.mode2 ? `${modeLabel(mo)} → ${modeLabel(m.mode2)}` : modeLabel(mo)) : null);
 }
 // 지난 기록의 통계 글도 지금 꼴로(“412 토큰” → “412토큰”)
@@ -4055,7 +4077,7 @@ async function summarize(room, rp, plan, L, B) {
   const tokOut = (await postJ('proxy.tokenize', { prompt: res.text, add_special_tokens: false })).count;
   const sm = {
     role: 'summary', id: 's' + newTid(), content: res.text, at: Date.now(), v: SUM_V, model: rp.model, tpl: rp.tpl, path, chunks: res.chunks || 1,
-    L, lim: B.S, ko, finish: res.finish, cut: res.cut, precision: (S.st && S.st.server.precision) || 'exact', kv8: !!(S.st && S.st.server.kv8), fast_attention: !!(S.st && S.st.server.fast_attention), think: false,
+    L, lim: B.S, ko, finish: res.finish, cut: res.cut, precision: (S.st && S.st.server.precision) || 'exact', kv8: !!(S.st && S.st.server.kv8), fast_attention: !!(S.st && S.st.server.fast_attention), bf16: (S.st && S.st.server.bf16) || '', think: false,
     sys: (await sha256Hex(rp.system || '')).slice(0, 16), prev: plan.prev ? plan.prev.id : null, ms: Math.round(performance.now() - t0),
     msgs: room.messages.slice(0, plan.keepFrom).filter(x => x.role === 'user' || (x.role === 'assistant' && !x.partial)).length, tokIn: res.tokIn || 0, tokOut,
   };
@@ -6156,6 +6178,7 @@ function saveSettings(note, recheck, delay, withDir, row) {
       update_check: updEl ? updEl.checked : !!cur.update_check,
       precision: (page.querySelector('#set-prec') || {}).value || S.st.settings.precision || 'fast',   // GeulPUv2 2단계 — 계산 방식
       precision_unquantized: (page.querySelector('#set-prec16') || {}).value || S.st.settings.precision_unquantized || 'exact',   // 0.12.0 — F16 · BF16 · F32 파일
+      precision_bf16: (page.querySelector('#set-precbf16') || {}).value || S.st.settings.precision_bf16 || 'fast',   // 계약 1.4 — BF16 텐서 코어로 셀 수 있는 BF16 파일
       kv8_cache: ((page.querySelector('#set-kv8') || {}).value || (S.st.settings.kv8_cache ? 'on' : 'off')) === 'on',   // GeulPUv2 ③b-2 — KV 캐시 8비트
       fast_attention: ((page.querySelector('#set-f2') || {}).value || (S.st.settings.fast_attention ? 'on' : 'off')) === 'on',   // GeulPUv2 빠른 어텐션(계약 F2)
       speculative: ((page.querySelector('#set-spec') || {}).value || (S.st.settings.speculative === false ? 'off' : 'on')) !== 'off',   // GeulPUv2 3단계 — 추측 디코딩
@@ -6245,6 +6268,8 @@ function renderSettings(force) {
     [['fast', T('빠름 — 8비트 활성값(llama.cpp와 같은 급)')], ['exact', T('정밀 — 활성값 두 자리(정밀도 계약 그대로 · 연구용)')]].map(([v, tx]) => h('option', { value: v, selected: v === (s.precision || 'fast') ? true : null }, tx)));
   const prec16Sel = h('select', { class: 'input', id: 'set-prec16', 'aria-label': T('계산 방식 — F16 · BF16 · F32 파일'), onchange: () => saveSettings(NEXT, false, 0, false, 'set-prec16') },
     [['exact', T('정밀 — 활성값 두 자리(정밀도 계약 그대로 · 연구용)')], ['fast', T('빠름 — 8비트 활성값(llama.cpp와 같은 급)')]].map(([v, tx]) => h('option', { value: v, selected: v === (s.precision_unquantized || 'exact') ? true : null }, tx)));
+  const precBf16Sel = h('select', { class: 'input', id: 'set-precbf16', 'aria-label': T('계산 방식 — BF16 파일(계산 능력 8.0 이상 GPU)'), onchange: () => saveSettings(NEXT, false, 0, false, 'set-precbf16') },
+    [['fast', T('빠름 — BF16 텐서 코어(llama.cpp와 같은 급)')], ['exact', T('정밀 — 활성값 두 자리(정밀도 계약 그대로 · 연구용)')]].map(([v, tx]) => h('option', { value: v, selected: v === (s.precision_bf16 || 'fast') ? true : null }, tx)));
   const kv8Sel = h('select', { class: 'input', id: 'set-kv8', 'aria-label': T('KV 캐시 8비트'), onchange: () => saveSettings(NEXT, false, 0, false, 'set-kv8') },
     [['on', T('켬 — KV 캐시가 0.55배라 긴 문맥이 더 들어갑니다')], ['off', T('끔 — 16비트 KV 캐시')]].map(([v, tx]) => h('option', { value: v, selected: v === (s.kv8_cache ? 'on' : 'off') ? true : null }, tx)));
   const f2Sel = h('select', { class: 'input', id: 'set-f2', 'aria-label': T('빠른 어텐션'), onchange: () => saveSettings(NEXT, false, 0, false, 'set-f2') },
@@ -6305,6 +6330,7 @@ function renderSettings(force) {
         row(T('채팅마다 문맥 길이'), T('토큰 · 그래픽 메모리에 맞지 않으면 엔진이 자동으로 줄입니다. 다음에 모델을 불러올 때 적용'), ctx, null, 'set-ctx'),
         row(T('계산 방식'), T('Q8_0 · Q4_K_M 같은 양자화 파일에 씁니다. 빠름은 프롬프트 처리가 빠릅니다(CUDA). 정밀은 정밀도 계약 그대로입니다 — 교차검증은 늘 정밀, Vulkan 장치는 늘 정밀. 다음에 모델을 불러올 때 적용'), precSel, null, 'set-prec'),
         row(T('계산 방식 — F16 · BF16 · F32 파일'), T('양자화하지 않은 파일에 씁니다. 학습 직후의 파일을 시험하는 연구 용도라 기본은 정밀입니다 — 빠름은 활성값을 8비트로 줄여 프롬프트 처리가 빠르지만(CUDA), 이 파일들에서는 정밀과의 차이가 llama.cpp보다 큽니다. 다음에 모델을 불러올 때 적용'), prec16Sel, null, 'set-prec16'),
+        row(T('계산 방식 — BF16 파일(계산 능력 8.0 이상 GPU)'), T('BF16 파일을 BF16 텐서 코어가 있는 NVIDIA GPU(계산 능력 8.0 이상 — RTX 30 · 40 계열, A100, H100 등)에서 셀 때는 위 설정 대신 이것을 씁니다. 빠름은 BF16 텐서 코어로 곱해 정밀과의 차이가 llama.cpp와 같은 급이고 프롬프트가 빠릅니다. 답의 비트는 같은 GPU 계열(Ampere · Ada 또는 Hopper · Blackwell)끼리 같습니다. 다음에 모델을 불러올 때 적용'), precBf16Sel, null, 'set-precbf16'),
         row(T('KV 캐시 8비트'), T('빠름 · CUDA · k-양자화 모델(Q4_K_M 같은 파일)에서만 씁니다 — 그 밖에는 끔과 같습니다. 답의 비트는 16비트 KV 캐시와 다르지만, 같은 설정이면 늘 같습니다(재현 · 연구 패널 그대로). 다음에 모델을 불러올 때 적용'), kv8Sel, null, 'set-kv8'),
         row(T('빠른 어텐션'), T('KV 캐시 8비트를 켰을 때만 씁니다 — 그 밖에는 끔과 같습니다. Qwen3 계열 모델은 q 의 지수를 블록마다 두는 판(F2B)으로 씁니다. 긴 프롬프트(수만 토큰)의 어텐션이 빨라집니다. 답의 비트는 끔과 다르지만, 같은 설정이면 늘 같습니다(재현 · 연구 패널 그대로). 다음에 모델을 불러올 때 적용'), f2Sel, null, 'set-f2'),
         row(T('추측 디코딩'), T('프롬프트와 앞의 답에서 이어질 토큰을 찾아 한 스텝에 여럿을 검증합니다. 답 · 로그확률 · 연구 패널의 값은 끈 것과 비트까지 같습니다(코드 고치기 · 문서 다시 쓰기 같은 일이 빨라집니다). 다음에 모델을 불러올 때 적용'), specSel, null, 'set-spec'),
@@ -6338,7 +6364,7 @@ async function recordOldAnswer(m, btn) {
     if (!exp) throw new Error(T('기본 실험 "대화"를 찾거나 만들지 못했습니다'));
     await labEnsureModel(tr.model);
     const mo = modeOfTrace(tr), now = modeNow();
-    if (now && modeLabel(now) !== modeLabel(mo) && !(await setMode(mo.p, mo))) throw new Error(T('이 답을 만든 계산 방식으로 바꾸지 못했습니다'));
+    if (now && modeCore(now) !== modeCore(mo) && !(await setMode(mo.p, mo))) throw new Error(T('이 답을 만든 계산 방식으로 바꾸지 못했습니다'));
     const cp = labParts(tr, await labPrompt(m.tid));
     const body = { prompt: cp.prompt, max_tokens: labMax(tr), temperature: tr.req.temp, logprobs: 2, geulpu: { top_logprobs: 2, logit_hash: true, prompt_tokens: true } };
     if (cp.off) body.geulpu.step_offset = cp.off;
@@ -6404,7 +6430,7 @@ function traceAfter(asst, rp, rr, body) {
     slot: rr.gp.slot, cached: rr.gp.prompt_tokens_cached || 0, first_us: rr.gp.first_token_ms, gen_us: rr.gp.generate_us, finish: rr.finish || '',
     spec: rr.gp.draft_proposed ? { p: rr.gp.draft_proposed, a: rr.gp.draft_accepted || 0, s: rr.gp.draft_steps || 0 } : null,   // GeulPUv2 3단계 — 추측 초안(답은 같다)
     store: rr.gp.store || null,   // GeulPUv2 문맥 저장소 — 다시 쓴 토큰(이 슬롯 · 다른 슬롯 · 저장소) · 캐시가 깨진 자리
-    layer: (S.st && S.st.server.layer) || '', device: (S.st && S.st.device.name) || '', precision: (S.st && S.st.server.precision) || 'exact', kv8: !!(S.st && S.st.server.kv8), fast_attention: !!(S.st && S.st.server.fast_attention), yarn: (S.st && S.st.server.yarn) || 0, bodyHash: '',
+    layer: (S.st && S.st.server.layer) || '', device: (S.st && S.st.device.name) || '', precision: (S.st && S.st.server.precision) || 'exact', kv8: !!(S.st && S.st.server.kv8), fast_attention: !!(S.st && S.st.server.fast_attention), bf16: (S.st && S.st.server.bf16) || '', yarn: (S.st && S.st.server.yarn) || 0, bodyHash: '',
   };
   if (Array.isArray(rr.gp.prompt_tokens) && rr.gp.prompt_tokens.length) tr.promptIds = rr.gp.prompt_tokens;   // 서버가 쓴 그대로
   TRACES[tid] = tr;
@@ -6872,14 +6898,14 @@ async function dbgReload() {
 function dbgServerOf(run, x) {
   if (x && x.server && typeof x.server === 'object') return x.server;
   const hs = run.header.server || {};
-  return { sha256: (run.header.model || {}).sha256 || null, layer: hs.layer, precision: hs.precision, kv8: !!hs.kv8, fast_attention: !!hs.fast_attention, context: hs.context, yarn: hs.yarn || 0 };
+  return { sha256: (run.header.model || {}).sha256 || null, layer: hs.layer, precision: hs.precision, kv8: !!hs.kv8, fast_attention: !!hs.fast_attention, bf16: hs.bf16 || '', context: hs.context, yarn: hs.yarn || 0 };
 }
 function dbgNowServer() {
   const sv = (S.st && S.st.server) || {}, m = modelOf(sv.model);
   const yarn = sv.yarn || 0;          // #18 — 서버가 정한 배(설정의 문맥으로 — 그래픽 메모리에 맞춰 줄인 문맥으로 다시 셈하지 않는다)
-  return { sha256: m ? m.sha256 : null, layer: sv.layer, precision: sv.precision, kv8: !!sv.kv8, fast_attention: !!sv.fast_attention, context: sv.context, yarn, ready: sv.state === 'ready', model: sv.model || null };
+  return { sha256: m ? m.sha256 : null, layer: sv.layer, precision: sv.precision, kv8: !!sv.kv8, fast_attention: !!sv.fast_attention, bf16: sv.bf16 || '', context: sv.context, yarn, ready: sv.state === 'ready', model: sv.model || null };
 }
-const dbgSvPlain = n => ({ sha256: n.sha256, layer: n.layer, precision: n.precision, kv8: !!n.kv8, fast_attention: !!n.fast_attention, context: n.context, yarn: n.yarn });
+const dbgSvPlain = n => ({ sha256: n.sha256, layer: n.layer, precision: n.precision, kv8: !!n.kv8, fast_attention: !!n.fast_attention, bf16: n.bf16 || '', context: n.context, yarn: n.yarn });
 function dbgDiff(rec, now) {
   const d = [];
   if (rec.sha256 !== now.sha256) d.push(T('모델 파일'));
@@ -6888,13 +6914,15 @@ function dbgDiff(rec, now) {
   if (!!rec.fast_attention !== !!now.fast_attention) d.push(T('빠른 어텐션'));
   if ((rec.yarn || 0) !== (now.yarn || 0)) d.push(T('YaRN 배'));
   if (rec.precision === 'fast' && now.precision === 'fast' && rec.layer !== now.layer) d.push(T('백엔드(빠른 모드)'));
+  // 계약 1.4 — 빠른 모드의 행렬곱(BF16 텐서 코어와 그 GPU 계열 · 정수 행렬곱)은 설정이 아니라 모델 · 장치가 정한다
+  if (rec.precision === 'fast' && now.precision === 'fast' && rec.layer === now.layer && (rec.bf16 || '') !== (now.bf16 || '')) d.push(T`빠른 모드의 행렬곱(${bf16Name(rec.bf16)} → ${bf16Name(now.bf16)})`);
   return d;
 }
 const dbgModelBySha = sha => (S.st ? S.st.models.find(m => m.sha256 && m.sha256 === sha) : null) || null;
 const dbgSvLabel = sv => {
   const m = dbgModelBySha(sv.sha256);
   return [m ? labelById(m.id) : (sv.sha256 ? T`모델 ${String(sv.sha256).slice(0, 12)}` : T('모델 모름')), sv.precision === 'fast' ? T('빠름') : sv.precision === 'exact' ? T('정밀') : null,
-    sv.kv8 ? T('KV 8비트') : null, sv.fast_attention ? T('빠른 어텐션') : null, LAYER[sv.layer] || sv.layer || null, sv.yarn ? `YaRN ×${sv.yarn}` : null].filter(Boolean).join(NB);
+    sv.kv8 ? T('KV 8비트') : null, sv.fast_attention ? T('빠른 어텐션') : null, sv.bf16 ? bf16Name(sv.bf16) : null, LAYER[sv.layer] || sv.layer || null, sv.yarn ? `YaRN ×${sv.yarn}` : null].filter(Boolean).join(NB);
 };
 async function dbgWaitJob(id, what) {
   const t0 = Date.now();
@@ -6922,6 +6950,9 @@ async function dbgEnsure(sv) {
   const kv8 = now.ready ? now.kv8 : !!set.kv8_cache;
   const f2 = now.ready ? now.fast_attention : !!set.kv8_cache && !!set.fast_attention;   // GeulPUv2 빠른 어텐션 — 8비트 KV 위에서만
   if (sv.precision !== prec || !!sv.kv8 !== kv8 || !!sv.fast_attention !== f2 || (sv.precision === 'fast' && now.ready && sv.layer !== now.layer)) throw new Error(T('이 실행과 계산 방식 · KV 캐시 · 빠른 어텐션 · 백엔드가 다릅니다 — \'이 실행의 설정으로 불러오기\'를 누르세요'));
+  // 계약 1.4 — 빠른 모드의 행렬곱(BF16 텐서 코어의 GPU 계열 · 정수 행렬곱)은 모델 · 장치가 정한다 — 설정으로 맞출 수 없다
+  const bfx = prec === 'fast' && bf16Here(m) ? S.st.device.bf16 : '';
+  if (sv.precision === 'fast' && prec === 'fast' && (sv.bf16 || '') !== bfx) throw new Error(T`이 실행의 빠른 모드 행렬곱은 ${bf16Name(sv.bf16)}입니다 — 이 PC에서는 ${bf16Name(bfx)}로 세어 비트가 같지 않습니다`);
   if (!runnable(m)) throw new Error(T('이 모델은 이 PC에서 실행할 수 없습니다 — ') + TM(m.device_reason || (m.shape && m.shape.reason) || ''));
   dbgGuardSwitch();
   DBG.busy = T`${labelById(m.id)} 불러오는 중`;
@@ -7355,7 +7386,7 @@ function dbgRunHead(run) {
     h('div', null, h('div', { class: 'eyebrow' }, T('실행 로그')), h('div', { class: 'fd-title' }, run.name),
       h('div', { class: 'fd-sub' }, (llama ? [hm.file || T('모델 모름'), ('llama.cpp ' + (hs.build_info || '')).trim(), hs.backend || null, hs.context ? T`문맥 ${fmtCtx(hs.context)}` : null]
         : [hm.id ? (modelOf(hm.id) ? labelById(hm.id) : hm.id) : (hm.file || T('모델 모름')), hs.precision === 'fast' ? T('빠름') : hs.precision === 'exact' ? T('정밀') : null,
-          hs.kv8 ? T('KV 8비트') : null, hs.fast_attention ? T('빠른 어텐션') : null, LAYER[hs.layer] || hs.layer || null, hs.context ? T`문맥 ${fmtCtx(hs.context)}` : null, hs.yarn ? `YaRN ×${hs.yarn}` : null]).filter(Boolean).join(NB)),
+          hs.kv8 ? T('KV 8비트') : null, hs.fast_attention ? T('빠른 어텐션') : null, hs.bf16 ? bf16Name(hs.bf16) : null, LAYER[hs.layer] || hs.layer || null, hs.context ? T`문맥 ${fmtCtx(hs.context)}` : null, hs.yarn ? `YaRN ×${hs.yarn}` : null]).filter(Boolean).join(NB)),
       h('div', { class: 'small muted' }, [hd.created ? T`만든 때 ${hd.created}` : null, hd.app ? `GeulPU ${hd.app}` : null, hd.commit ? T`커밋 ${String(hd.commit).slice(0, 7)}` : null,
         (hd.build || {}).server ? T`서버 빌드 ${String(hd.build.server).slice(0, 12)}` : null].filter(Boolean).join(NB))),
     h('div', { class: 'row g8' }, h('span', { class: 'tag' }, T`요청 ${fmtNum(run.reqs.length)}개`), h('span', { class: 'tag' }, T`분기 ${fmtNum(run.branches.length)}개`),
@@ -7608,7 +7639,7 @@ function renderDebug(force) {
   if (!DBG.listing && Date.now() - DBG.listAt > 2500) dbgLoadList();
   if (DBG.sel && !DBG.run && !DBG.loading && !DBG.err) { DBG.loading = DBG.sel; dbgRun(() => dbgOpen(DBG.sel)); }
   const now = dbgNowServer();
-  const sig = [S.conn, now.ready, now.model, now.precision, now.kv8, now.fast_attention, now.layer, DBG.list && DBG.list.map(r => [r.name, r.bytes]), DBG.rec, DBG.listErr, DBG.sel,
+  const sig = [S.conn, now.ready, now.model, now.precision, now.kv8, now.fast_attention, now.bf16, now.layer, DBG.list && DBG.list.map(r => [r.name, r.bytes]), DBG.rec, DBG.listErr, DBG.sel,
     DBG.run && [DBG.run.name, DBG.run.bytes], DBG.view, DBG.ri, DBG.bi, DBG.busy, DBG.err, DBG.cmpB, DBG.cmpRun && DBG.cmpRun.bytes, DBG.cmpSel,
     DBG.prog && [DBG.prog.done, DBG.prog.total], DBG.loading, DBG.tick, S.streaming ? 1 : 0];
   if (!changed('dbg', sig) && !force) return;
