@@ -41,6 +41,7 @@ trap 'touch $O/DONE; kill $GPID 2> /dev/null' EXIT
 
 say "== 판BF16 --B22(비트 · 속도)"
 export CUDA_CACHE_PATH=$W/cache/nv CUDA_CACHE_MAXSIZE=4294967296
+export OPENBLAS_CORETYPE=SKYLAKEX          # 이 서버의 numpy(OpenBLAS 0.3.20)가 CPU 를 잘못 알아 큰 fp64 곱이 틀린다(2026-11-10) — 참조가 BLAS 를 쓰지 않아도 지킨다
 $PY $D/시험/판BF16.py $O/q3bf16.ptx $O/b22.json --B22 > $O/b22.log 2>&1
 say "  rc $?"; cat $O/b22.log
 say "== 끝 · $(gpu)"
