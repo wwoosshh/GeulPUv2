@@ -128,6 +128,39 @@ digits). **This conversion is the only loss.**
 5. Integer sums do not depend on order, so tensor-core matmuls (four digit pairs — the exact sum 2¹⁶ S₁₁ + 2⁸(S₁₀ + S₀₁) + S₀₀) and dp4a
    give the same bits. The CPU reference is `정수계약.가중치16 · 행렬곱16`.
 
+### 1.4 BF16 tensor cores — fast mode for 16-bit weights (GeulPUv2 BF16 matmul, [`문서/BF16행렬곱.md`](../문서/BF16행렬곱.md))
+
+*B1 (2026-12-08) — the contract and its CPU reference. The kernels that compute it come in B2.*
+
+This contract computes fast mode for 16-bit weight files (BF16) on CUDA sm_80 and newer. Unlike 1.2 and 1.3 it uses the tensor cores'
+floating-point matmul as it is, so the bits differ between GPU families — they are the same within a family, and there is a CPU
+reference for each family.
+
+1. The input x of a linear layer (float32) is converted to bf16 (round to nearest, ties to even — `cvt.rn.bf16x2.f32`, subnormals kept).
+   Weights are the file's BF16 values as they are.
+2. For each output cell (row r, column n): starting from c = +0, the depth is taken in groups of 16, j = 0, 1, … in order,
+   c ← MMA(group j of x_r, group j of w_n, c); output = c + bias (a rule-R addition). The depth is never split into separately summed
+   parts. A depth that is not a multiple of 16 is padded with zeros.
+3. **MMA(a, b, c)**: write each value as x = s · 2^e (s ∈ [1, 2) for normal numbers; e = −126 when |x| < 2⁻¹²⁶); a product term is
+   (s_a · s_b, e_a + e_b) (the product is exact), the c term is (s_c, e_c), and a zero term gets exponent z. Each term is aligned to the
+   largest exponent E and truncated toward zero to an integer s · 2^(e − E + F); the sum × 2^(E − F) is rounded toward zero to float32
+   (subnormals in steps of 2⁻¹⁴⁹). −0 becomes +0.
+   - Family H (Hopper · Blackwell — sm_90 and newer; `mma.sync` and `wgmma` agree): 16 products at once, F = 25, z = −133.
+   - Family A (Ampere · Ada — sm_80 · 86 · 89): 8 products twice (the first output is the second c), F = 24, z = −132.
+
+   This is the same formula as the public bit model MMA-Sim (MIT — `t_fdpa`). It matches the hardware bit for bit on an H100 NVL MIG
+   slice (family H — `mma.sync` 524,288, `wgmma` 4,194,304 and 4,096-deep chains 8,192 outputs) and an RTX 4070 Ti (family A — 286,976
+   outputs). On the same inputs the two families differ in 12–22 % of the outputs.
+4. **Path invariance**: an output cell depends only on its own row and column, so prompts, decode steps, speculative verification and
+   rows batched from several requests give the same bits (within one family — mixing `mma.sync` and `wgmma` included).
+5. Inputs are assumed to contain no NaN or infinity (activations and weights never do), and the sums are assumed not to overflow float32.
+
+- On sm_70 (V100 — no bf16 tensor cores) and on Vulkan devices, fast mode for 16-bit files keeps the integer contract of 1.2 and 1.3.
+  Module names and reproduction files (module hashes) tell which contract computed a run.
+- Determinism holds within a GPU family — the fast-mode promise (the same values on the same machine). Exact mode (1 and 1.3) still
+  gives the same bits on every machine.
+- The CPU reference is `정수계약.BF16로 · 텐서곱합 · 행렬곱BF16` (families `"H"` and `"A"`).
+
 ## 2. The integer KV contract — attention
 
 The q · k · v of the attention projection are converted with the same rule as section 1 (32-value blocks along the head dimension,

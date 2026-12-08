@@ -22,6 +22,8 @@
      라우팅 대 계약 문장, 값의 폭이 키와 다른 어텐션
   13. Gemma 3 의 계약 4.14(0.24.0): 상수, 슬라이딩 윈도 층의 규칙, 선형 스케일링의 RoPE 표, 점수 스케일 1/16 의 어텐션
   14. Gemma 4 E2B · E4B 의 계약 4.12 의 7 ~ 9(0.24.0 의 24-5): 상수, 층마다의 입력(PLE) 대 계약 문장 · llama.cpp 의 접은 식, KV 공유 층이 보는 층
+  15. BF16 텐서 코어 계약 1.4(GeulPUv2 BF16 행렬곱 B1): BF16로 대 정확한 유리수, 텐서곱합(계열 H · A) 대 계약 문장을 항 하나씩 옮긴 유리수 셈과
+     하드웨어 출력(시험/bf16텐서경우.json — H100 · RTX 4070 Ti), 행렬곱BF16 의 열 청크 · 다른 행 · 0 채우기
 활성값은 블록마다 크기가 다르게(2^−20 … 2^20) 하고, 0 인 블록 · 최댓값이 2 의 거듭제곱인 블록을 섞는다.
 
   python -I -X utf8 시험/계약자체.py
@@ -1214,6 +1216,158 @@ def 시험_inkling2(r):
          "결과가 fp64 와 2⁻⁹ 안", 다른칸(a0, a1) == 0 and 다른칸(a0, a2) == 0 and 차 <= 2.0 ** -9, f"fp64 와 최대 {차:.1e}")
 
 
+def _바닥지수(q):
+    """정확한 유리수 q > 0 → ⌊log₂ q⌋."""
+    e = q.numerator.bit_length() - q.denominator.bit_length()
+    if Fraction(2) ** e > q:
+        e -= 1
+    return e
+
+
+def _f32유리(u):
+    """fp32 비트(정수) → 정확한 유리수(유한한 값)."""
+    return Fraction(struct.unpack("<f", struct.pack("<I", int(u) & 0xFFFFFFFF))[0])
+
+
+def _f32비트(v):
+    return struct.unpack("<I", struct.pack("<f", float(v)))[0]
+
+
+def _BF16유리(u):
+    """계약 1.4 의 1 을 정확한 유리수로: fp32 비트 u(유한) → bf16 비트 — 그 크기의 bf16 칸(2^(max(e, −126) − 7))으로 가장 가까운 쪽, 같으면 짝수."""
+    x = _f32유리(u)
+    부호 = (int(u) >> 31) & 1
+    if x == 0:
+        return 부호 << 15
+    a = abs(x)
+    밑 = max(_바닥지수(a), -126) - 7
+    q = a / Fraction(2) ** 밑
+    n = q.numerator // q.denominator
+    나머지 = q - n
+    if 나머지 > Fraction(1, 2) or (나머지 == Fraction(1, 2) and n % 2 == 1):
+        n += 1
+    v = n * Fraction(2) ** 밑
+    if v >= Fraction(2) ** 128:
+        return (부호 << 15) | 0x7F80
+    return (부호 << 15) | (_f32비트(float(v)) >> 16)
+
+
+def _MMA한번유리(av, bv, c, F, e0):
+    """계약 1.4 의 3 을 항 하나씩 정확한 유리수로: 값 x = s · 2^e (정규수 s ∈ [1, 2), |x| < 2⁻¹²⁶ 이면 e = −126), 곱의 항은 (s_a · s_b,
+    e_a + e_b), c 의 항은 (s_c, e_c), 0 인 항의 지수는 e0. 가장 큰 지수 em 에 맞춰 항마다 s · 2^(e − em + F) 를 0 쪽 정수로, 합 · 2^(em − F)
+    를 fp32 로 0 쪽(비정규수는 2⁻¹⁴⁹ 단위), 0 은 +0."""
+    def 맞춤(x):
+        if x == 0:
+            return Fraction(0), -126
+        e = max(_바닥지수(abs(x)), -126)
+        return x / Fraction(2) ** e, e
+    항 = []
+    for a, b in zip(av, bv):
+        (sa, ea), (sb, eb) = 맞춤(a), 맞춤(b)
+        항.append((sa * sb, ea + eb if sa * sb != 0 else e0))
+    sc, ec = 맞춤(c)
+    항.append((sc, ec if sc != 0 else e0))
+    em = max(e for _, e in 항)
+    합 = sum(int(s * Fraction(2) ** (e - em + F)) for s, e in 항)            # int() 는 0 쪽으로 자른다
+    x = 합 * Fraction(2) ** (em - F)
+    if x == 0:
+        return f32(0.0)
+    a = abs(x)
+    밑 = max(_바닥지수(a), -126) - 23
+    n = a.numerator * 2 ** max(0, -밑) // (a.denominator * 2 ** max(0, 밑))   # ⌊a / 2^밑⌋
+    v = n * Fraction(2) ** 밑
+    if v >= Fraction(2) ** 128:
+        return f32(np.inf if x > 0 else -np.inf)
+    y = f32(float(v) if x > 0 else -float(v))
+    return f32(0.0) if y == 0 else y
+
+
+def _MMA유리(a16, b16, c, 계열):
+    L, F, e0 = C.BF16계열[계열]
+    av = [_f32유리(int(u) << 16) for u in a16]
+    bv = [_f32유리(int(u) << 16) for u in b16]
+    cc = Fraction(float(c))
+    for i in range(0, 16, L):
+        cc = Fraction(float(_MMA한번유리(av[i:i + L], bv[i:i + L], cc, F, e0)))
+    return f32(float(cc)) if cc != 0 else f32(0.0)
+
+
+def _bf16무작위(r, 모양, 넓이=40):
+    n = int(np.prod(모양))
+    부호 = r.integers(0, 2, n).astype(np.uint32) << 15
+    v = 부호 | ((127 + r.integers(-넓이, 넓이 + 1, n)).astype(np.uint32) << 7) | r.integers(0, 128, n).astype(np.uint32)
+    k = r.random(n)
+    v = np.where(k < 0.06, 부호, v)                                                  # 0 · −0
+    v = np.where((k >= 0.06) & (k < 0.12), 부호 | r.integers(1, 128, n).astype(np.uint32), v)   # 비정규수
+    return v.astype(np.uint16).reshape(모양)
+
+
+def 시험_BF16(r):
+    """GeulPUv2 BF16 행렬곱 B1 — 계약 1.4(BF16 텐서 코어, 16비트 가중치의 빠른 모드): BF16로 대 정확한 유리수의 가까운 쪽(같으면 짝수),
+    텐서곱합(numpy) 대 계약 문장을 항 하나씩 옮긴 유리수 셈(계열 H · A — 무작위 · 0 · −0 · 비정규수 · 상쇄 · c 가 크거나 작은 것),
+    하드웨어 출력(시험/bf16텐서경우.json — H100 · RTX 4070 Ti), 행렬곱BF16 의 열 청크 · 다른 행 · 0 채우기."""
+    u = r.integers(0, 0x7F800000, 20000).astype(np.uint32) | (r.integers(0, 2, 20000).astype(np.uint32) << 31)
+    u[:200] = (u[:200] & 0xFFFF0000) | 0x8000                                       # 같은 거리(짝수 쪽)
+    u[200:260] = r.integers(1, 1 << 23, 60).astype(np.uint32)                       # 비정규수
+    u[260:264] = [0x7F7F7FFF, 0x7F7F8000, 0x00000000, 0x80000000]                  # 넘침 둘레 · 0 · −0
+    got = C.BF16로(u.view(f32))
+    다름 = sum(int(got[i]) != _BF16유리(u[i]) for i in range(len(u)))
+    확인("BF16 — BF16로 대 정확한 유리수의 가까운 쪽(같으면 짝수), 20,000 값(같은 거리 · 비정규수 · 넘침 둘레)", 다름 == 0, f"다른 값 {다름}")
+    for 계열 in ("H", "A"):
+        다름 = 0
+        n = 0
+        for t in range(6):
+            M, N = 4, 6
+            A = _bf16무작위(r, (M, 16), 40 if t < 3 else 3)
+            B = _bf16무작위(r, (N, 16), 40 if t < 3 else 3)
+            if t == 4:                                                              # 상쇄: k 짝의 곱이 부호만 다르다
+                A[:, 1::2] = A[:, 0::2]
+                B[:, 1::2] = B[:, 0::2] ^ 0x8000
+            cu = ((r.integers(0, 2, (M, N)).astype(np.uint32) << 31) |
+                  ((127 + r.integers(-60 if t != 5 else 25, 61 if t != 5 else 35, (M, N))).astype(np.uint32) << 23) |
+                  r.integers(0, 1 << 23, (M, N)).astype(np.uint32))
+            cu[0, 0], cu[0, 1], cu[1, 0] = 0, 0x80000000, r.integers(1, 1 << 23)    # 0 · −0 · 비정규수
+            c = cu.view(f32)
+            got = C.텐서곱합(np.broadcast_to(A[:, None, :], (M, N, 16)), np.broadcast_to(B[None, :, :], (M, N, 16)), c, 계열)
+            for i in range(M):
+                for j in range(N):
+                    n += 1
+                    다름 += int(_f32비트(got[i, j]) != _f32비트(_MMA유리(A[i], B[j], c[i, j], 계열)))
+        확인(f"BF16 — 텐서곱합(계열 {계열}) 대 계약 문장을 항 하나씩 옮긴 정확한 유리수 셈", 다름 == 0, f"다른 칸 {다름} / {n}")
+    경우 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bf16텐서경우.json"), encoding="utf-8"))["경우"]
+    for 계열 in ("H", "A"):
+        다름, n = 0, 0
+        for k in (k for k in 경우 if k["계열"] == 계열):
+            A = np.array([int(x, 16) for x in k["A"].split()], np.uint16).reshape(16, 16)
+            B = np.array([int(x, 16) for x in k["B"].split()], np.uint16).reshape(16, 8)
+            c = np.array([int(x, 16) for x in k["C"].split()], np.uint32).reshape(16, 8).view(f32)
+            d = np.array([int(x, 16) for x in k["D"].split()], np.uint32).reshape(16, 8).view(f32)
+            got = C.텐서곱합(np.broadcast_to(A[:, None, :], (16, 8, 16)), np.broadcast_to(B.T[None, :, :], (16, 8, 16)), c, 계열)
+            다름 += 다른칸(got, d)
+            n += d.size
+        확인(f"BF16 — 텐서곱합(계열 {계열}) 대 하드웨어 출력({'H100' if 계열 == 'H' else 'RTX 4070 Ti'} — 시험/bf16텐서경우.json)", n > 0 and 다름 == 0,
+             f"다른 칸 {다름} / {n}")
+    x = 활성값(r, 6, 128)[:, :100].copy()
+    w = _bf16무작위(r, (40, 100), 6)
+    치 = r.standard_normal(40).astype(f32)
+    for 계열 in ("H", "A"):
+        한 = C.행렬곱BF16(x, w, 치, 계열, 칸한도=1 << 30)
+        여럿 = C.행렬곱BF16(x, w, 치, 계열, 칸한도=6 * 16 * 7)
+        확인(f"BF16 — 행렬곱BF16(계열 {계열}) 열을 청크로 나눠도 같은 비트", 다른칸(한, 여럿) == 0, f"다른 칸 {다른칸(한, 여럿)}")
+        x2 = x.copy()
+        x2[1:] = 활성값(r, 5, 128)[:, :100]
+        확인(f"BF16 — 행렬곱BF16(계열 {계열}) 다른 행을 바꿔도 행 0 은 같은 비트", 다른칸(C.행렬곱BF16(x2, w, 치, 계열)[0], 한[0]) == 0)
+        x3 = np.concatenate([x, np.zeros((6, 12), f32)], 1)
+        w3 = np.concatenate([w, np.zeros((40, 12), np.uint16)], 1)
+        확인(f"BF16 — 행렬곱BF16(계열 {계열}) 깊이 100 의 0 채우기 = 0 을 붙인 깊이 112", 다른칸(C.행렬곱BF16(x3, w3, 치, 계열), 한) == 0)
+    A = _bf16무작위(r, (64, 16), 40)
+    B = _bf16무작위(r, (64, 16), 40)
+    c = np.zeros((64, 64), f32)
+    차 = 다른칸(C.텐서곱합(np.broadcast_to(A[:, None, :], (64, 64, 16)), np.broadcast_to(B[None], (64, 64, 16)), c, "H"),
+              C.텐서곱합(np.broadcast_to(A[:, None, :], (64, 64, 16)), np.broadcast_to(B[None], (64, 64, 16)), c, "A"))
+    print(f"(기록) BF16 — 같은 입력에서 계열 H 와 A 가 다른 칸 {차} / 4096", flush=True)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     r = np.random.default_rng(27)
@@ -1237,6 +1391,7 @@ def main():
     시험_inkling2(r)
     시험_J곱(r)
     시험_J파일(r)
+    시험_BF16(r)
     print("계약 자체 시험:", "모두 통과" if not 실패 else f"못 미침 {실패}", flush=True)
     return 0 if not 실패 else 1
 
