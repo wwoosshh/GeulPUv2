@@ -23,9 +23,10 @@ pgrep -f 'vllm-venv/bin/[v]llm serve' > /dev/null && { say "멈춤: vLLM 서버�
 export GIT_CONFIG_GLOBAL=/tmp/woo-gitconfig
 git config --global --add safe.directory '*'
 git -C $W/GeulPUv2 fetch -q origin $BR || { say "멈춤: fetch"; exit 1; }
+CM=$(git -C $W/GeulPUv2 rev-parse FETCH_HEAD)          # FETCH_HEAD 는 작업 트리마다 따로다 — 커밋 번호로(첫 실행이 여기서 멈췄다)
 D=$O/src
-[ -d $D ] || git -C $W/GeulPUv2 worktree add -q --detach $D FETCH_HEAD || { say "멈춤: 작업 트리"; exit 1; }
-git -C $D checkout -q --detach -f FETCH_HEAD && git -C $D clean -qfd || exit 1
+[ -d $D ] || git -C $W/GeulPUv2 worktree add -q --detach $D $CM || { say "멈춤: 작업 트리"; exit 1; }
+git -C $D checkout -q --detach -f $CM && git -C $D clean -qfd || { say "멈춤: checkout $CM"; exit 1; }
 [ "$(tr -d '[:space:]' < $D/시험/글저장소커밋.txt)" = "$(git -C $G rev-parse HEAD)" ] || { say "멈춤: 글 고정 판이 다르다"; exit 1; }
 say "  가지 $(git -C $D log --oneline -1 | cut -c1-80)"
 ( cd $D && GEUL_ROOT=$G $GC 커널/커널생성.gl -o $O/kernel-gen && GEUL_ROOT=$G $GC 백엔드/PTX/PTX.gl -o $O/ptx-backend ) > $O/build.log 2>&1 || { say "멈춤: 빌드"; tail -n 8 $O/build.log; exit 1; }
