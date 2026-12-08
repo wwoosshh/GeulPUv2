@@ -7,6 +7,8 @@
   mma_f16   mma.sync m16n8k16 f16·f16→f32
   mma_bf16  mma.sync m16n8k16 bf16·bf16→f32
   wgmma_s8  wgmma.mma_async m64n128k32 s8·s8→s32 (sm_90a — Hopper 만; 다른 GPU 에서는 건너뛴다)
+  wgmma_bf16  wgmma.mma_async m64n128k16 bf16·bf16→f32 (sm_90a, SM 마다 워프그룹 1 ~ 4 — 문서/BF16행렬곱.md 의 B0)
+  --만 a,b  이 이름들만
 
 워프(또는 워프그룹)마다 서로 기대지 않는 누산기 여러 벌에 같은 명령을 되풀이한다 — 자료는 아무 값이나(처리량만 본다).
 CUDA 드라이버 API 만 쓴다(libcuda.so.1 · nvcuda.dll). numpy 없음.
@@ -155,6 +157,30 @@ def wgmma커널(이름, 번):
     return "\n".join(L) + "\n", 2 * 64 * 128 * 32 * 번
 
 
+def wgmmaBF16커널(이름, 번):
+    """wgmma.mma_async m64n128k16 bf16·bf16→f32(2026-12-08 — 문서/BF16행렬곱.md 의 B0 (마)) — wgmma커널 과 같은 꼴: 워프그룹마다 한 번에 '번' 번,
+    공유 메모리의 A · B(서술자, 틀 없음 — 행 하나 32 바이트는 s8 의 k32 와 같은 바이트 모양), 누산기 64 칸(f32)."""
+    L = 머리("sm_90a", "8.0") + 시작줄(이름)
+    L += ["  .reg .f32 %d<64>;", "  .reg .u32 %s<4>;", "  .reg .u64 %da;", "  .reg .u64 %db;", "  .reg .u64 %t<4>;",
+          "  .shared .align 1024 .b8 smem[16384];"]
+    L += ["  mov.u32 %s0, smem;", "  shl.b32 %s1, %r2, 7;", "  add.u32 %s1, %s0, %s1;", "  mov.u32 %s2, 0;", "  and.b32 %s3, %r5, 0x00ff00ff;",
+          "FILL:", "  st.shared.u32 [%s1], %s3;", "  add.u32 %s1, %s1, 4;", "  add.u32 %s2, %s2, 1;",          # 작은 값(넘침 없이)
+          "  setp.lt.u32 %p2, %s2, 32;", "  @%p2 bra FILL;", "  bar.sync 0;"]
+    L += ["  cvt.u64.u32 %t0, %s0;", "  shr.u64 %t0, %t0, 4;", "  and.b64 %t0, %t0, 16383;",
+          "  or.b64 %da, %t0, 68719476736;", "  or.b64 %da, %da, 524288;",
+          "  add.u64 %t1, %t0, 256;", "  or.b64 %db, %t1, 68719476736;", "  or.b64 %db, %db, 524288;"]
+    L += [f"  mov.f32 %d{k}, 0f00000000;" for k in range(64)]
+    L += ["  setp.ne.u32 %p3, %r4, 0;"]                                                       # 늘 참 — D 에 더한다
+    L += ["LOOP:", "  wgmma.fence.sync.aligned;"]
+    d = ",".join(f"%d{k}" for k in range(64))
+    for _ in range(번):
+        L.append(f"  wgmma.mma_async.sync.aligned.m64n128k16.f32.bf16.bf16 {{{d}}}, %da, %db, %p3, 1, 1, 0, 0;")
+    L += ["  wgmma.commit_group.sync.aligned;", "  wgmma.wait_group.sync.aligned 0;",
+          "  sub.u32 %r1, %r1, 1;", "  setp.ne.u32 %p1, %r1, 0;", "  @%p1 bra LOOP;"]
+    L += 끝줄([f"%d{k}" for k in range(64)], "f32")
+    return "\n".join(L) + "\n", 2 * 64 * 128 * 16 * 번
+
+
 def mma에필커널(이름, 방식, 벌):
     """mma.sync m16n8k32 s8 에 빠른 모드 계약의 에필로그를 붙인 것(2026-12-08 대용량 처리 4단계의 첫 측정) — 메모리 읽기 없이 레지스터만, 그
     명령 구성의 천장. 워프마다 누산기 '벌' 벌(4 칸씩), 블록(깊이 32)마다:
@@ -268,14 +294,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", default="")
     ap.add_argument("--ptx", default="", help="PTX 를 이 폴더에 쓰기만 하고 끝(ptxas 확인용)")
+    ap.add_argument("--만", default="", help="이 이름들(쉼표)만 잰다")
     a = ap.parse_args()
     커널들 = [("mma_s8", *mma커널("mma_s8", "s8", 8), 4), ("mma_f16", *mma커널("mma_f16", "f16", 8), 4),
              ("mma_bf16", *mma커널("mma_bf16", "bf16", 8), 4),
              ("mma_s8_q8f", *mma에필커널("mma_s8_q8f", "q8f", 8), 4), ("mma_s8_w16f", *mma에필커널("mma_s8_w16f", "w16f", 8), 4),
-             ("wgmma_s8", *wgmma커널("wgmma_s8", 8), 1),
+             ("wgmma_s8", *wgmma커널("wgmma_s8", 8), 1), ("wgmma_bf16", *wgmmaBF16커널("wgmma_bf16", 8), 1),
              ("wgmma_s8_q8f", *wgmma에필커널("wgmma_s8_q8f", "q8f"), 1), ("wgmma_s8_w16f", *wgmma에필커널("wgmma_s8_w16f", "w16f"), 1),
              ("wgmma_s8_w16f_db", *wgmma에필커널("wgmma_s8_w16f_db", "w16f", True), 1)]
-    배수들 = {"wgmma_s8_q8f": (1, 2, 3, 4), "wgmma_s8_w16f": (1, 2, 3, 4), "wgmma_s8_w16f_db": (1, 2, 3)}   # SM 마다 워프그룹 수
+    if a.만:
+        커널들 = [k for k in 커널들 if k[0] in a.만.split(",")]
+    배수들 = {"wgmma_s8_q8f": (1, 2, 3, 4), "wgmma_s8_w16f": (1, 2, 3, 4), "wgmma_s8_w16f_db": (1, 2, 3),
+            "wgmma_bf16": (1, 2, 3, 4)}   # SM 마다 워프그룹 수
     if a.ptx:
         os.makedirs(a.ptx, exist_ok=True)
         for 이름, ptx, _, _ in 커널들:
