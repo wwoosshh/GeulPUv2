@@ -41,7 +41,8 @@ pgrep -f 'vllm-venv/bin/[v]llm serve' > /dev/null && { say "멈춤: vLLM 서버�
 pgrep -f '[s]erver-cuda' > /dev/null && { say "멈춤: GeulPU 서버가 돌고 있다"; exit 2; }
 for f in $F8 $H1/eq.py $H1/prompts.json $H1/in/t7b-q3.bin $H1/in/long.bin $PY; do [ -e $f ] || { say "멈춤: $f 가 없다"; exit 2; }; done
 [ "$(git -C $G rev-parse HEAD 2> /dev/null)" = "$PIN" ] || { say "멈춤: $G 가 고정 판 $PIN 이 아니다"; exit 2; }
-cp -n $H1/eq.py $H1/prompts.json $R/ && cp -n $H1/in/t7b-q3.bin $H1/in/long.bin $R/in/
+cp $H1/eq.py $H1/prompts.json $R/ || exit 2
+cp $H1/in/t7b-q3.bin $H1/in/long.bin $R/in/ || exit 2
 say "  모델 $(basename $F8) $(stat -c %s $F8) B · 입력 $(sha256sum < $R/in/t7b-q3.bin | cut -c1-12) · $(sha256sum < $R/in/long.bin | cut -c1-12)"
 ( while true; do echo "$(date +%s) $(nvidia-smi --query-gpu=clocks.sm,power.draw,temperature.gpu --format=csv,noheader,nounits 2>&1 | head -1)"; sleep 2; done ) >> $R/gpu.log 2>&1 &
 GPID=$!
