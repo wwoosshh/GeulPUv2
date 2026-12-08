@@ -89,8 +89,13 @@ LS=$W/llama-$LT-src
 if ! [ -f $LB/libllama.so ]; then
   [ -d $LS/.git ] || git -c advice.detachedHead=false clone -q --depth 1 --branch $LT https://github.com/ggml-org/llama.cpp $LS || { say "멈춤: llama.cpp 받기"; exit 1; }
   [ "$(git -C $LS rev-parse HEAD)" = "$LC" ] || { say "멈춤: llama.cpp $LT 의 커밋이 $LC 가 아니다 — $(git -C $LS rev-parse HEAD)"; exit 1; }
+  # b13075 의 ggml-cuda.cu 는 nvml.h 를 늘 포함한다(NVML 은 실행 때 dlopen — 헤더는 형 선언만). cuda13 환경에는 없어서 cuda128 환경의 nvml.h
+  # 하나만 따로 폴더에 두고 포함 경로로(다른 12.8 헤더는 섞지 않는다). 첫 다시 띄움(b24b)이 여기서 멈췄다
+  NI=$W/nvml-include
+  [ -f $NI/nvml.h ] || { mkdir -p $NI && cp $W/cuda128/targets/x86_64-linux/include/nvml.h $NI/; } || { say "멈춤: nvml.h"; exit 1; }
   PATH=$C/bin:$PATH cmake -S $LS -B $LS/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=90 \
     -DCMAKE_CUDA_COMPILER=$C/bin/nvcc -DCUDAToolkit_ROOT=$C -DLLAMA_OPENSSL=OFF -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON \
+    -DCMAKE_CUDA_FLAGS=-I$NI -DCMAKE_CXX_FLAGS=-I$NI \
     -DGGML_NATIVE=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF > $R/log/llama-cmake.log 2>&1 || { say "멈춤: llama.cpp cmake"; tail -20 $R/log/llama-cmake.log; exit 1; }
   t0=$(date +%s)
   PATH=$C/bin:$PATH cmake --build $LS/build --target llama ggml-cpu ggml-cuda -j 32 > $R/log/llama-build.log 2>&1 || { say "멈춤: llama.cpp 빌드"; tail -20 $R/log/llama-build.log; exit 1; }
