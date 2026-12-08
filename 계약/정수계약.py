@@ -998,6 +998,66 @@ def 행렬곱BF16(x, w, 치우침, 계열="H", 칸한도=1 << 21):
     return 더(y, np.asarray(치우침, f32)[None, :])
 
 
+# B2-3 — 행렬곱BF16 의 빠른 판(같은 값 — 시험/계약자체.py 의 15 가 비트까지 견준다). 셈의 차례만 다르다: 지수를 bf16 · fp32 비트에서 한 번만 읽고
+# (_맞춤 의 e 와 같다 — 정규수는 지수 칸 − 127, 비정규수 · 0 은 −126), 항 v = a · b(fp64 로 정확)를 2^(F − em) 에 곱해 0 쪽으로 자른다
+# (_텐서한번 의 trunc(s · 2^(e − em + F)) 와 같은 수). 열 덩이를 스레드로 나눈다(numpy 는 큰 배열의 셈 동안 GIL 을 놓는다).
+def _지수16(u):
+    E = (np.asarray(u, np.uint16) >> 7) & 0xFF
+    return np.where(E == 0, -126, E.astype(np.int32) - 127).astype(np.int32)
+
+
+def _지수32(c):
+    E = (np.ascontiguousarray(c, f32).view(np.uint32) >> 23) & 0xFF
+    return np.where(E == 0, -126, E.astype(np.int32) - 127).astype(np.int32)
+
+
+def _텐서한번빠른(av, ae, bv, be, c, F, e0):
+    """_텐서한번 과 같은 값: av · ae [M][L](bf16 값 fp64 · 지수), bv · be [Nc][L], c [M][Nc] fp32 → fp32 [M][Nc]."""
+    T = av[:, None, :] * bv[None, :, :]
+    E = ae[:, None, :] + be[None, :, :]
+    E[T == 0.0] = e0
+    cv = c.astype(np.float64)
+    Ec = _지수32(c)
+    Ec[cv == 0.0] = e0
+    em = np.maximum(E.max(-1), Ec)
+    sc = np.ldexp(1.0, (F - em).astype(np.int32))
+    T *= sc[..., None]
+    np.trunc(T, out=T)
+    합 = T.sum(-1) + np.trunc(cv * sc)
+    s2, e2 = _맞춤(np.ldexp(합, (em - F).astype(np.int32)))
+    y = np.ldexp(np.trunc(np.ldexp(s2, 23)), (e2 - 23).astype(np.int32))
+    with np.errstate(over="ignore"):
+        return y.astype(f32) + f32(0)
+
+
+def 행렬곱BF16빠른(x, w, 치우침, 계열="H", 일꾼=8, 열덩이=256):
+    """행렬곱BF16 과 같은 값(비트까지)의 빠른 판 — 열 덩이(열덩이 개)마다 스레드 하나(일꾼 개). 8B 모델의 CPU 참조(시험/참조7B.py --BF16)용."""
+    from concurrent.futures import ThreadPoolExecutor
+    L, F, e0 = BF16계열[계열]
+    xb = BF16로(np.asarray(x, f32))
+    w = np.asarray(w, np.uint16)
+    M, K = xb.shape
+    N = w.shape[0]
+    if K % 16:
+        xb = np.concatenate([xb, np.zeros((M, 16 - K % 16), np.uint16)], 1)
+        w = np.concatenate([w, np.zeros((N, 16 - K % 16), np.uint16)], 1)
+    K16 = xb.shape[1]
+    xv, xe = bf16값(xb), _지수16(xb)
+    y = np.zeros((M, N), f32)
+
+    def 덩이(n0):
+        n1 = min(N, n0 + 열덩이)
+        wv, we = bf16값(w[n0:n1]), _지수16(w[n0:n1])
+        c = np.zeros((M, n1 - n0), f32)
+        for i in range(0, K16, L):
+            c = _텐서한번빠른(xv[:, i:i + L], xe[:, i:i + L], wv[:, i:i + L], we[:, i:i + L], c, F, e0)
+        y[:, n0:n1] = c
+
+    with ThreadPoolExecutor(max(1, 일꾼)) as ex:
+        list(ex.map(덩이, range(0, N, 열덩이)))
+    return 더(y, np.asarray(치우침, f32)[None, :])
+
+
 def qwen2_앞으로(W, 설정, ids, cos, sin, 첫위치=0, 캐시=None, 묶음=16, 끝행=None):
     """정수 계약의 Qwen2 앞으로 — 토큰 ids(위치 첫위치 …)의 모든 행 로짓 [n][어휘] (짧은실수). W: 이름 → 정수 가중치 (q [K][N] 정수, d [KB][N]
     짧은실수) 또는 짧은실수 배열 — embed(q [어휘][D], d [어휘][D/32] — 행 = 토큰), head(q [D][어휘], d [D/32][어휘]), 층 l 의 wq · wk · wv · wo ·

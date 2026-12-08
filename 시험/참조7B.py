@@ -5,7 +5,9 @@ CPU 참조(정수 계약의 Qwen2 앞으로 — 계약/정수계약.py, 행렬�
   python -I 시험/참조7B.py <7B gguf> <글 도구의 출력폴더> <출력.json> [--자체시험만] [--빠른] [--어텐션 KV|QKV|KV8|V8] [--KV8] [--F2] [--F2B]
   (GeulPUv2: --빠른 은 빠른 계약 F1 — 선형층 자리 하나, --어텐션 은 2b단계 F1A 에뮬레이션 — 커널생성의 같은 플래그로 만든 모듈과 비교한다.
    --KV8 은 ③b-2 의 8비트 KV 캐시(계약 F1A′ — 커널생성 --빠른 --KV8 의 모듈) — --빠른 을 함께 뜻한다.
-   --F2 는 빠른 어텐션 계약 F2(계약.md 2.2 — 커널생성 --빠른 --F2 의 모듈) — --빠른 · --KV8 을 함께 뜻한다)
+   --F2 는 빠른 어텐션 계약 F2(계약.md 2.2 — 커널생성 --빠른 --F2 의 모듈) — --빠른 · --KV8 을 함께 뜻한다.
+   B2-3 — --BF16 [--계열 H|A] [--일꾼 N] 은 계약 1.4(커널생성 --빠른 --BF16 의 모듈 — 문서/BF16행렬곱.md): BF16 행렬을 행렬곱BF16빠른(입력은
+   BF16로 — 행렬곱BF16 과 같은 값, 스레드 N 개)으로. 계열은 GPU 의 MMA 계열(H: Hopper · Blackwell, A: Ampere · Ada — 기본 H))
 
 먼저 빠른 판(행렬곱블라스)이 정수계약.행렬곱(자리수=2)과 비트까지 같은지 무작위 값과 7B 층 0 의 실제 가중치 조각으로 본다(문서/22단계.md 에
 미리 적은 대로). 앞으로는 층마다 가중치를 한 번 풀어 세 경우의 행을 함께 행렬곱하고, RoPE · 어텐션은 경우마다(위치 0 부터).
@@ -30,6 +32,9 @@ import 정수계약 as C        # noqa: E402
 
 f32 = np.float32
 선형자리수 = 2          # GeulPUv2 빠른 계약 F1(--빠른): 선형층의 활성값 자리 하나 — 어텐션은 자리 둘 그대로
+BF16길 = False         # B2-3 — 계약 1.4(--BF16): BF16 행렬은 행렬곱BF16빠른
+BF16계열 = "H"
+BF16일꾼 = 8
 
 
 def q8(g, name):
@@ -65,6 +70,10 @@ def 가중(g, name):
     if t in (GR.Q8_0, GR.Q4_0, GR.Q5_0):
         q, d = q8(g, name)
         return ("Q4_0" if t == GR.Q4_0 else "Q8_0"), q, d, None            # Q5_0 은 Q8_0 의 식(0.24.0 24-2)
+    if BF16길:                                                          # B2-3 — 계약 1.4: 파일의 BF16 비트 그대로 [N][K]
+        assert t == GR.BF16, f"{name}: --BF16 은 행렬이 모두 BF16 인 파일만(형식 {t})"
+        K, N = dims
+        return "BF16", np.asarray(raw).view(np.uint16).reshape(N, K), None, None
     if t in (GR.F16, GR.BF16, GR.F32):
         n, E = C.가중치16(g.풀기(name))
         return "W16", n, E, None
@@ -78,6 +87,8 @@ def 곱(h, w, bias):
         return C.행렬곱블라스(h, w[1], w[2], bias, 자리수=선형자리수)
     if w[0] == "W16":
         return C.행렬곱16(h, w[1], w[2], bias, 자리수=선형자리수)
+    if w[0] == "BF16":                                                  # B2-3 — 계약 1.4
+        return C.행렬곱BF16빠른(h, w[1], bias, BF16계열, 일꾼=BF16일꾼)
     return C.행렬곱K블라스(h, w, bias, 자리수=선형자리수)
 
 
@@ -119,6 +130,13 @@ def 자체시험(g):
             결과.append({"꼴": f"무작위 {w[0]} M {M} · K {K} · N {N}", "다른 칸": 다른칸(C.행렬곱K블라스(x, w, b, 자리수=선형자리수), C.행렬곱K(x, w, b, 자리수=선형자리수))})
     for 이름 in ("blk.0.ffn_gate.weight", "blk.0.ffn_down.weight"):          # K 는 텐서에서(24단계 — 모양과 상관없이)
         w = 가중(g, 이름)
+        if w[0] == "BF16":                                                      # B2-3 — 빠른 판 = 행렬곱BF16(파일의 열 96 · 행 6)
+            K = w[1].shape[1]
+            x = (r.standard_normal((6, K)) * 0.5).astype(f32)
+            b = np.zeros(96, f32)
+            결과.append({"꼴": f"{이름} (BF16, 계열 {BF16계열}) 열 96 · K {K} · 행 6 — 행렬곱BF16빠른 = 행렬곱BF16",
+                       "다른 칸": 다른칸(C.행렬곱BF16빠른(x, w[1][:96], b, BF16계열, 일꾼=BF16일꾼, 열덩이=16), C.행렬곱BF16(x, w[1][:96], b, BF16계열))})
+            continue
         if w[0] not in ("Q8_0", "Q4_0"):                                       # 26단계 — 파일의 k-양자화
             w = (w[0], w[1][:96], w[2][:96], None if w[3] is None else w[3][:96])
             K = w[1].shape[1]
@@ -285,6 +303,20 @@ def main():
     if F2B인자:
         C.F2B = True
     인자 = list(sys.argv[1:])
+    global BF16길, BF16계열, BF16일꾼
+    if "--BF16" in 인자:                         # B2-3 — 계약 1.4(커널생성 --빠른 --BF16 의 모듈)
+        BF16길 = True
+        인자.remove("--BF16")
+    for 이름, 꼴 in (("--계열", str), ("--일꾼", int)):
+        if 이름 in 인자:
+            i = 인자.index(이름)
+            v = 꼴(인자[i + 1])
+            if 이름 == "--계열":
+                assert v in ("H", "A"), v
+                BF16계열 = v
+            else:
+                BF16일꾼 = v
+            del 인자[i:i + 2]
     if "--어텐션" in 인자:                      # GeulPUv2 2b단계 — F1A 에뮬레이션 · ③b-1 — 8비트 KV 에뮬레이션(커널생성 --어텐션한자리 의 모듈)
         i = 인자.index("--어텐션")
         assert 인자[i + 1] in ("KV", "QKV", "KV8", "V8"), 인자[i + 1]
@@ -293,6 +325,8 @@ def main():
     gguf, 폴더, 출력 = [a for a in 인자 if not a.startswith("--")][:3]
     g = GR.GGUF(gguf)
     결과 = {"자체시험": 자체시험(g)}
+    if BF16길:
+        결과["BF16"] = {"계열": BF16계열, "일꾼": BF16일꾼}
     if "--자체시험만" in sys.argv:
         json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         return
