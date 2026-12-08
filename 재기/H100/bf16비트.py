@@ -357,7 +357,12 @@ def fp64차(A, B, C, D):
 
 def 모델(입력, 출력, mmasim폴더):
     sys.path.insert(0, mmasim폴더)
+    import types
     import torch                                          # noqa: E402
+    # MMA-Sim 의 arithmetic/fma.py 는 불러올 때 fp64 MMA 의 CPU 부품을 C++ 로 컴파일한다(torch cpp_extension — ninja 필요, 원격에 없다).
+    # bf16 은 그 길을 쓰지 않으므로(sim.MMA 는 a 가 float64 일 때만 fma.MMA_FMA) 빈 모듈로 대신한다 — bf16 의 셈(fdpa.py)과 매개변수
+    # 고르기(nv_ptx/sim.py)는 MMA-Sim 그대로다(2026-12-08 B0 — 첫 실행이 이 컴파일에서 멈춘 뒤).
+    sys.modules.setdefault("mmasim.arithmetic.fma", types.ModuleType("mmasim.arithmetic.fma"))
     from mmasim.nv_ptx import MMA as SimMMA, WGMMA as SimWGMMA   # noqa: E402
     z = np.load(입력)
     mma = SimMMA("Hopper", "m16n8k16.f32.bf16.bf16.f32")
