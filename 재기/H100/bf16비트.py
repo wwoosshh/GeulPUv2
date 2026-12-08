@@ -345,6 +345,14 @@ def 비트차(a, b):
     return int(np.count_nonzero(a.view(np.uint32) != b.view(np.uint32)))
 
 
+def 비트보기(a, b, n=5):
+    """다른 칸의 자리와 두 값의 비트(16 진) — 다섯까지."""
+    a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
+    ia, ib = a.view(np.uint32), b.view(np.uint32)
+    자리 = np.argwhere(ia != ib)[:n]
+    return [{"자리": [int(x) for x in p], "하드웨어": f"{int(ia[tuple(p)]):08x}", "모델": f"{int(ib[tuple(p)]):08x}"} for p in 자리]
+
+
 def fp64차(A, B, C, D):
     """하드웨어 D 와 fp64 의 A·B + C 의 상대 차(행렬마다 |차| 최대 / (|A|·|B| + |C|) 최대) — 조각 배치가 틀리면 1 근처."""
     a, b = bf16값(A).astype(np.float64), bf16값(B).astype(np.float64)
@@ -364,7 +372,12 @@ def 모델(입력, 출력, mmasim폴더):
     # 고르기(nv_ptx/sim.py)는 MMA-Sim 그대로다(2026-12-08 B0 — 첫 실행이 이 컴파일에서 멈춘 뒤).
     sys.modules.setdefault("mmasim.arithmetic.fma", types.ModuleType("mmasim.arithmetic.fma"))
     from mmasim.nv_ptx import MMA as SimMMA, WGMMA as SimWGMMA   # noqa: E402
+    torch.set_num_threads(16)
     z = np.load(입력)
+    # 배열은 한 번만 꺼낸다(압축 npz 의 z["…"] 는 꺼낼 때마다 배열 전체를 다시 푼다 — 첫 모델 실행이 15 분 제한에 걸린 까닭)
+    A1, B1, C1, D1 = (z[k] for k in ("A1", "B1", "C1", "D1"))
+    A2, B2, C2, D2, D3 = (z[k] for k in ("A2", "B2", "C2", "D2", "D3"))
+    A4, B4, D4 = (z[k] for k in ("A4", "B4", "D4"))
     mma = SimMMA("Hopper", "m16n8k16.f32.bf16.bf16.f32")
     wg = SimWGMMA("Hopper", "m64n64k16.f32.bf16.bf16")
 
@@ -374,24 +387,36 @@ def 모델(입력, 출력, mmasim폴더):
     def tf(x):
         return torch.from_numpy(np.ascontiguousarray(x, np.float32))
 
+    def 묶음(op, A, B, C, 청크):
+        """MMA-Sim 의 __call__(A, B, C) 와 같은 벡터(a[m][n] = A 의 행 m, b[m][n] = B 의 열 n)를 문제 축을 앞에 둔 채 dpa 로 — 청크마다."""
+        out = []
+        for i in range(0, A.shape[0], 청크):
+            a, b = tb(A[i:i + 청크]), tb(B[i:i + 청크])
+            T, M, K = a.shape
+            N = b.shape[2]
+            av = a[:, :, None, :].expand(T, M, N, K)
+            bv = b.transpose(1, 2)[:, None, :, :].expand(T, M, N, K)
+            out.append(op.dpa(av, bv, tf(C[i:i + 청크])).numpy())
+        return np.concatenate(out)
+
     t0 = time.time()
-    M1 = np.stack([mma(tb(z["A1"][t]), tb(z["B1"][t]), tf(z["C1"][t])).numpy() for t in range(z["A1"].shape[0])])
-    M2 = np.stack([wg(tb(z["A2"][t]), tb(z["B2"][t]), tf(z["C2"][t])).numpy() for t in range(z["A2"].shape[0])])
-    M4 = []
-    for w in range(z["A4"].shape[0]):
-        d = torch.zeros((16, 8), dtype=torch.float32)
-        for s in range(z["A4"].shape[1]):
-            d = mma(tb(z["A4"][w, s]), tb(z["B4"][w, s]), d)
-        M4.append(d.numpy())
-    M4 = np.stack(M4)
-    D4 = z["D4"]
+    M1 = 묶음(mma, A1, B1, C1, 512)
+    M2 = 묶음(wg, A2, B2, C2, 16)
+    # 묶어 넣은 것이 MMA-Sim 의 원래 호출(문제 하나씩)과 같은지 — 앞 8 문제씩
+    낱 = [비트차(mma(tb(A1[t]), tb(B1[t]), tf(C1[t])).numpy(), M1[t]) for t in range(8)] + \
+         [비트차(wg(tb(A2[t]), tb(B2[t]), tf(C2[t])).numpy(), M2[t]) for t in range(8)]
+    d = np.zeros((A4.shape[0], 16, 8), np.float32)
+    for s in range(A4.shape[1]):
+        d = 묶음(mma, A4[:, s], B4[:, s], d, 64)
+    M4 = d
     결과 = {
         "장치": json.loads(str(z["장치"])), "모델 초": round(time.time() - t0, 1),
-        "가 mma.sync 한 번 — 하드웨어 대 모델": {"출력": int(M1.size), "다른 비트": 비트차(z["D1"], M1),
-                                           "fp64 상대 차 최대": fp64차(z["A1"], z["B1"], z["C1"], z["D1"])},
-        "나 wgmma 한 번 — 하드웨어 대 모델": {"출력": int(M2.size), "다른 비트": 비트차(z["D2"], M2),
-                                         "fp64 상대 차 최대": fp64차(z["A2"], z["B2"], z["C2"], z["D2"])},
-        "다 wgmma 대 mma.sync(같은 입력)": {"출력": int(z["D2"].size), "다른 비트": 비트차(z["D2"], z["D3"])},
+        "묶음 대 낱 호출(앞 8 문제씩 — 0 이어야)": int(sum(낱)),
+        "가 mma.sync 한 번 — 하드웨어 대 모델": {"출력": int(M1.size), "다른 비트": 비트차(D1, M1),
+                                           "fp64 상대 차 최대": fp64차(A1, B1, C1, D1)},
+        "나 wgmma 한 번 — 하드웨어 대 모델": {"출력": int(M2.size), "다른 비트": 비트차(D2, M2),
+                                         "fp64 상대 차 최대": fp64차(A2, B2, C2, D2)},
+        "다 wgmma 대 mma.sync(같은 입력)": {"출력": int(D2.size), "다른 비트": 비트차(D2, D3)},
         "라 사슬 — 하드웨어 대 모델": {"출력": int(M4.size), "다른 비트": 비트차(D4, M4)},
         "라 행 0 — 짝 워프끼리": {"출력": int(D4[0::2, 0].size), "다른 비트": 비트차(D4[0::2, 0], D4[1::2, 0])},
         "라 행 1 ~ 15 — 짝 워프끼리(달라야 정상)": {"출력": int(D4[0::2, 1:].size), "다른 비트": 비트차(D4[0::2, 1:], D4[1::2, 1:])},
@@ -399,7 +424,10 @@ def 모델(입력, 출력, mmasim폴더):
     결과["판정"] = {"가": 결과["가 mma.sync 한 번 — 하드웨어 대 모델"]["다른 비트"] == 0,
                  "나": 결과["나 wgmma 한 번 — 하드웨어 대 모델"]["다른 비트"] == 0,
                  "다": 결과["다 wgmma 대 mma.sync(같은 입력)"]["다른 비트"] == 0,
-                 "라": 결과["라 사슬 — 하드웨어 대 모델"]["다른 비트"] == 0 and 결과["라 행 0 — 짝 워프끼리"]["다른 비트"] == 0}
+                 "라": 결과["라 사슬 — 하드웨어 대 모델"]["다른 비트"] == 0 and 결과["라 행 0 — 짝 워프끼리"]["다른 비트"] == 0,
+                 "모델 묶음 = 낱 호출": 결과["묶음 대 낱 호출(앞 8 문제씩 — 0 이어야)"] == 0}
+    결과["다른 비트의 보기(가 · 나 · 라 — 다섯까지)"] = {"가": 비트보기(D1, M1), "나": 비트보기(D2, M2), "라": 비트보기(D4, M4)}
+    np.savez_compressed(os.path.splitext(출력)[0] + "_모델.npz", M1=M1, M2=M2, M4=M4)
     print(json.dumps(결과, ensure_ascii=False, indent=1), flush=True)
     json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
