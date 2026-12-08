@@ -912,6 +912,92 @@ def 행렬곱16(x, wn, wE, 치우침, 자리수=2, 일꾼=8, 칸한도=1 << 24):
     return 더(y, np.asarray(치우침, f32)[None, :])
 
 
+# ── GeulPUv2 BF16 행렬곱 B1 — 계약 1.4: BF16 텐서 코어(16비트 가중치의 빠른 모드, CUDA sm_80 이상 — 문서/BF16행렬곱.md) ─────────────────
+# 선형층의 입력을 bf16 으로 바꾸고, 깊이 16 개씩의 묶음을 차례로 텐서 코어의 bf16 곱 · fp32 누적 명령 하나(MMA)로 더한다. MMA 의 셈은 GPU
+# 계열의 것이다 — 공개 비트 모델 MMA-Sim(MIT, github.com/microsoft/MMA-Sim — arithmetic/fdpa.py 의 t_fdpa, nv_ptx/sim.py 의 매개변수):
+# 곱(정확)과 c 를 가장 큰 지수에 맞춰 항마다 F 비트 아래를 0 쪽으로 자르고 정확히 더한 뒤 fp32 로 0 쪽(비정규수 그대로), −0 은 +0.
+# 계열 H(Hopper · Blackwell — mma.sync · wgmma 같다): 곱 16 개를 한 번, F 25, 0 인 항의 지수 −133. 계열 A(Ampere · Ada): 곱 8 개씩 두 번(앞 번의
+# 출력이 다음 번의 c), F 24, −132. 셈은 fp64 로 정확하다 — bf16 의 가수는 8 비트라 곱은 16 비트, 잘린 항은 F + 2 비트, 항 17 개의 합은 32 비트
+# 안이고, 지수는 2 의 거듭제곱 곱이다.
+BF16계열 = {"H": (16, 25, -133), "A": (8, 24, -132)}       # 계열 → (한 번에 더하는 곱의 수 L, 맞춤 비트 F, 0 인 항의 지수)
+
+
+def BF16로(x):
+    """계약 1.4 의 1: 짧은실수 → bf16 비트(uint16) — 가장 가까운 쪽, 같으면 짝수(cvt.rn.bf16x2.f32 — 비정규수 그대로). 넘치면 무한이다(활성값에는
+    오지 않는다). NaN 은 받지 않는다."""
+    u = np.ascontiguousarray(x, f32).view(np.uint32).astype(np.uint64)
+    return ((u + 0x7FFF + ((u >> 16) & 1)) >> 16).astype(np.uint16)
+
+
+def bf16값(u):
+    """bf16 비트 → fp64 값(정확)."""
+    return (np.asarray(u, np.uint16).astype(np.uint32) << 16).view(np.float32).astype(np.float64)
+
+
+def _맞춤(x):
+    """fp64 값(bf16 · fp32 에서 온 것) → (s, e): x = s · 2^e — 정규수는 s ∈ [1, 2), 비정규수는 e = −126 · s < 1, 0 은 s = 0 · e = −126
+    (MMA-Sim 의 frexp_and_normalize — bf16 · fp32 의 비정규 지수 −126)."""
+    s, e = np.frexp(x)
+    s = s * 2.0
+    e = e.astype(np.int64) - 1
+    작음 = e < -126
+    s = np.where(작음, np.ldexp(s, np.where(작음, e + 126, 0).astype(np.int32)), s)
+    e = np.where(작음 | (s == 0.0), -126, e)
+    return s, e
+
+
+def _텐서한번(a, b, c, F, e0):
+    """MMA 의 한 번(계약 1.4 의 3): a · b [..., L] fp64(bf16 값), c [...] fp64(fp32 값) → fp32 [...]."""
+    sa, ea = _맞춤(a)
+    sb, eb = _맞춤(b)
+    sc, ec = _맞춤(c)
+    s = np.concatenate([sa * sb, sc[..., None]], -1)                        # 곱의 s 는 [1, 4) 그대로(다시 맞추지 않는다)
+    e = np.concatenate([ea + eb, ec[..., None]], -1)
+    e = np.where(s == 0.0, e0, e)
+    em = e.max(-1)
+    합 = (np.trunc(np.ldexp(s, (e - em[..., None] + F).astype(np.int32))) * 2.0 ** -F).sum(-1)   # 항마다 2^(em − F) 단위로 0 쪽 — 합은 정확
+    s2, e2 = _맞춤(np.ldexp(합, em.astype(np.int32)))
+    y = np.ldexp(np.trunc(np.ldexp(s2, 23)), (e2 - 23).astype(np.int32))                       # fp32 로 0 쪽(가수 23 비트 — 비정규수는 2⁻¹⁴⁹ 단위)
+    with np.errstate(over="ignore"):
+        return y.astype(f32) + f32(0)                                     # −0 → +0
+
+
+def 텐서곱합(a, b, c, 계열="H"):
+    """MMA 한 번(묶음 16 — m16n8k16 · m64nNk16 의 출력 칸 하나): a · b [..., 16] bf16 비트, c [...] fp32 → fp32 [...]. 계열 H 는 곱 16 개를
+    한 번, A 는 8 개씩 두 번."""
+    L, F, e0 = BF16계열[계열]
+    av, bv = bf16값(a), bf16값(b)
+    c = np.asarray(c, f32)
+    for i in range(0, 16, L):
+        c = _텐서한번(av[..., i:i + L], bv[..., i:i + L], c.astype(np.float64), F, e0)
+    return c
+
+
+def 행렬곱BF16(x, w, 치우침, 계열="H", 칸한도=1 << 21):
+    """계약 1.4 의 선형층: x [M][K] 짧은실수(활성값), w [N][K] bf16 비트(파일의 값), 치우침 [N] → [M][N]. 출력 칸마다 c = +0 에서 깊이의 묶음 j
+    (16 개씩)를 차례로 c ← 텐서곱합(x 의 묶음 j, w 의 묶음 j, c), 출력 = 더(c, 치우침)(규칙 R). K 가 16 의 배수가 아니면 0 을 채운다(0 은
+    어느 계열에서도 합을 바꾸지 않는다). 칸 하나의 셈은 그 행과 그 열만 본다 — 열을 청크로 나눠도 같은 값."""
+    xb = BF16로(np.asarray(x, f32))
+    w = np.asarray(w, np.uint16)
+    M, K = xb.shape
+    N = w.shape[0]
+    if K % 16:
+        xb = np.concatenate([xb, np.zeros((M, 16 - K % 16), np.uint16)], 1)
+        w = np.concatenate([w, np.zeros((N, 16 - K % 16), np.uint16)], 1)
+    KB = xb.shape[1] // 16
+    청크 = max(1, 칸한도 // max(1, M * 16))
+    y = np.zeros((M, N), f32)
+    for n0 in range(0, N, 청크):
+        n1 = min(N, n0 + 청크)
+        c = np.zeros((M, n1 - n0), f32)
+        for j in range(KB):
+            a = np.broadcast_to(xb[:, None, 16 * j:16 * j + 16], (M, n1 - n0, 16))
+            b = np.broadcast_to(w[None, n0:n1, 16 * j:16 * j + 16], (M, n1 - n0, 16))
+            c = 텐서곱합(a, b, c, 계열)
+        y[:, n0:n1] = c
+    return 더(y, np.asarray(치우침, f32)[None, :])
+
+
 def qwen2_앞으로(W, 설정, ids, cos, sin, 첫위치=0, 캐시=None, 묶음=16, 끝행=None):
     """정수 계약의 Qwen2 앞으로 — 토큰 ids(위치 첫위치 …)의 모든 행 로짓 [n][어휘] (짧은실수). W: 이름 → 정수 가중치 (q [K][N] 정수, d [KB][N]
     짧은실수) 또는 짧은실수 배열 — embed(q [어휘][D], d [어휘][D/32] — 행 = 토큰), head(q [D][어휘], d [D/32][어휘]), 층 l 의 wq · wk · wv · wo ·
