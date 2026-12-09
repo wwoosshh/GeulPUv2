@@ -1,0 +1,23 @@
+[04:34:51] == 시작 · NVIDIA H100 NVL, 1785 MHz, 99.17 W, 43
+[04:34:55]   가지 9d357e7 perf: BF16 fast mode B3-1 — Hopper wgmma prompt tile as PTX source (ke
+[04:35:00]   모듈 24026027 B · .target sm_90a · wgmma 8 · bf16 mma 592 · 9e57e716371de9b3
+[04:35:00]   --wgmma 없는 모듈 23929732 B · .target sm_80 · wgmma 0 · 4192493d494a2f22
+[04:35:00] == 판BF16 --B31(비트 · 속도)
+[04:37:56]   rc 0
+계산 능력 9.x · 계열 H · 모듈 3.2 초
+비트 (1, 1000, 4096): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 0.1 초
+비트 (7, 4096, 12288): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 11.1 초
+비트 (100, 1000, 4096): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 19.4 초
+비트 (512, 1000, 4096): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 123.5 초
+속도 행 512 qkv: wgmma 77.7 · mma.sync 정수깊은넓은타일선형 106.9 TFLOPS
+속도 행 512 o: wgmma 50.3 · mma.sync 정수깊은넓은타일선형 91.0 TFLOPS
+속도 행 512 gate+up: wgmma 86.6 · mma.sync 정수깊은넓은타일선형 125.1 TFLOPS
+속도 행 512 down: wgmma 58.6 · mma.sync 정수깊은넓은타일선형 107.1 TFLOPS
+속도 행 512: 층 하나 — wgmma 72.0 · mma.sync 113.9 · 모양마다 빠른 쪽 113.9 TFLOPS
+속도 행 2048 qkv: wgmma 85.8 · mma.sync 정수깊은넓은타일선형 125.8 TFLOPS
+속도 행 2048 o: wgmma 79.9 · mma.sync 정수깊은넓은타일선형 117.1 TFLOPS
+속도 행 2048 gate+up: wgmma 96.8 · mma.sync 정수깊은넓은타일선형 130.8 TFLOPS
+속도 행 2048 down: wgmma 95.7 · mma.sync 정수깊은넓은타일선형 125.3 TFLOPS
+속도 행 2048: 층 하나 — wgmma 93.3 · mma.sync 127.4 · 모양마다 빠른 쪽 127.4 TFLOPS
+비트 8 경우 · 모두 0: True
+[04:37:56] == 끝 · NVIDIA H100 NVL, 1785 MHz, 151.65 W, 45

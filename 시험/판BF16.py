@@ -2,8 +2,11 @@
 """GeulPUv2 BF16 행렬곱 B2-1 — 계약 1.4(BF16 텐서 코어)의 타일 판(커널생성 … W16 … --빠른 --BF16 — 커널/생성BF16.gl)을 CPU 참조
 (계약/정수계약.행렬곱BF16)와 비트까지, 그리고 Qwen3-8B 의 선형층 모양에서 판마다의 속도(문서/BF16행렬곱.md 'B2-1 — 판단 기준').
 B2-2(--B22): 같은 모듈의 쓰는 쪽 · 어텐션 병합 · 한 행 판('B2-2 — 판단 기준') — 아래 B22 의 설명.
+B3-1(--B31): … --빠른 --BF16 --wgmma 의 모듈(대상 sm_90a — Hopper)에서 wgmma 타일 판 둘('B3-1 — 판단 기준') — 아래 B31 의 설명.
 
-  python3 시험/판BF16.py <ptx> <출력.json> [--계열 H|A] [--비트만] [--속도만] [--B22]
+B3-1 의 느린 까닭(--B31진단): 같은 모듈의 wgmma 판을 글자로 바꾼 판들(울타리 · 올리기 · wgmma · 기다림을 뺀 것)의 시간 — 아래 B31진단 의 설명.
+
+  python3 시험/판BF16.py <ptx> <출력.json> [--계열 H|A] [--비트만] [--속도만] [--B22 | --B31 | --B31진단]
 
 <ptx>: 커널생성 qwen3큰 W16 4096 32 8 12288 151936 <출력.gl> --빠른 --BF16 의 모듈. 시험할 타일 판만 떼어 불러 JIT 시간을 던다.
 계열: 장치의 MMA 계열(계약 1.4 의 3) — 기본은 장치의 계산 능력에서(9.x 이상 H, 8.x A).
@@ -45,7 +48,8 @@ def 떼기(ptx, 이름들):
     기호들 = {"_G" + n.encode("utf-8").hex() for n in 이름들}
     고른 = [f for f in 조각[1:] if re.match(r"\.visible \.entry (\S+)\(", f).group(1) in 기호들]
     assert len(고른) == len(기호들), (len(고른), len(기호들))
-    return (조각[0] + "".join(고른)).encode("ascii")
+    머리 = 조각[0] + "".join(re.findall(r"(?m)^\.extern \.shared[^\n]*\n", 글))     # B3 — PTX 원문의 동적 공유 메모리(모듈 범위)
+    return (머리 + "".join(고른)).encode("ascii")
 
 
 def bf16무작위(r, 모양, 넓이=40):
@@ -265,6 +269,247 @@ def B22속도(dr, cu, 띄우기, 띄움, up, 메모리놓기, 결과, r):
         메모리놓기()
 
 
+# ── B3-1 — Hopper 의 wgmma 타일 판(문서/BF16행렬곱.md 'B3-1 — 판단 기준') ─────────────────────────────────────────────────────────
+WG판들 = ["wgmma타일선형_W16", "wgmma타일선형_잔차_W16"]
+WG_BM, WG_BN, WG_T, WG공유 = 128, 256, 256, 196608      # 타일 행 128 × 열 256, 워프그룹 둘, 동적 공유 메모리(단 넷 × 48 KB)
+B31모양 = ((1, 1000, 4096), (7, 4096, 12288), (100, 1000, 4096), (512, 1000, 4096))      # B2-1 의 비트 모양 — 깊이는 64 의 배수
+선형층 = [("qkv", 6144, 4096, ""), ("o", 4096, 4096, "_잔차"), ("gate+up", 24576, 4096, ""), ("down", 4096, 12288, "_잔차")]
+
+
+def B31(dr, cu, 띄우기, 띄움, up, 메모리놓기, 계열, 결과, r, 비트만, 속도만):
+    """비트: wgmma 판 둘 × B31모양 — CPU 참조(정수계약.행렬곱BF16, _잔차 는 더(잔차, …)), 그리고 같은 입력의 mma.sync 판(정수깊은넓은타일선형).
+    속도: 선형층 넷 × 행 512 · 2,048 — wgmma 판과 mma.sync 판 11 개(모양마다 가장 빠른 것), CUDA 이벤트(데우기 둘 뒤 다섯 번의 중앙값)."""
+    def 띄움wg(끝, M, N, K, p자, p값, p치, p출):
+        grid = ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN)
+        앞 = [(1, p자), (1, p자), (1, p값), (1, p값), (1, p치)]          # 정보 · 척도 자리에는 쓰지 않는 아무 주소
+        뒤 = [(0, M), (0, K), (0, N), (0, 0), (0, 0), (0, 0), (0, N)]
+        가운데 = [(1, p출), (1, p출)] if 끝 == "_잔차" else [(1, p출)]
+        띄우기("wgmma타일선형" + 끝 + "_W16", grid, WG_T, 앞 + 가운데 + 뒤, WG공유)
+
+    모두0 = True
+    if not 속도만:
+        for M, N, K in B31모양:
+            xb = bf16무작위(r, (M, K))
+            wb = bf16무작위(r, (N, K))
+            치 = (r.standard_normal(N) * 0.1).astype(f32)
+            잔 = (r.standard_normal((M, N)) * 3.0).astype(f32)
+            t1 = time.time()
+            y = C.행렬곱BF16(C.bf16값(xb).astype(f32), wb, 치, 계열)
+            참 = {"": y, "_잔차": C.더(잔, y)}
+            참초 = round(time.time() - t1, 1)
+            p자, p값, p치 = up(xb), up(wb), up(치)
+            p출 = dr.할당(M * N * 4)
+            for 끝 in ("", "_잔차"):
+                if 끝 == "_잔차":
+                    dr.올리기(p출, 잔)
+                띄움wg(끝, M, N, K, p자, p값, p치, p출)
+                dr.맞추기()
+                글 = dr.내리기(p출, np.empty((M, N), f32))
+                if 끝 == "_잔차":
+                    dr.올리기(p출, 잔)
+                띄움("정수깊은넓은타일선형", 끝, M, N, K, p자, p값, p치, p출)
+                dr.맞추기()
+                글2 = dr.내리기(p출, np.empty((M, N), f32))
+                n, n2 = 다른칸(글, 참[끝]), 다른칸(글, 글2)
+                모두0 = 모두0 and n == 0 and n2 == 0
+                결과["비트"].append({"판": "wgmma타일선형" + 끝 + "_W16", "행": M, "열": N, "깊이": K, "다른 칸(CPU 참조)": n, "다른 칸(mma.sync 판)": n2})
+                if n:
+                    i = np.argwhere(np.asarray(글, f32).view(np.int32) != np.asarray(참[끝], f32).view(np.int32))[0]
+                    print(f"다름! wgmma{끝} ({M}, {N}, {K}) {n} 칸 — 첫 ({int(i[0])}, {int(i[1])}) GPU {글[tuple(i)]!r} 참 {참[끝][tuple(i)]!r}", flush=True)
+            print(f"비트 ({M}, {N}, {K}): 다른 칸 CPU 참조 {sum(x['다른 칸(CPU 참조)'] for x in 결과['비트'][-2:])} · mma.sync 판 "
+                  f"{sum(x['다른 칸(mma.sync 판)'] for x in 결과['비트'][-2:])} · CPU 참조 {참초} 초", flush=True)
+            메모리놓기()
+    if not 비트만:
+        ev0, ev1 = ctypes.c_void_p(), ctypes.c_void_p()
+        dr.확인(cu.cuEventCreate(ctypes.byref(ev0), 0))
+        dr.확인(cu.cuEventCreate(ctypes.byref(ev1), 0))
+
+        def 재기(일):
+            for _ in range(2):
+                일()
+            dr.맞추기()
+            ts = []
+            for _ in range(5):
+                dr.확인(cu.cuEventRecord(ev0, None))
+                일()
+                dr.확인(cu.cuEventRecord(ev1, None))
+                dr.확인(cu.cuEventSynchronize(ev1))
+                ms = ctypes.c_float()
+                dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev0, ev1))
+                ts.append(ms.value)
+            return sorted(ts)[2] / 1000.0
+
+        for M in (512, 2048):
+            합 = {"wgmma": 0.0, "mma.sync": 0.0, "모양마다 빠른 쪽": 0.0}
+            합일 = 0
+            for 이름, N, K, 끝 in 선형층:
+                xb = bf16무작위(r, (M, K), 3)
+                wb = bf16무작위(r, (N, K), 3)
+                p자, p값, p치 = up(xb), up(wb), up(np.zeros(N, f32))
+                p출 = dr.할당(M * N * 4)
+                판초 = {판: 재기(lambda 판=판: 띄움(판, 끝, M, N, K, p자, p값, p치, p출)) for 판, *_ in 판들}
+                wg초 = 재기(lambda: 띄움wg(끝, M, N, K, p자, p값, p치, p출))
+                best = min(판초, key=판초.get)
+                일 = 2 * M * N * K
+                합["wgmma"] += wg초
+                합["mma.sync"] += 판초[best]
+                합["모양마다 빠른 쪽"] += min(wg초, 판초[best])
+                합일 += 일
+                결과["속도"].append({"행": M, "모양": 이름, "열": N, "깊이": K, "끝손질": 끝, "wgmma TFLOPS": 일 / wg초 / 1e12,
+                                   "mma.sync 가장 빠른 판": best, "mma.sync TFLOPS": 일 / 판초[best] / 1e12,
+                                   "mma.sync 판마다 TFLOPS": {k: 일 / v / 1e12 for k, v in 판초.items()}})
+                print(f"속도 행 {M} {이름}: wgmma {일 / wg초 / 1e12:.1f} · mma.sync {best} {일 / 판초[best] / 1e12:.1f} TFLOPS", flush=True)
+                메모리놓기()
+            층 = {k: 합일 / v / 1e12 for k, v in 합.items()}
+            결과["속도"].append({"행": M, "층 하나(넷의 합) TFLOPS": 층})
+            print(f"속도 행 {M}: 층 하나 — wgmma {층['wgmma']:.1f} · mma.sync {층['mma.sync']:.1f} · 모양마다 빠른 쪽 {층['모양마다 빠른 쪽']:.1f} TFLOPS", flush=True)
+    return 모두0
+
+
+# B3-1 의 느린 까닭 찾기(--B31진단): wgmma 판("")의 PTX 를 글자로 바꾼 판들 — 줄에 이 글이 있으면 뺀다. 비트는 보지 않는다(울타리 · 기다림을
+# 뺀 판은 계약상 옳지 않다 — 시간만). 이 서버는 Nsight Compute 를 막아 두었다(RmProfilingAdminOnly=1)
+# 2026-12-09 둘째 진단(첫 진단: 올리기만으로 단의 시간이 다 든다 — 재기/H100/bf16-20261209/b31d.json): 공유 메모리의 배치만 바꾼 판.
+#   행 우선 — 행 하나의 조각(16 바이트) 넷을 128 바이트 사이 대신 나란히(행은 128 바이트마다). wgmma 는 틀린 배치를 읽는다 — 시간만.
+#   128B 엇갈림 — 행 r 의 조각 c 를 자리 c ^ (r % 8) 에(Hopper 의 표준 배치), 서술자도 128B swizzle(비트 62 · SBO 1,024 · LBO 1),
+#   깊이 16 마다 시작 주소 + 32 바이트. 이 판은 mma.sync 판과 비트를 견준다.
+#   그 뒤 생성기의 배치를 128B 엇갈림으로 고쳤다 — 고친 모듈에는 배치를 바꾸는 판(옛 줄이 없다)을 건너뛴다.
+_행우선 = [("    shl.b32 %r12, %r8, 7;\n", "    shl.b32 %r12, %r8, 4;\n"), ("    shl.b32 %r12, %r7, 4;\n", "    shl.b32 %r12, %r7, 7;\n")]
+_엇갈림 = ([("    shl.b32 %r12, %r8, 7;\n", "    xor.b32 %r12, %r8, %r7;\n    shl.b32 %r12, %r12, 4;\n"),
+           ("    shl.b32 %r12, %r7, 4;\n", "    shl.b32 %r12, %r7, 7;\n"),
+           ("    or.b64 %rd33, %rd33, 274878431232;\n", "    or.b64 %rd33, %rd33, 4611686293305360384;\n"),
+           ("    or.b64 %rd34, %rd34, 274878431232;\n", "    or.b64 %rd34, %rd34, 4611686293305360384;\n")] +
+          [(f"    add.s64 %rd{33 + 2 * s + b}, %rd{33 + b}, {16 * s};\n", f"    add.s64 %rd{33 + 2 * s + b}, %rd{33 + b}, {2 * s};\n")
+           for s in (1, 2, 3) for b in (0, 1)])
+B31진단판 = [("그대로", [], []),
+           ("울타리 없이", ["fence.proxy.async"], []),
+           ("올리기 없이", ["cp.async.cg.shared.global"], []),
+           ("wgmma 없이", ["wgmma.mma_async"], []),
+           ("올리기 · 울타리 없이", ["cp.async.cg.shared.global", "fence.proxy.async"], []),
+           ("wgmma · 울타리 없이", ["wgmma.mma_async", "fence.proxy.async"], []),
+           ("울타리 · bar 없이", ["fence.proxy.async", "bar.sync 0;"], []),
+           ("wgmma 기다림 없이", ["wgmma.wait_group.sync.aligned 1;"], []),
+           ("올리기 기다림 없이", ["cp.async.wait_group 1;"], []),
+           ("행 우선 배치(시간만)", [], _행우선),
+           ("행 우선 배치 · wgmma 없이", ["wgmma.mma_async"], _행우선),
+           ("128B 엇갈림 배치", [], _엇갈림),
+           ("128B 엇갈림 배치 · wgmma 없이", ["wgmma.mma_async"], _엇갈림)]
+B31비트판 = 11                    # mma.sync 판과 비트를 견주는 판(128B 엇갈림 배치)
+B31진단모양 = [("gate+up", 2048, 24576, 4096), ("o", 2048, 4096, 4096)]
+
+
+def B31진단글(글):
+    """진단 모듈의 PTX — 모듈 머리 + 동적 공유 메모리의 이름 + 판들(wgmma 판의 이름 끝 _v<번호>) + mma.sync 판. (글, wgmma 판의 기호, mma.sync 판의 기호)"""
+    조각 = re.split(r"(?m)^(?=\.visible \.entry )", 글)
+
+    def 찾기(n):
+        s = "_G" + n.encode("utf-8").hex()
+        return s, next(f for f in 조각[1:] if re.match(r"\.visible \.entry (\S+)\(", f).group(1) == s)
+    기호, 몸 = 찾기("wgmma타일선형_W16")
+    판글, 있는판 = [], []
+    for i, (_, 뺄것, 바꿀것) in enumerate(B31진단판):
+        줄들 = [줄 for 줄 in 몸.splitlines(keepends=True) if not any(x in 줄 for x in 뺄것)]
+        판 = "".join(줄들)
+        if any(판.count(옛) != 1 for 옛, _ in 바꿀것):
+            continue                                   # 배치를 고친 모듈 — 이 판은 맞지 않는다
+        for 옛, 새 in 바꿀것:
+            판 = 판.replace(옛, 새)
+        판글.append(판.replace(기호 + "(", f"{기호}_v{i}(", 1))
+        있는판.append(i)
+    m기호, m몸 = 찾기("정수깊은넓은타일선형_W16")
+    외부 = "".join(re.findall(r"(?m)^\.extern \.shared[^\n]*\n", 글)).replace(".align 128 ", ".align 1024 ")   # 128B 엇갈림은 1,024 바이트 정렬
+    return 조각[0] + 외부 + "".join(판글) + m몸, 기호, m기호, 있는판
+
+
+def B31진단(dr, cu, 글, 결과, r):
+    """판마다 같은 모듈에(이름 끝 _v<번호>), 행 2,048 의 gate+up · o 에서 CUDA 이벤트(데우기 둘 뒤 다섯 번의 중앙값). 견줄 것으로 mma.sync 판
+    (정수깊은넓은타일선형 — B3-1 에서 모든 모양의 가장 빠른 판). 단 하나의 클럭 = 시간 × 클럭 × SM 수 ÷ (블록 수 × 단 수) — SM 마다 블록 하나라서."""
+    모듈글, 기호, m기호, 있는판 = B31진단글(글)
+    t0 = time.time()
+    mod = dr.모듈(모듈글.encode("ascii"))
+    print(f"진단 모듈 {time.time() - t0:.1f} 초 · 판 {len(있는판)} + mma.sync 판", flush=True)
+    비트판 = B31비트판 if B31비트판 in 있는판 else 0          # 배치를 고친 모듈은 그대로의 판이 128B 엇갈림이다
+
+    def 함수(s, 공유):
+        fn = ctypes.c_void_p()
+        dr.확인(cu.cuModuleGetFunction(ctypes.byref(fn), mod, s.encode()))
+        if 공유:
+            dr.확인(cu.cuFuncSetAttribute(fn, ctypes.c_int(8), ctypes.c_int(공유)))
+        return fn
+    fns = {i: 함수(f"{기호}_v{i}", WG공유) for i in 있는판}
+    mfn = 함수(m기호, 0)
+    d = ctypes.c_int()
+    dr.확인(cu.cuCtxGetDevice(ctypes.byref(d)))
+    v = ctypes.c_int()
+    dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(v), 16, d))
+    SM수 = v.value
+    dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(v), 13, d))
+    클럭 = v.value * 1e3
+    결과["SM 수"], 결과["클럭 Hz"] = SM수, 클럭
+    ev0, ev1 = ctypes.c_void_p(), ctypes.c_void_p()
+    dr.확인(cu.cuEventCreate(ctypes.byref(ev0), 0))
+    dr.확인(cu.cuEventCreate(ctypes.byref(ev1), 0))
+    잡은 = []
+
+    def 띄움(fn, grid, block, params, 공유):
+        ps = [u64(p) if 참조 else i64(p) for 참조, p in params]
+        잡은.append(ps)
+        args = (ctypes.c_void_p * len(ps))(*[ctypes.cast(ctypes.byref(p), ctypes.c_void_p) for p in ps])
+        잡은.append(args)
+        dr.확인(cu.cuLaunchKernel(fn, grid[0], grid[1], 1, block, 1, 1, 공유, None, args, None))
+
+    def 재기(일):
+        for _ in range(2):
+            일()
+        dr.맞추기()
+        ts = []
+        for _ in range(5):
+            dr.확인(cu.cuEventRecord(ev0, None))
+            일()
+            dr.확인(cu.cuEventRecord(ev1, None))
+            dr.확인(cu.cuEventSynchronize(ev1))
+            ms = ctypes.c_float()
+            dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev0, ev1))
+            ts.append(ms.value)
+        잡은.clear()
+        return sorted(ts)[2] / 1000.0
+
+    for 이름, M, N, K in B31진단모양:
+        xb = bf16무작위(r, (M, K), 3)
+        wb = bf16무작위(r, (N, K), 3)
+        p자 = dr.할당(xb.nbytes)
+        dr.올리기(p자, xb)
+        p값 = dr.할당(wb.nbytes)
+        dr.올리기(p값, wb)
+        p치 = dr.할당(N * 4)
+        p출 = dr.할당(M * N * 4)
+        인자 = [(1, p자), (1, p자), (1, p값), (1, p값), (1, p치), (1, p출), (0, M), (0, K), (0, N), (0, 0), (0, 0), (0, 0), (0, N)]
+        일 = 2 * M * N * K
+        블록 = ((M + WG_BM - 1) // WG_BM) * ((N + WG_BN - 1) // WG_BN)
+        mt = 재기(lambda: 띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0))
+        줄 = {"모양": 이름, "행": M, "열": N, "깊이": K, "mma.sync TFLOPS": 일 / mt / 1e12, "판": []}
+        print(f"진단 {이름} ({M}, {N}, {K}): mma.sync 판 {일 / mt / 1e12:.1f} TFLOPS", flush=True)
+        for i in 있는판:
+            판이름 = B31진단판[i][0]
+            t = 재기(lambda i=i: 띄움(fns[i], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유))
+            단클럭 = t * 클럭 * SM수 / (블록 * (K // 64))
+            줄["판"].append({"판": 판이름, "초": t, "TFLOPS": 일 / t / 1e12, "단 하나의 클럭": 단클럭})
+            print(f"  {판이름}: {t * 1e3:.3f} ms · {일 / t / 1e12:.1f} TFLOPS · 단 하나 {단클럭:.0f} 클럭", flush=True)
+        # 128B 엇갈림 배치의 비트 — 같은 입력의 mma.sync 판(계약 1.4 — 같은 비트여야 한다)과
+        띄움(fns[비트판], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유)
+        dr.맞추기()
+        글1 = dr.내리기(p출, np.empty((M, N), f32))
+        띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0)
+        dr.맞추기()
+        글2 = dr.내리기(p출, np.empty((M, N), f32))
+        잡은.clear()
+        줄["128B 엇갈림 배치 대 mma.sync 판의 다른 칸"] = 다른칸(글1, 글2)
+        print(f"  128B 엇갈림 배치 대 mma.sync 판: 다른 칸 {다른칸(글1, 글2)} / {M * N}", flush=True)
+        결과["진단"].append(줄)
+        for p in dr.할당들:
+            dr.확인(cu.cuMemFree_v2(u64(p)))
+        dr.할당들 = []
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ptx, 출력 = sys.argv[1:3]
@@ -276,22 +521,32 @@ def main():
     cc = ctypes.c_int()
     dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(cc), 75, d))
     계열 = sys.argv[sys.argv.index("--계열") + 1] if "--계열" in sys.argv else ("H" if cc.value >= 9 else "A")
+    if "--B31진단" in sys.argv:
+        결과 = {"계산 능력 주": cc.value, "진단": []}
+        B31진단(dr, cu, open(ptx, "rb").read().decode("ascii"), 결과, np.random.default_rng(1604))
+        json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        return
     이름들 = [판 + 끝 + "_W16" for 판, *_ in 판들 for 끝 in ("", "_잔차")]
     b22 = "--B22" in sys.argv
     if b22:
         이름들 += B22판들
+    b31 = "--B31" in sys.argv
+    if b31:
+        이름들 += WG판들
     t0 = time.time()
     mod = dr.모듈(떼기(open(ptx, "rb").read(), 이름들))
     결과 = {"계산 능력 주": cc.value, "계열": 계열, "모듈 불러오기 초": round(time.time() - t0, 1), "비트": [], "속도": []}
     print(f"계산 능력 {cc.value}.x · 계열 {계열} · 모듈 {결과['모듈 불러오기 초']} 초", flush=True)
     fn = {}
 
-    def 띄우기(이름, grid, block, params):
+    def 띄우기(이름, grid, block, params, 공유=0):
         if 이름 not in fn:
             fn[이름] = dr.함수(mod, 이름)
+            if 공유 > 48 * 1024:                 # B3 — 동적 공유 메모리 48 KB 넘게: CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES(8)
+                dr.확인(cu.cuFuncSetAttribute(fn[이름], ctypes.c_int(8), ctypes.c_int(공유)))
         ps = [u64(p) if 참조 else i64(p) for 참조, p in params]
         args = (ctypes.c_void_p * len(ps))(*[ctypes.cast(ctypes.byref(p), ctypes.c_void_p) for p in ps])
-        rr = cu.cuLaunchKernel(fn[이름], grid[0], grid[1], 1, block, 1, 1, 0, None, args, None)
+        rr = cu.cuLaunchKernel(fn[이름], grid[0], grid[1], 1, block, 1, 1, 공유, None, args, None)
         assert rr == 0, (이름, rr)
 
     def up(a):
@@ -320,6 +575,13 @@ def main():
 
     r = np.random.default_rng(1601)
     모두0 = True
+    if b31:
+        r = np.random.default_rng(1603)
+        모두0 = B31(dr, cu, 띄우기, 띄움, up, 메모리놓기, 계열, 결과, r, 비트만, 속도만)
+        결과["모두 0"] = 모두0
+        json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"비트 {len(결과['비트'])} 경우 · 모두 0: {모두0}", flush=True)
+        return
     if b22:
         r = np.random.default_rng(1602)
         if not 속도만:

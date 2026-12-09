@@ -172,7 +172,7 @@ def 모듈(글, 출력, 병렬, 갱신, 알림, 기준커밋=""):
                     결과70[이름] = (해시(ptx70), "")
         # CUDA 만인 모듈 — SPIR-V 칸은 "-": 0.12.0 12-3g-2 MoE 의 판(원자 더하기). llama.cpp 의 CUDA 실행 재현(커널생성 라마재현)은
         # 3단계부터 SPIR-V 도 있다(근사 명령 · 텐서 코어를 흉내 — 문서/라마재현.md)
-        if "--MoE" in 인자:
+        if "--MoE" in 인자 or "--BF16" in 인자:          # GeulPUv2 BF16 행렬곱 — 계약 1.4 의 모듈(bf16 텐서곱 · wgmma)도 CUDA 만
             return 이름, gl해시, 해시(ptx), "-", "", time.time() - t0, False
         rc, 꼬리 = 돌리기([뒷단V, gl, "-o", spvs], os.path.join(출력, f"SPIRV_{이름}.txt"))
         if rc != 0 or not os.path.exists(spvs):
@@ -269,7 +269,10 @@ def SASS(출력, ptxas, 병렬, 갱신, 알림, 건너뛴=frozenset()):
         임시 = tempfile.mkdtemp(prefix="geulpu_sass_")     # ptxas 는 ASCII 가 아닌 경로를 열지 못한다(Windows 의 ANSI 코드 페이지)
         try:
             shutil.copyfile(os.path.join(출력, 이름 + ".ptx"), os.path.join(임시, "m.ptx"))
-            r = subprocess.run([ptxas, "-arch=sm_89", "-v", "m.ptx", "-o", "m.cubin"], capture_output=True, stdin=subprocess.DEVNULL, cwd=임시)
+            # GeulPUv2 BF16 행렬곱 B3 — PTX 원문(wgmma)이 든 모듈은 대상이 sm_90a 라 그 아키텍처로만 만든다
+            with open(os.path.join(임시, "m.ptx"), encoding="ascii", errors="replace") as f:
+                아키 = "sm_90a" if any(줄.strip() == ".target sm_90a" for _, 줄 in zip(range(12), f)) else "sm_89"
+            r = subprocess.run([ptxas, f"-arch={아키}", "-v", "m.ptx", "-o", "m.cubin"], capture_output=True, stdin=subprocess.DEVNULL, cwd=임시)
         finally:
             shutil.rmtree(임시, ignore_errors=True)
         글 = (r.stdout + r.stderr).decode("utf-8", "replace")
