@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const stateSig = s => {
   const sv = (s && s.server) || {};
-  return JSON.stringify([sv.model, sv.state, sv.precision, sv.kv8, sv.fast_attention, sv.yarn,
+  return JSON.stringify([sv.model, sv.state, sv.precision, sv.kv8, sv.fast_attention, sv.bf16, sv.yarn,
     ((s && s.models) || []).map(m => [m.id, m.sha256 || ''])]);
 };
 document.addEventListener('geulpu:state', ev => {
@@ -56,8 +56,10 @@ export const appState = () => rs.state;
 
 const models = () => (rs.state && Array.isArray(rs.state.models) ? rs.state.models : []);
 const modelBySha = sha => models().find(m => m && m.sha256 && m.sha256 === sha) || null;
-const modeText = s => [s.precision === 'fast' ? T('빠름') : T('정밀'), s.kv8 ? T('KV 8비트') : null, s.fast_attention ? T('빠른 어텐션') : null]
+const modeText = s => [s.precision === 'fast' ? T('빠름') : T('정밀'), s.kv8 ? T('KV 8비트') : null, s.fast_attention ? T('빠른 어텐션') : null, s.bf16 ? 'BF16' : null]
   .filter(Boolean).join(' · ');
+// 계약 1.4 — 빠른 모드의 행렬곱: BF16 텐서 코어(GPU 계열 H · A — 계열이 같아야 비트가 같다) · 정수 행렬곱
+const bf16Name = f => f === 'H' ? 'BF16 · Hopper · Blackwell' : f === 'A' ? 'BF16 · Ampere · Ada' : T('정수 행렬곱');
 const yarnText = y => (y ? '×' + y : T('YaRN 없음'));
 
 // ---- 모델 · 계산 방식 맞추기(실행 화면 · 스텝 · 층 화면) ----
@@ -86,6 +88,10 @@ export function matchLine(ctx, d) {
       if (typeof globalThis.geulpuSetMode === 'function') {
         btns.push(el('button', { type: 'button', class: 'btn sm', onclick: () => matchMode(ctx, want) }, T('이 실행의 계산 방식으로')));
       }
+    }
+    else if (want.precision === 'fast' && sv.precision === 'fast' && (want.bf16 || '') !== (sv.bf16 || '')) {
+      // 계약 1.4 — 설정이 아니라 모델 · 장치가 정한다(단추로 맞출 수 없다)
+      lines.push(T`빠른 모드의 행렬곱이 이 실행과 다릅니다 — 실행 ${bf16Name(want.bf16)} · 지금 ${bf16Name(sv.bf16)}. BF16 텐서 코어의 값은 GPU 계열이 같아야 비트까지 같습니다 — 여기서 계산하면 지금 방식의 값입니다.`);
     }
     if ((want.yarn || 0) !== (sv.yarn || 0)) {
       lines.push(T`문맥 길이(YaRN 배)가 이 실행과 다릅니다 — 실행 ${yarnText(want.yarn)} · 지금 ${yarnText(sv.yarn)}. 설정 › 앱의 문맥 길이를 그 실행과 같게 하고 모델을 다시 불러오세요.`);
@@ -210,6 +216,7 @@ export function infoExtras(ctx, d) {
   if (typeof g.draft_proposed === 'number' && g.draft_proposed > 0) out.push(el('span', null, T('추측 디코딩'), ' ', el('b', null, `${g.draft_accepted || 0}/${g.draft_proposed}`)));
   if (s.layer) out.push(el('span', null, T('백엔드'), ' ', el('b', null, s.layer === 'cuda' ? 'CUDA' : s.layer === 'vulkan' ? 'Vulkan' : String(s.layer))));
   if (s.kv8 || s.fast_attention) out.push(el('span', null, [s.kv8 ? T('KV 8비트') : null, s.fast_attention ? T('빠른 어텐션') : null].filter(Boolean).join(' · ')));
+  if (s.bf16) out.push(el('span', null, bf16Name(s.bf16)));
   const f = d.n ? fingerprint(ctx, d) : null;
   if (f) {
     out.push(el('span', { title: T`토큰 지문 ${f.fp} · 로짓 지문 ${f.fpLogit} (geulpu-fp/1)` }, T('지문'), ' ',
@@ -416,7 +423,7 @@ function runMeta(ctx, d) {
     model: { name: m ? m.name || m.id : d.rec.model || '', sha256: s.sha256 || '' },
     params: { temperature: d.req.temperature ?? null, max_tokens: d.req.max_tokens ?? null, seed: d.seedText || null, step_offset: d.off || 0 },
     prompt_tokens: d.ptoks, fingerprint: f ? { token: f.fp, logit: f.fpLogit } : null,
-    made_on: { layer: s.layer || '', precision: s.precision || 'exact', kv8: !!s.kv8, fast_attention: !!s.fast_attention, yarn: s.yarn || 0 },
+    made_on: { layer: s.layer || '', precision: s.precision || 'exact', kv8: !!s.kv8, fast_attention: !!s.fast_attention, bf16: s.bf16 || '', yarn: s.yarn || 0 },
   };
 }
 
