@@ -368,15 +368,31 @@ def B31(dr, cu, 띄우기, 띄움, up, 메모리놓기, 계열, 결과, r, 비�
 
 # B3-1 의 느린 까닭 찾기(--B31진단): wgmma 판("")의 PTX 를 글자로 바꾼 판들 — 줄에 이 글이 있으면 뺀다. 비트는 보지 않는다(울타리 · 기다림을
 # 뺀 판은 계약상 옳지 않다 — 시간만). 이 서버는 Nsight Compute 를 막아 두었다(RmProfilingAdminOnly=1)
-B31진단판 = [("그대로", []),
-           ("울타리 없이", ["fence.proxy.async"]),
-           ("올리기 없이", ["cp.async.cg.shared.global"]),
-           ("wgmma 없이", ["wgmma.mma_async"]),
-           ("올리기 · 울타리 없이", ["cp.async.cg.shared.global", "fence.proxy.async"]),
-           ("wgmma · 울타리 없이", ["wgmma.mma_async", "fence.proxy.async"]),
-           ("울타리 · bar 없이", ["fence.proxy.async", "bar.sync 0;"]),
-           ("wgmma 기다림 없이", ["wgmma.wait_group.sync.aligned 1;"]),
-           ("올리기 기다림 없이", ["cp.async.wait_group 1;"])]
+# 2026-12-09 둘째 진단(첫 진단: 올리기만으로 단의 시간이 다 든다 — 재기/H100/bf16-20261209/b31d.json): 공유 메모리의 배치만 바꾼 판.
+#   행 우선 — 행 하나의 조각(16 바이트) 넷을 128 바이트 사이 대신 나란히(행은 128 바이트마다). wgmma 는 틀린 배치를 읽는다 — 시간만.
+#   128B 엇갈림 — 행 r 의 조각 c 를 자리 c ^ (r % 8) 에(Hopper 의 표준 배치), 서술자도 128B swizzle(비트 62 · SBO 1,024 · LBO 1),
+#   깊이 16 마다 시작 주소 + 32 바이트. 이 판은 mma.sync 판과 비트를 견준다.
+_행우선 = [("    shl.b32 %r12, %r8, 7;\n", "    shl.b32 %r12, %r8, 4;\n"), ("    shl.b32 %r12, %r7, 4;\n", "    shl.b32 %r12, %r7, 7;\n")]
+_엇갈림 = ([("    shl.b32 %r12, %r8, 7;\n", "    xor.b32 %r12, %r8, %r7;\n    shl.b32 %r12, %r12, 4;\n"),
+           ("    shl.b32 %r12, %r7, 4;\n", "    shl.b32 %r12, %r7, 7;\n"),
+           ("    or.b64 %rd33, %rd33, 274878431232;\n", "    or.b64 %rd33, %rd33, 4611686293305360384;\n"),
+           ("    or.b64 %rd34, %rd34, 274878431232;\n", "    or.b64 %rd34, %rd34, 4611686293305360384;\n")] +
+          [(f"    add.s64 %rd{33 + 2 * s + b}, %rd{33 + b}, {16 * s};\n", f"    add.s64 %rd{33 + 2 * s + b}, %rd{33 + b}, {2 * s};\n")
+           for s in (1, 2, 3) for b in (0, 1)])
+B31진단판 = [("그대로", [], []),
+           ("울타리 없이", ["fence.proxy.async"], []),
+           ("올리기 없이", ["cp.async.cg.shared.global"], []),
+           ("wgmma 없이", ["wgmma.mma_async"], []),
+           ("올리기 · 울타리 없이", ["cp.async.cg.shared.global", "fence.proxy.async"], []),
+           ("wgmma · 울타리 없이", ["wgmma.mma_async", "fence.proxy.async"], []),
+           ("울타리 · bar 없이", ["fence.proxy.async", "bar.sync 0;"], []),
+           ("wgmma 기다림 없이", ["wgmma.wait_group.sync.aligned 1;"], []),
+           ("올리기 기다림 없이", ["cp.async.wait_group 1;"], []),
+           ("행 우선 배치(시간만)", [], _행우선),
+           ("행 우선 배치 · wgmma 없이", ["wgmma.mma_async"], _행우선),
+           ("128B 엇갈림 배치", [], _엇갈림),
+           ("128B 엇갈림 배치 · wgmma 없이", ["wgmma.mma_async"], _엇갈림)]
+B31비트판 = 11                    # mma.sync 판과 비트를 견주는 판(128B 엇갈림 배치)
 B31진단모양 = [("gate+up", 2048, 24576, 4096), ("o", 2048, 4096, 4096)]
 
 
@@ -389,12 +405,16 @@ def B31진단글(글):
         return s, next(f for f in 조각[1:] if re.match(r"\.visible \.entry (\S+)\(", f).group(1) == s)
     기호, 몸 = 찾기("wgmma타일선형_W16")
     판글 = []
-    for i, (_, 뺄것) in enumerate(B31진단판):
+    for i, (_, 뺄것, 바꿀것) in enumerate(B31진단판):
         줄들 = [줄 for 줄 in 몸.splitlines(keepends=True) if not any(x in 줄 for x in 뺄것)]
-        판글.append("".join(줄들).replace(기호 + "(", f"{기호}_v{i}(", 1))
+        판 = "".join(줄들)
+        for 옛, 새 in 바꿀것:
+            assert 판.count(옛) == 1, (i, 옛)
+            판 = 판.replace(옛, 새)
+        판글.append(판.replace(기호 + "(", f"{기호}_v{i}(", 1))
     m기호, m몸 = 찾기("정수깊은넓은타일선형_W16")
-    머리 = 조각[0] + "".join(re.findall(r"(?m)^\.extern \.shared[^\n]*\n", 글))
-    return 머리 + "".join(판글) + m몸, 기호, m기호
+    외부 = "".join(re.findall(r"(?m)^\.extern \.shared[^\n]*\n", 글)).replace(".align 128 ", ".align 1024 ")   # 128B 엇갈림은 1,024 바이트 정렬
+    return 조각[0] + 외부 + "".join(판글) + m몸, 기호, m기호
 
 
 def B31진단(dr, cu, 글, 결과, r):
@@ -465,11 +485,21 @@ def B31진단(dr, cu, 글, 결과, r):
         mt = 재기(lambda: 띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0))
         줄 = {"모양": 이름, "행": M, "열": N, "깊이": K, "mma.sync TFLOPS": 일 / mt / 1e12, "판": []}
         print(f"진단 {이름} ({M}, {N}, {K}): mma.sync 판 {일 / mt / 1e12:.1f} TFLOPS", flush=True)
-        for i, (판이름, _) in enumerate(B31진단판):
+        for i, (판이름, *_) in enumerate(B31진단판):
             t = 재기(lambda i=i: 띄움(fns[i], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유))
             단클럭 = t * 클럭 * SM수 / (블록 * (K // 64))
             줄["판"].append({"판": 판이름, "초": t, "TFLOPS": 일 / t / 1e12, "단 하나의 클럭": 단클럭})
             print(f"  {판이름}: {t * 1e3:.3f} ms · {일 / t / 1e12:.1f} TFLOPS · 단 하나 {단클럭:.0f} 클럭", flush=True)
+        # 128B 엇갈림 배치의 비트 — 같은 입력의 mma.sync 판(계약 1.4 — 같은 비트여야 한다)과
+        띄움(fns[B31비트판], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유)
+        dr.맞추기()
+        글1 = dr.내리기(p출, np.empty((M, N), f32))
+        띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0)
+        dr.맞추기()
+        글2 = dr.내리기(p출, np.empty((M, N), f32))
+        잡은.clear()
+        줄["128B 엇갈림 배치 대 mma.sync 판의 다른 칸"] = 다른칸(글1, 글2)
+        print(f"  128B 엇갈림 배치 대 mma.sync 판: 다른 칸 {다른칸(글1, 글2)} / {M * N}", flush=True)
         결과["진단"].append(줄)
         for p in dr.할당들:
             dr.확인(cu.cuMemFree_v2(u64(p)))
