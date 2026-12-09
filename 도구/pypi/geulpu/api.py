@@ -44,7 +44,8 @@ COMPLETIONS = "/v1/completions"
 # Request fields a token branch carries over from the original request (the debugger's rule — docs/debugger-guide.md section 5).
 SAMPLING_KEYS = ("temperature", "top_p", "top_k", "min_p", "stop", "ignore_eos")
 # App settings load() may change; close() puts back the values it found.
-SETTING_KEYS = ("precision", "precision_unquantized", "kv8_cache", "fast_attention", "speculative", "context", "slots", "gpu_layer")
+SETTING_KEYS = ("precision", "precision_unquantized", "precision_bf16", "kv8_cache", "fast_attention", "speculative", "context", "slots",
+                "gpu_layer")
 STOPPED = (None, "", "off", "failed")
 
 
@@ -260,8 +261,8 @@ class GeulPU:
             "geulpu": {k: app.get(k) for k in ("version", "commit", "built", "installer")},
             "url": self.url,
             "data_dir": app.get("data_dir"),
-            "device": {k: dev.get(k) for k in ("name", "vendor", "driver", "memory", "layer", "variant")},
-            "server": {k: sv.get(k) for k in ("state", "layer", "precision", "kv8", "fast_attention", "speculative", "template",
+            "device": {k: dev.get(k) for k in ("name", "vendor", "driver", "memory", "layer", "variant", "bf16")},
+            "server": {k: sv.get(k) for k in ("state", "layer", "precision", "kv8", "fast_attention", "bf16", "speculative", "template",
                                               "slots", "context", "yarn")},
             "model": None if m is None else {
                 "id": m.get("id"), "file": os.path.basename(m.get("path") or ""), "path": m.get("path"), "size": m.get("size"),
@@ -304,12 +305,14 @@ class GeulPU:
         context, slots (requests at once, 1–8) and layer ("cuda", "vulkan" or "auto"); leave one out to keep the app's setting.
         Returns the server state and warns when a setting did not take effect: the app decides per model and device — the 8-bit
         KV cache needs fast precision, CUDA and a model that takes it (the model's shape.kv8_ok), fast attention runs on top of
-        it. close() puts the settings back."""
+        it. Fast precision on a BF16 file (shape.bf16_ok) on an NVIDIA GPU of compute capability 8.0 or higher multiplies on
+        BF16 tensor cores (the server's bf16 names the GPU family, "H" or "A" — bits match within a family). close() puts the
+        settings back."""
         changes = {}
         if precision is not None:
             if precision not in ("exact", "fast"):
                 raise ValueError("precision is 'exact' or 'fast'")
-            changes["precision"] = changes["precision_unquantized"] = precision
+            changes["precision"] = changes["precision_unquantized"] = changes["precision_bf16"] = precision
         for key, v in (("kv8_cache", kv8), ("fast_attention", fast_attention), ("speculative", speculative)):
             if v is not None:
                 changes[key] = bool(v)

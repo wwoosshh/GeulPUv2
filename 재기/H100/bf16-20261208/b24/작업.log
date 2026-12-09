@@ -1,0 +1,68 @@
+[13:33:55] == 0. 살피기 · anon 368 MiB · NVIDIA H100 NVL, 1785 MHz, 99.70 W, 43 · 남은 디스크 48T
+[13:33:56]   vLLM 0.32.0
+[13:33:56] == 1a. 빌드 — GeulPU 13:33:56
+[13:34:02]   새: 7560a8a fix: B2-4 job — give the llama.cpp CUDA build the nvml.h header (b13075 includes
+[13:34:02] == 1b. 빌드 — llama.cpp b13075 13:34:02
+[13:36:25]   llama.cpp 빌드 141 초 · commit.txt libggml-base.so libggml-base.so.1 libggml-base.so.1.2.0 libggml-cpu.so libggml-cuda.so libggml.so libggml.so.1 libggml.so.1.2.0 libllama.so libllama.so.1 libllama.so.1.1.1 
+[13:36:25] == 2. BF16 GGUF 둘 13:36:25
+[13:38:44]   Qwen2.5-7B-Instruct-BF16.gguf: 15237853376 B · 139 초
+[13:41:26]   Meta-Llama-3.1-8B-Instruct-BF16.gguf: 16068895936 B · 162 초
+[13:41:26] == 3. 품질 B″ 13:41:26
+  모듈 q3 exact: qwen3W16_4096x32x8x12288x151936 · 2 초 · 21.2 MB · qwen3 · bf16_ok True
+  모듈 q3 fast: qwen3W16_4096x32x8x12288x151936_빠른 · 2 초 · 22.0 MB · qwen3 · bf16_ok True
+  모듈 q3 bf16: qwen3W16_4096x32x8x12288x151936_빠른_BF16 · 2 초 · 23.9 MB · qwen3 · bf16_ok True
+llama.cpp 문맥: llama_context: n_ctx                 = 8192 | llama_context: n_ctx_seq             = 8192 | llama_context: n_ubatch              = 512 | llama_context: flash_attn            = auto | llama_context: n_ctx_seq (8192) < n_ctx_train (40
+긴 창 (wiki.test.raw@1100000 — 행 7168 … 8191): llama.cpp KL 4.293e-05 · 1위 99.41 %
+판정 Qwen3-8B-BF16.gguf · W16빠른: B″(모음 · 긴 창) 못 미침 · B′(글마다) 못 미침 · B(글마다) 못 미침
+판정 Qwen3-8B-BF16.gguf · BF16: B″(모음 · 긴 창) 통과 · B′(글마다) 통과 · B(글마다) 못 미침
+[13:47:36]   q3: 364 초 · 디스크 21G → 지움
+  모듈 q25 exact: qwen2W16_3584x28x4x18944x152064 · 1 초 · 21.2 MB · qwen2 · bf16_ok True
+  모듈 q25 fast: qwen2W16_3584x28x4x18944x152064_빠른 · 2 초 · 22.0 MB · qwen2 · bf16_ok True
+  모듈 q25 bf16: qwen2W16_3584x28x4x18944x152064_빠른_BF16 · 2 초 · 23.9 MB · qwen2 · bf16_ok True
+[13:49:24]   t7b q25 bf16: rc 0 · 끝 — 모두 같음 1 · 오류칸 0
+llama.cpp 문맥: llama_context: n_ctx                 = 8192 | llama_context: n_ctx_seq             = 8192 | llama_context: n_ubatch              = 512 | llama_context: flash_attn            = auto | llama_context: n_ctx_seq (8192) < n_ctx_train (32
+긴 창 (wiki.test.raw@1100000 — 행 7168 … 8191): llama.cpp KL 6.676e-05 · 1위 99.90 %
+판정 Qwen2.5-7B-Instruct-BF16.gguf · W16빠른: B″(모음 · 긴 창) 못 미침 · B′(글마다) 못 미침 · B(글마다) 못 미침
+판정 Qwen2.5-7B-Instruct-BF16.gguf · BF16: B″(모음 · 긴 창) 통과 · B′(글마다) 통과 · B(글마다) 못 미침
+[13:53:55]   q25: 271 초 · 디스크 21G → 지움
+  모듈 l31 exact: llamaW16_4096x32x8x14336x128256 · 1 초 · 21.2 MB · llama · bf16_ok True
+  모듈 l31 fast: llamaW16_4096x32x8x14336x128256_빠른 · 2 초 · 22.0 MB · llama · bf16_ok True
+  모듈 l31 bf16: llamaW16_4096x32x8x14336x128256_빠른_BF16 · 2 초 · 23.9 MB · llama · bf16_ok True
+[13:56:56]   t7b l31 bf16: rc 0 · 끝 — 모두 같음 1 · 오류칸 0
+llama.cpp 문맥: llama_context: n_ctx                 = 8192 | llama_context: n_ctx_seq             = 8192 | llama_context: n_ubatch              = 512 | llama_context: flash_attn            = auto | llama_context: n_ctx_seq (8192) < n_ctx_train (13
+긴 창 (wiki.test.raw@1100000 — 행 7168 … 8191): llama.cpp KL 3.502e-05 · 1위 99.80 %
+판정 Meta-Llama-3.1-8B-Instruct-BF16.gguf · W16빠른: B″(모음 · 긴 창) 못 미침 · B′(글마다) 못 미침 · B(글마다) 못 미침
+판정 Meta-Llama-3.1-8B-Instruct-BF16.gguf · BF16: B″(모음 · 긴 창) 통과 · B′(글마다) 통과 · B(글마다) 못 미침
+[14:01:27]   l31: 271 초 · 디스크 18G → 지움
+[14:01:30] == 4. 속도 14:01:30
+[14:01:30] ######## GeulPU bf16 (g-bf16) 14:01:30
+[14:01:45]   서버 준비 15 초 · g-bf16-single · 슬롯 1 · 문맥 16384 · anon 547 MiB · NVIDIA H100 NVL, 1785 MHz, 102.27 W, 45
+[14:02:23]    g-bf16 single 끝 · 38 초 · NVIDIA H100 NVL, 1785 MHz, 289.70 W, 57
+[14:02:45]   서버 준비 10 초 · g-bf16-conc · 슬롯 64 · 문맥 1280 · anon 1397 MiB · NVIDIA H100 NVL, 1785 MHz, 102.36 W, 49
+[14:04:54]    g-bf16 conc 끝 · 129 초 · NVIDIA H100 NVL, 1785 MHz, 264.09 W, 60
+[14:07:26]    g-bf16 conv 끝 · 152 초 · NVIDIA H100 NVL, 1785 MHz, 263.22 W, 59
+[14:07:37] ######## vLLM 결정 모드 (v-bi) 14:07:37
+[14:10:06]   서버 준비 149 초 · v-bi · NVIDIA H100 NVL, 1785 MHz, 102.94 W, 45
+[14:10:59]    v-bi single 끝 · 53 초 · NVIDIA H100 NVL, 1785 MHz, 210.40 W, 53
+[14:13:23]    v-bi conc 끝 · 144 초 · NVIDIA H100 NVL, 1785 MHz, 255.68 W, 58
+[14:15:33]    v-bi conv 끝 · 130 초 · NVIDIA H100 NVL, 1785 MHz, 236.86 W, 59
+[14:15:44] ######## GeulPU fast (g-w16) 14:15:44
+[14:16:30]   서버 준비 46 초 · g-w16-single · 슬롯 1 · 문맥 16384 · anon 548 MiB · NVIDIA H100 NVL, 1785 MHz, 102.13 W, 47
+[14:17:21]    g-w16 single 끝 · 51 초 · NVIDIA H100 NVL, 1785 MHz, 258.31 W, 55
+[14:18:13]   서버 준비 40 초 · g-w16-conc · 슬롯 64 · 문맥 1280 · anon 1397 MiB · NVIDIA H100 NVL, 1785 MHz, 102.12 W, 46
+[14:20:54]    g-w16 conc 끝 · 160 초 · NVIDIA H100 NVL, 1785 MHz, 223.88 W, 55
+[14:24:13]    g-w16 conv 끝 · 199 초 · NVIDIA H100 NVL, 1785 MHz, 230.79 W, 57
+[14:24:24] ######## GeulPU bf16 (g-bf16-2) 14:24:24
+[14:24:34]   서버 준비 10 초 · g-bf16-2-single · 슬롯 1 · 문맥 16384 · anon 543 MiB · NVIDIA H100 NVL, 1785 MHz, 105.82 W, 50
+[14:25:13]    g-bf16-2 single 끝 · 39 초 · NVIDIA H100 NVL, 1785 MHz, 278.45 W, 59
+[14:25:34]   서버 준비 10 초 · g-bf16-2-conc · 슬롯 64 · 문맥 1280 · anon 1397 MiB · NVIDIA H100 NVL, 1785 MHz, 136.52 W, 51
+[14:27:44]    g-bf16-2 conc 끝 · 130 초 · NVIDIA H100 NVL, 1785 MHz, 265.95 W, 59
+[14:30:17]    g-bf16-2 conv 끝 · 152 초 · NVIDIA H100 NVL, 1785 MHz, 270.46 W, 59
+[14:30:28] ######## vLLM 결정 모드 (v-bi-2) 14:30:28
+[14:31:54]   서버 준비 86 초 · v-bi-2 · NVIDIA H100 NVL, 1785 MHz, 99.94 W, 46
+[14:32:48]    v-bi-2 single 끝 · 54 초 · NVIDIA H100 NVL, 1785 MHz, 210.84 W, 53
+[14:35:12]    v-bi-2 conc 끝 · 144 초 · NVIDIA H100 NVL, 1785 MHz, 242.02 W, 57
+[14:37:22]    v-bi-2 conv 끝 · 129 초 · NVIDIA H100 NVL, 1785 MHz, 238.73 W, 57
+[14:37:33] == 모두 끝 2026-12-08 14:37:33 UTC · anon 371 MiB · NVIDIA H100 NVL, 1785 MHz, 105.77 W, 52
+[14:37:33] 남은 GeulPU 서버 없음
+[14:37:33] 남은 vLLM 서버 없음

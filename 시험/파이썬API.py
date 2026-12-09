@@ -369,7 +369,8 @@ def 가짜시험():
         봄("add_model — 409 의 글에서 아이디를 읽음", m3["id"] == m["id"])
 
         sv = g.load(파일4, precision="exact")
-        봄("load — 설정을 보내고 서버를 켬", 앱.몸들["/api/settings"][-1] == {"precision": "exact", "precision_unquantized": "exact"}
+        봄("load — 설정을 보내고 서버를 켬", 앱.몸들["/api/settings"][-1] == {"precision": "exact", "precision_unquantized": "exact",
+                                                                       "precision_bf16": "exact"}
           and sv["state"] == "ready" and sv["precision"] == "exact" and 앱.셈["/api/server/start"] == 1)
         켬 = 앱.셈["/api/server/start"]
         g.load(m["id"], precision="exact")

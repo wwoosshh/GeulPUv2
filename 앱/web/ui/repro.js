@@ -6,6 +6,8 @@ import { call } from './ops.js';
 import { appError } from './runs.js';
 
 const LAYER = { cuda: 'CUDA', vulkan: 'Vulkan' };
+// 계약 1.4 — 빠른 모드의 행렬곱: BF16 텐서 코어(GPU 계열 H · A) · 정수 행렬곱
+const bf16Name = f => f === 'H' ? 'BF16 · Hopper · Blackwell' : f === 'A' ? 'BF16 · Ampere · Ada' : T('정수 행렬곱');
 const st = { busy: '', result: null, prov: null, provErr: '', fileName: '' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -66,6 +68,7 @@ async function checkCapsule(file) {
         diff.has('precision') ? T('재현 파일과 계산 방식이 다릅니다 — 설정의 계산 방식을 재현 파일과 같게 하고 모델을 다시 불러오세요') : null,
         diff.has('kv8') ? T('재현 파일과 KV 캐시 설정이 다릅니다 — 설정의 KV 캐시 8비트를 재현 파일과 같게 하고 모델을 다시 불러오세요') : null,
         diff.has('fast_attention') ? T('재현 파일과 빠른 어텐션 설정이 다릅니다 — 설정의 빠른 어텐션을 재현 파일과 같게 하고 모델을 다시 불러오세요') : null,
+        diff.has('bf16') ? T`재현 파일과 빠른 모드의 행렬곱이 다릅니다(재현 파일 ${bf16Name(md.bf16)} · 여기 ${bf16Name(sv.bf16)}) — BF16 텐서 코어의 값은 GPU 계열이 같아야 비트까지 같습니다. 설정으로는 맞출 수 없습니다` : null,
         diff.has('yarn') ? T`재현 파일과 YaRN 배가 다릅니다(재현 파일 ${yTxt(md.yarn || 0)} · 지금 ${yTxt(sv.yarn || 0)}) — 설정의 문맥 길이를 재현 파일을 만들 때와 같게 하고 모델을 다시 불러오세요` : null,
       ].filter(Boolean),
   };
