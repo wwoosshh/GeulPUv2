@@ -372,6 +372,7 @@ def B31(dr, cu, 띄우기, 띄움, up, 메모리놓기, 계열, 결과, r, 비�
 #   행 우선 — 행 하나의 조각(16 바이트) 넷을 128 바이트 사이 대신 나란히(행은 128 바이트마다). wgmma 는 틀린 배치를 읽는다 — 시간만.
 #   128B 엇갈림 — 행 r 의 조각 c 를 자리 c ^ (r % 8) 에(Hopper 의 표준 배치), 서술자도 128B swizzle(비트 62 · SBO 1,024 · LBO 1),
 #   깊이 16 마다 시작 주소 + 32 바이트. 이 판은 mma.sync 판과 비트를 견준다.
+#   그 뒤 생성기의 배치를 128B 엇갈림으로 고쳤다 — 고친 모듈에는 배치를 바꾸는 판(옛 줄이 없다)을 건너뛴다.
 _행우선 = [("    shl.b32 %r12, %r8, 7;\n", "    shl.b32 %r12, %r8, 4;\n"), ("    shl.b32 %r12, %r7, 4;\n", "    shl.b32 %r12, %r7, 7;\n")]
 _엇갈림 = ([("    shl.b32 %r12, %r8, 7;\n", "    xor.b32 %r12, %r8, %r7;\n    shl.b32 %r12, %r12, 4;\n"),
            ("    shl.b32 %r12, %r7, 4;\n", "    shl.b32 %r12, %r7, 7;\n"),
@@ -404,27 +405,29 @@ def B31진단글(글):
         s = "_G" + n.encode("utf-8").hex()
         return s, next(f for f in 조각[1:] if re.match(r"\.visible \.entry (\S+)\(", f).group(1) == s)
     기호, 몸 = 찾기("wgmma타일선형_W16")
-    판글 = []
+    판글, 있는판 = [], []
     for i, (_, 뺄것, 바꿀것) in enumerate(B31진단판):
         줄들 = [줄 for 줄 in 몸.splitlines(keepends=True) if not any(x in 줄 for x in 뺄것)]
         판 = "".join(줄들)
+        if any(판.count(옛) != 1 for 옛, _ in 바꿀것):
+            continue                                   # 배치를 고친 모듈 — 이 판은 맞지 않는다
         for 옛, 새 in 바꿀것:
-            assert 판.count(옛) == 1, (i, 옛)
             판 = 판.replace(옛, 새)
         판글.append(판.replace(기호 + "(", f"{기호}_v{i}(", 1))
+        있는판.append(i)
     m기호, m몸 = 찾기("정수깊은넓은타일선형_W16")
     외부 = "".join(re.findall(r"(?m)^\.extern \.shared[^\n]*\n", 글)).replace(".align 128 ", ".align 1024 ")   # 128B 엇갈림은 1,024 바이트 정렬
-    return 조각[0] + 외부 + "".join(판글) + m몸, 기호, m기호
+    return 조각[0] + 외부 + "".join(판글) + m몸, 기호, m기호, 있는판
 
 
 def B31진단(dr, cu, 글, 결과, r):
     """판마다 같은 모듈에(이름 끝 _v<번호>), 행 2,048 의 gate+up · o 에서 CUDA 이벤트(데우기 둘 뒤 다섯 번의 중앙값). 견줄 것으로 mma.sync 판
     (정수깊은넓은타일선형 — B3-1 에서 모든 모양의 가장 빠른 판). 단 하나의 클럭 = 시간 × 클럭 × SM 수 ÷ (블록 수 × 단 수) — SM 마다 블록 하나라서."""
-    모듈글, 기호, m기호 = B31진단글(글)
+    모듈글, 기호, m기호, 있는판 = B31진단글(글)
     t0 = time.time()
     mod = dr.모듈(모듈글.encode("ascii"))
-    판글 = B31진단판
-    print(f"진단 모듈 {time.time() - t0:.1f} 초 · 판 {len(판글)} + mma.sync 판", flush=True)
+    print(f"진단 모듈 {time.time() - t0:.1f} 초 · 판 {len(있는판)} + mma.sync 판", flush=True)
+    비트판 = B31비트판 if B31비트판 in 있는판 else 0          # 배치를 고친 모듈은 그대로의 판이 128B 엇갈림이다
 
     def 함수(s, 공유):
         fn = ctypes.c_void_p()
@@ -432,7 +435,7 @@ def B31진단(dr, cu, 글, 결과, r):
         if 공유:
             dr.확인(cu.cuFuncSetAttribute(fn, ctypes.c_int(8), ctypes.c_int(공유)))
         return fn
-    fns = [함수(f"{기호}_v{i}", WG공유) for i in range(len(판글))]
+    fns = {i: 함수(f"{기호}_v{i}", WG공유) for i in 있는판}
     mfn = 함수(m기호, 0)
     d = ctypes.c_int()
     dr.확인(cu.cuCtxGetDevice(ctypes.byref(d)))
@@ -485,13 +488,14 @@ def B31진단(dr, cu, 글, 결과, r):
         mt = 재기(lambda: 띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0))
         줄 = {"모양": 이름, "행": M, "열": N, "깊이": K, "mma.sync TFLOPS": 일 / mt / 1e12, "판": []}
         print(f"진단 {이름} ({M}, {N}, {K}): mma.sync 판 {일 / mt / 1e12:.1f} TFLOPS", flush=True)
-        for i, (판이름, *_) in enumerate(B31진단판):
+        for i in 있는판:
+            판이름 = B31진단판[i][0]
             t = 재기(lambda i=i: 띄움(fns[i], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유))
             단클럭 = t * 클럭 * SM수 / (블록 * (K // 64))
             줄["판"].append({"판": 판이름, "초": t, "TFLOPS": 일 / t / 1e12, "단 하나의 클럭": 단클럭})
             print(f"  {판이름}: {t * 1e3:.3f} ms · {일 / t / 1e12:.1f} TFLOPS · 단 하나 {단클럭:.0f} 클럭", flush=True)
         # 128B 엇갈림 배치의 비트 — 같은 입력의 mma.sync 판(계약 1.4 — 같은 비트여야 한다)과
-        띄움(fns[B31비트판], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유)
+        띄움(fns[비트판], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유)
         dr.맞추기()
         글1 = dr.내리기(p출, np.empty((M, N), f32))
         띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0)
