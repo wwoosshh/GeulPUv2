@@ -25,9 +25,9 @@ nvidia-smi 2> /dev/null | grep -q "No running processes found" || { say "멈춤:
 pgrep -f '[s]erver-cuda' > /dev/null && { say "멈춤: GeulPU 서버가 돌고 있다"; exit 2; }
 pgrep -f 'vllm-venv/bin/[v]llm serve' > /dev/null && { say "멈춤: vLLM 서버가 돌고 있다"; exit 2; }
 for f in $GC $F8 $S/mod/q3.json $S/mod/q3-base.name $S/in/long.bin $S/in/t7b-q3.bin; do [ -e $f ] || { say "멈춤: $f 가 없다"; exit 2; }; done
-[ "$(git -C $G rev-parse HEAD 2> /dev/null)" = "$PIN" ] || { say "멈춤: $G 가 고정 판 $PIN 이 아니다"; exit 2; }
-export GIT_CONFIG_GLOBAL=/tmp/woo-gitconfig
+export GIT_CONFIG_GLOBAL=/tmp/woo-gitconfig          # 고정 판을 보기 전에(다른 사용자의 저장소 — safe.directory 없이는 git 이 읽지 않는다 — 첫 실행이 여기서 멈췄다)
 git config --global --add safe.directory '*'
+[ "$(git -C $G rev-parse HEAD 2> /dev/null)" = "$PIN" ] || { say "멈춤: $G 가 고정 판 $PIN 이 아니다"; exit 2; }
 git -C $W/GeulPUv2 fetch -q origin $NEWB || { say "멈춤: fetch"; exit 1; }
 CM=$(git -C $W/GeulPUv2 rev-parse FETCH_HEAD)
 D=$R/src
