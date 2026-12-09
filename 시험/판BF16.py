@@ -4,7 +4,9 @@
 B2-2(--B22): 같은 모듈의 쓰는 쪽 · 어텐션 병합 · 한 행 판('B2-2 — 판단 기준') — 아래 B22 의 설명.
 B3-1(--B31): … --빠른 --BF16 --wgmma 의 모듈(대상 sm_90a — Hopper)에서 wgmma 타일 판 둘('B3-1 — 판단 기준') — 아래 B31 의 설명.
 
-  python3 시험/판BF16.py <ptx> <출력.json> [--계열 H|A] [--비트만] [--속도만] [--B22 | --B31]
+B3-1 의 느린 까닭(--B31진단): 같은 모듈의 wgmma 판을 글자로 바꾼 판들(울타리 · 올리기 · wgmma · 기다림을 뺀 것)의 시간 — 아래 B31진단 의 설명.
+
+  python3 시험/판BF16.py <ptx> <출력.json> [--계열 H|A] [--비트만] [--속도만] [--B22 | --B31 | --B31진단]
 
 <ptx>: 커널생성 qwen3큰 W16 4096 32 8 12288 151936 <출력.gl> --빠른 --BF16 의 모듈. 시험할 타일 판만 떼어 불러 JIT 시간을 던다.
 계열: 장치의 MMA 계열(계약 1.4 의 3) — 기본은 장치의 계산 능력에서(9.x 이상 H, 8.x A).
@@ -364,6 +366,116 @@ def B31(dr, cu, 띄우기, 띄움, up, 메모리놓기, 계열, 결과, r, 비�
     return 모두0
 
 
+# B3-1 의 느린 까닭 찾기(--B31진단): wgmma 판("")의 PTX 를 글자로 바꾼 판들 — 줄에 이 글이 있으면 뺀다. 비트는 보지 않는다(울타리 · 기다림을
+# 뺀 판은 계약상 옳지 않다 — 시간만). 이 서버는 Nsight Compute 를 막아 두었다(RmProfilingAdminOnly=1)
+B31진단판 = [("그대로", []),
+           ("울타리 없이", ["fence.proxy.async"]),
+           ("올리기 없이", ["cp.async.cg.shared.global"]),
+           ("wgmma 없이", ["wgmma.mma_async"]),
+           ("올리기 · 울타리 없이", ["cp.async.cg.shared.global", "fence.proxy.async"]),
+           ("wgmma · 울타리 없이", ["wgmma.mma_async", "fence.proxy.async"]),
+           ("울타리 · bar 없이", ["fence.proxy.async", "bar.sync 0;"]),
+           ("wgmma 기다림 없이", ["wgmma.wait_group.sync.aligned 1;"]),
+           ("올리기 기다림 없이", ["cp.async.wait_group 1;"])]
+B31진단모양 = [("gate+up", 2048, 24576, 4096), ("o", 2048, 4096, 4096)]
+
+
+def B31진단글(글):
+    """진단 모듈의 PTX — 모듈 머리 + 동적 공유 메모리의 이름 + 판들(wgmma 판의 이름 끝 _v<번호>) + mma.sync 판. (글, wgmma 판의 기호, mma.sync 판의 기호)"""
+    조각 = re.split(r"(?m)^(?=\.visible \.entry )", 글)
+
+    def 찾기(n):
+        s = "_G" + n.encode("utf-8").hex()
+        return s, next(f for f in 조각[1:] if re.match(r"\.visible \.entry (\S+)\(", f).group(1) == s)
+    기호, 몸 = 찾기("wgmma타일선형_W16")
+    판글 = []
+    for i, (_, 뺄것) in enumerate(B31진단판):
+        줄들 = [줄 for 줄 in 몸.splitlines(keepends=True) if not any(x in 줄 for x in 뺄것)]
+        판글.append("".join(줄들).replace(기호 + "(", f"{기호}_v{i}(", 1))
+    m기호, m몸 = 찾기("정수깊은넓은타일선형_W16")
+    머리 = 조각[0] + "".join(re.findall(r"(?m)^\.extern \.shared[^\n]*\n", 글))
+    return 머리 + "".join(판글) + m몸, 기호, m기호
+
+
+def B31진단(dr, cu, 글, 결과, r):
+    """판마다 같은 모듈에(이름 끝 _v<번호>), 행 2,048 의 gate+up · o 에서 CUDA 이벤트(데우기 둘 뒤 다섯 번의 중앙값). 견줄 것으로 mma.sync 판
+    (정수깊은넓은타일선형 — B3-1 에서 모든 모양의 가장 빠른 판). 단 하나의 클럭 = 시간 × 클럭 × SM 수 ÷ (블록 수 × 단 수) — SM 마다 블록 하나라서."""
+    모듈글, 기호, m기호 = B31진단글(글)
+    t0 = time.time()
+    mod = dr.모듈(모듈글.encode("ascii"))
+    판글 = B31진단판
+    print(f"진단 모듈 {time.time() - t0:.1f} 초 · 판 {len(판글)} + mma.sync 판", flush=True)
+
+    def 함수(s, 공유):
+        fn = ctypes.c_void_p()
+        dr.확인(cu.cuModuleGetFunction(ctypes.byref(fn), mod, s.encode()))
+        if 공유:
+            dr.확인(cu.cuFuncSetAttribute(fn, ctypes.c_int(8), ctypes.c_int(공유)))
+        return fn
+    fns = [함수(f"{기호}_v{i}", WG공유) for i in range(len(판글))]
+    mfn = 함수(m기호, 0)
+    d = ctypes.c_int()
+    dr.확인(cu.cuCtxGetDevice(ctypes.byref(d)))
+    v = ctypes.c_int()
+    dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(v), 16, d))
+    SM수 = v.value
+    dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(v), 13, d))
+    클럭 = v.value * 1e3
+    결과["SM 수"], 결과["클럭 Hz"] = SM수, 클럭
+    ev0, ev1 = ctypes.c_void_p(), ctypes.c_void_p()
+    dr.확인(cu.cuEventCreate(ctypes.byref(ev0), 0))
+    dr.확인(cu.cuEventCreate(ctypes.byref(ev1), 0))
+    잡은 = []
+
+    def 띄움(fn, grid, block, params, 공유):
+        ps = [u64(p) if 참조 else i64(p) for 참조, p in params]
+        잡은.append(ps)
+        args = (ctypes.c_void_p * len(ps))(*[ctypes.cast(ctypes.byref(p), ctypes.c_void_p) for p in ps])
+        잡은.append(args)
+        dr.확인(cu.cuLaunchKernel(fn, grid[0], grid[1], 1, block, 1, 1, 공유, None, args, None))
+
+    def 재기(일):
+        for _ in range(2):
+            일()
+        dr.맞추기()
+        ts = []
+        for _ in range(5):
+            dr.확인(cu.cuEventRecord(ev0, None))
+            일()
+            dr.확인(cu.cuEventRecord(ev1, None))
+            dr.확인(cu.cuEventSynchronize(ev1))
+            ms = ctypes.c_float()
+            dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev0, ev1))
+            ts.append(ms.value)
+        잡은.clear()
+        return sorted(ts)[2] / 1000.0
+
+    for 이름, M, N, K in B31진단모양:
+        xb = bf16무작위(r, (M, K), 3)
+        wb = bf16무작위(r, (N, K), 3)
+        p자 = dr.할당(xb.nbytes)
+        dr.올리기(p자, xb)
+        p값 = dr.할당(wb.nbytes)
+        dr.올리기(p값, wb)
+        p치 = dr.할당(N * 4)
+        p출 = dr.할당(M * N * 4)
+        인자 = [(1, p자), (1, p자), (1, p값), (1, p값), (1, p치), (1, p출), (0, M), (0, K), (0, N), (0, 0), (0, 0), (0, 0), (0, N)]
+        일 = 2 * M * N * K
+        블록 = ((M + WG_BM - 1) // WG_BM) * ((N + WG_BN - 1) // WG_BN)
+        mt = 재기(lambda: 띄움(mfn, ((M + 127) // 128, (N + 63) // 64), 128, 인자, 0))
+        줄 = {"모양": 이름, "행": M, "열": N, "깊이": K, "mma.sync TFLOPS": 일 / mt / 1e12, "판": []}
+        print(f"진단 {이름} ({M}, {N}, {K}): mma.sync 판 {일 / mt / 1e12:.1f} TFLOPS", flush=True)
+        for i, (판이름, _) in enumerate(B31진단판):
+            t = 재기(lambda i=i: 띄움(fns[i], ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 인자, WG공유))
+            단클럭 = t * 클럭 * SM수 / (블록 * (K // 64))
+            줄["판"].append({"판": 판이름, "초": t, "TFLOPS": 일 / t / 1e12, "단 하나의 클럭": 단클럭})
+            print(f"  {판이름}: {t * 1e3:.3f} ms · {일 / t / 1e12:.1f} TFLOPS · 단 하나 {단클럭:.0f} 클럭", flush=True)
+        결과["진단"].append(줄)
+        for p in dr.할당들:
+            dr.확인(cu.cuMemFree_v2(u64(p)))
+        dr.할당들 = []
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ptx, 출력 = sys.argv[1:3]
@@ -375,6 +487,11 @@ def main():
     cc = ctypes.c_int()
     dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(cc), 75, d))
     계열 = sys.argv[sys.argv.index("--계열") + 1] if "--계열" in sys.argv else ("H" if cc.value >= 9 else "A")
+    if "--B31진단" in sys.argv:
+        결과 = {"계산 능력 주": cc.value, "진단": []}
+        B31진단(dr, cu, open(ptx, "rb").read().decode("ascii"), 결과, np.random.default_rng(1604))
+        json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        return
     이름들 = [판 + 끝 + "_W16" for 판, *_ in 판들 for 끝 in ("", "_잔차")]
     b22 = "--B22" in sys.argv
     if b22:
