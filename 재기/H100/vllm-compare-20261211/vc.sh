@@ -284,6 +284,31 @@ pair_run() {  # GeulPU 쪽이 실패해도 vLLM 쪽은 잰다(12-11 첫 실행�
   touch $R/done/$P
 }
 
+nll_bos() {  # nll_bos 쌍 — 맨 앞에 BOS 를 둔 NLL. GeulPU 는 표가 쓰는 방식(빠른 모드가 없으면 정밀)과 정밀, vLLM 은 기본만(결정은 기본과 같았다)
+  local P=$1 m
+  pair_files $P
+  [ -s $R/nll/$P-bos-ids.json ] || $PY $VC/nll.py ids $HF $WIKI $R/nll/$P-bos-ids.json --bos >> $R/log/nll.log 2>&1 || { say "  NLL 토큰 실패 $P(BOS)"; tail -n 3 $R/log/nll.log | cut -c1-200; return 1; }
+  say "  $(grep -a "bos-ids" $R/log/nll.log | tail -n 1 | cut -c1-160)"
+  for m in fast exact; do
+    [ -f $R/mod/$P-$m.name ] || continue
+    [ -s $R/nll/$P.g-$m-bos.json ] && continue
+    g_start $P $m 1 16384 $P.g-$m-bos || continue
+    python3 $VC/nll.py send $URL $R/nll/$P-bos-ids.json $R/nll/$P.g-$m-bos.json --tag $P.g-$m-bos >> $R/log/nll.log 2>&1 || say "  NLL 실패 $P.g-$m-bos"
+    say "   $(tail -n 1 $R/log/nll.log | cut -c1-120)"
+    stop_server
+  done
+  if ! [ -s $R/nll/$P.v-def-bos.json ] && v_start 0 $P.v-def-bos; then
+    python3 $VC/nll.py send $URL $R/nll/$P-bos-ids.json $R/nll/$P.v-def-bos.json --tag $P.v-def-bos >> $R/log/nll.log 2>&1 || say "  NLL 실패 $P.v-def-bos"
+    say "   $(tail -n 1 $R/log/nll.log | cut -c1-120)"
+    stop_server
+  fi
+}
+if [ "${NLLBOS:-0}" = 1 ]; then      # NLLBOS=1 bash vc.sh 쌍 … — BOS 를 둔 NLL 만(12-11: Gemma 는 BOS 없이는 분포 밖이다)
+  for P in $PAIRS; do say "==== NLL(BOS) $P $(date -u +%T)"; nll_bos $P; python3 $VC/표.py $R $P | grep -a "NLL" | cut -c1-220; done
+  say "== 모두 끝 $(date -u '+%F %T') UTC · anon $(anon) MiB · $(gpu)"
+  exit 0
+fi
+
 for P in $PAIRS; do pair_run $P; done
 say "== 모아서 $(date -u +%T)"
 python3 $VC/표.py $R | cut -c1-220

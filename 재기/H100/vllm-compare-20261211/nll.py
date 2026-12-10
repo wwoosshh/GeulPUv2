@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """GeulPU 와 vLLM — 모델 · 형식을 넓힌 비교(문서/vLLM비교.md)의 질: 같은 글의 다음 토큰 음의 로그확률(NLL) 평균.
 
-  vllm-venv/bin/python nll.py ids  <HF 폴더(토크나이저)> <wiki.test.raw> <출력 ids.json>    글 넷(오프셋 0 · 400,000 · 800,000 · 1,100,000
-                                                                                              글자) × 2,048 토큰 — 그 모델의 토크나이저로
+  vllm-venv/bin/python nll.py ids  <HF 폴더(토크나이저)> <wiki.test.raw> <출력 ids.json> [--bos]
+                                    글 넷(오프셋 0 · 400,000 · 800,000 · 1,100,000 글자) × 2,048 토큰 — 그 모델의 토크나이저로. --bos 면 맨 앞에
+                                    BOS 토큰 하나 + 글 2,047 토큰(Gemma 는 BOS 없이는 분포 밖이다 — 12-11 첫 실행은 BOS 없이 NLL 6 ~ 7)
   python3 nll.py send <url> <ids.json> <출력.json> [--tag 이름]                                엔진에 echo + logprobs 로 보내 NLL 을 셈한다
 
 send 는 OpenAI 호환 /v1/completions 에 토큰 번호 프롬프트 · max_tokens 1 · echo · logprobs 1 을 보낸다 — GeulPU(echo 점수)와 vLLM 모두
@@ -18,19 +19,24 @@ OFFSETS = (0, 400000, 800000, 1100000)
 N = 2048
 
 
-def ids(hf, wiki, out):
+def ids(hf, wiki, out, bos=False):
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(hf)
+    head = []
+    if bos:
+        if tok.bos_token_id is None:
+            sys.exit(f"{hf}: 토크나이저에 BOS 가 없다")
+        head = [tok.bos_token_id]
     text = open(wiki, encoding="utf-8").read()
     items = []
     for off in OFFSETS:
         piece = text[off: off + 40000]
-        t = tok(piece, add_special_tokens=False)["input_ids"][:N]
-        if len(t) < N:
-            sys.exit(f"오프셋 {off}: 토큰 {len(t)} < {N}")
-        items.append({"offset": off, "ids": t})
-    json.dump({"hf": hf, "n": N, "items": items}, open(out, "w", encoding="utf-8"))
-    print(f"ids: {hf} · 글 {len(items)} × {N} 토큰 → {out}")
+        t = tok(piece, add_special_tokens=False)["input_ids"][:N - len(head)]
+        if len(t) < N - len(head):
+            sys.exit(f"오프셋 {off}: 토큰 {len(t)} < {N - len(head)}")
+        items.append({"offset": off, "ids": head + t})
+    json.dump({"hf": hf, "n": N, "bos": head, "items": items}, open(out, "w", encoding="utf-8"))
+    print(f"ids: {hf} · 글 {len(items)} × {N} 토큰{f' (맨 앞 BOS {head[0]} {tok.bos_token!r})' if head else ''} → {out}")
 
 
 def send(url, src, out, tag):
@@ -57,7 +63,7 @@ def send(url, src, out, tag):
 
 def main():
     if len(sys.argv) >= 5 and sys.argv[1] == "ids":
-        ids(sys.argv[2], sys.argv[3], sys.argv[4])
+        ids(sys.argv[2], sys.argv[3], sys.argv[4], "--bos" in sys.argv[5:])
     elif len(sys.argv) >= 5 and sys.argv[1] == "send":
         tag = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else "nll"
         send(sys.argv[2], sys.argv[3], sys.argv[4], tag)

@@ -119,6 +119,13 @@ for P in PAIRS:
             nl.append(f"{m} {json.load(open(q, encoding='utf-8'))['mean_nll']:.4f}")
     if nl:
         print("  NLL(위키 넷 × 2,048): " + " · ".join(nl))
+    nb = []                                                    # 맨 앞에 BOS 를 둔 NLL(nll.py ids --bos — Gemma 는 BOS 없이는 분포 밖이다)
+    for m in ("g-fast", "g-exact", "v-def"):
+        q = f"{R}/nll/{P}.{m}-bos.json"
+        if os.path.exists(q):
+            nb.append(f"{m} {json.load(open(q, encoding='utf-8'))['mean_nll']:.4f}")
+    if nb:
+        print("  NLL(맨 앞 BOS + 2,047): " + " · ".join(nb))
     for m in MODES:
         q = f"{R}/eq/{P}.{m}-compare.txt"
         if os.path.exists(q):
