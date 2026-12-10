@@ -1,0 +1,245 @@
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:347][0m 
+
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:347][0m        [1m█     █     █▄   ▄█[0m
+
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:347][0m  [93m▄▄[0m [94m▄█[0m [1m█     █     █ ▀▄▀ █[0m  version [1m0.32.0[0m
+
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:347][0m   [93m█[0m[94m▄█▀[0m [1m█     █     █     █[0m  model   [1m/home/jovyan/geulpu-woo/models/Qwen3.5-9B[0m
+
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:347][0m    [94m▀▀[0m  [1m▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀[0m
+
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:347][0m 
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[api_utils.py:286][0m non-default args: {'model_tag': '/home/jovyan/geulpu-woo/models/Qwen3.5-9B', 'port': 44798, 'model': '/home/jovyan/geulpu-woo/models/Qwen3.5-9B', 'max_model_len': 31232, 'served_model_name': ['m'], 'generation_config': 'vllm', 'enable_prefix_caching': False, 'language_model_only': True}
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[model.py:733][0m Resolved architecture: Qwen3_5ForConditionalGeneration
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:23[0m [90m[model.py:2152][0m Using max model len 31232
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:25[0m [90m[model.py:951][0m All limits of multimodal modalities supported by the model are set to 0, running in text-only mode.
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:25[0m [90m[model.py:1008][0m Disabled mm_prefix attention mode because multimodal inputs are configuration-disabled. Attention backends without mm_prefix support may now be selected.
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:25[0m [90m[kernel.py:467][0m Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:36[0m [90m[core.py:133][0m Initializing a V1 LLM engine (v0.32.0) with config: model='/home/jovyan/geulpu-woo/models/Qwen3.5-9B', speculative_config=None, tokenizer='/home/jovyan/geulpu-woo/models/Qwen3.5-9B', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=31232, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, max_bytes=None), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=m, enable_prefix_caching=False, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::qwen4_exp_ple_short_conv', 'vllm::qwen4_exp_qsa_with_output', 'vllm::qwen4_exp_qsa_prepare_with_output', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [2048], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native']), enable_flashinfer_autotune=True, enable_rocm_segmented_attn_autotune=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, moe_backend='auto', sparse_indexer_topk_backend='auto', linear_backend='auto', linear_backend_per_quant=None)
+[W1210 18:24:37.149300344 Context.cpp:597] Warning: torch.backends.cuda.preferred_blas_library is an experimental feature. If you see any error or unexpected behavior when this flag is set please file an issue on GitHub. (function operator())
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:37[0m [90m[parallel_state.py:1906][0m world_size=1 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_a5d1d5ab4fdb4b2bad37ce18a38c95c3 backend=nccl
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:37[0m [90m[parallel_state.py:2350][0m rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, ETP rank 0, EP rank N/A, EPLB rank N/A
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:37[0m [90m[gpu_worker.py:518][0m Using V2 Model Runner
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:37[0m [90m[flashinfer.py:143][0m FlashInfer's precompiled kernels are missing or do not match flashinfer-python 0.7.0.post1 (flashinfer-cubin not installed, flashinfer-jit-cache not installed). FlashInfer then downloads and compiles kernels at startup, which can take several minutes, or fails to import mismatched ones. Run `vllm download-kernels` in this Python environment to install them.
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:38[0m [90m[model_runner.py:392][0m Loading model from scratch...
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:39[0m [90m[cuda.py:565][0m Using backend AttentionBackendEnum.FLASH_ATTN for vit attention
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:39[0m [90m[mm_encoder_attention.py:372][0m Using AttentionBackendEnum.FLASH_ATTN for MMEncoderAttention.
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:39[0m [90m[qwen_gdn_linear_attn.py:221][0m Using FlashInfer GDN prefill kernel (requested=auto, head_k_dim=128).
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:39[0m [90m[qwen_gdn_linear_attn.py:228][0m FlashInfer GDN prefill is JIT-compiled; first run may take a while. Set --gdn-prefill-backend triton to skip JIT.
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:40[0m [90m[cuda.py:506][0m Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:40[0m [90m[flash_attn.py:1117][0m Using FlashAttention version 3
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:41[0m [90m[base_loader.py:82][0m Initializing model took 2.522705 seconds
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:41[0m [90m[weight_utils.py:1108][0m Filesystem type for checkpoints: NFS4. Checkpoint size: 17.98 GiB. Available RAM: 1.17 GiB.
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:41[0m [90m[weight_utils.py:1121][0m Network filesystem (NFS4) detected but checkpoint total size (17.98 GiB) exceeds 90% of available RAM (1.17 GiB). Skipping auto-prefetch.
+
+Loading safetensors checkpoint shards:   0% Completed | 0/4 [00:00<?, ?it/s]
+
+Loading safetensors checkpoint shards:  25% Completed | 1/4 [00:00<00:02,  1.47it/s]
+
+Loading safetensors checkpoint shards:  50% Completed | 2/4 [00:01<00:01,  1.38it/s]
+
+Loading safetensors checkpoint shards:  75% Completed | 3/4 [00:02<00:00,  1.39it/s]
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.0.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.1.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.10.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.12.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.13.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.14.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.16.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.17.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.18.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.2.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.20.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.21.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.22.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.24.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.25.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.26.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.28.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.29.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.30.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.4.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.5.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.6.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.8.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+[0;36m(EngineCore pid=2252305)[0;0m [33mWARNING[0m [90m12-10 18:24:43[0m [90m[utils.py:333][0m Attempted to load weight layers.9.linear_attn.norm.weight with dtype torch.float32 into parameter with dtype torch.bfloat16
+
+Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:02<00:00,  1.71it/s]
+
+Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:02<00:00,  1.58it/s]
+
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:43[0m [90m[default_loader.py:501][0m Loading weights took 2.56 seconds
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:45[0m [90m[model_runner.py:424][0m Model loading took 16.71 GiB memory and 6.369649 seconds
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:45[0m [90m[topk_topp_sampler.py:96][0m FlashInfer top-p/top-k sampling disabled via VLLM_USE_FLASHINFER_SAMPLER=0.
+[0;36m(EngineCore pid=2252305)[0;0m [32mINFO[0m [90m12-10 18:24:45[0m [90m[torch_utils.py:295][0m Reducing Torch threads from 48 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m EngineCore failed to start.
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m Traceback (most recent call last):
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 1482, in run_engine_core
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     return func(*args, **kwargs)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m            ^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 1194, in __init__
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     super().__init__(
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 144, in __init__
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     self.model_executor = executor_class(vllm_config)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     return func(*args, **kwargs)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m            ^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/executor/abstract.py", line 126, in __init__
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     self._init_executor()
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/executor/uniproc_executor.py", line 75, in _init_executor
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     current_platform.update_block_size_for_backend(self.vllm_config)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/platforms/interface.py", line 763, in update_block_size_for_backend
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     backend_classes = cls._find_non_ssm_backends(vllm_config)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/platforms/interface.py", line 694, in _find_non_ssm_backends
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     b = layer.get_attn_backend()
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/model_executor/layers/mamba/abstract.py", line 88, in get_attn_backend
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     return get_mamba_attn_backend(self.mamba_type)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/attention/selector.py", line 232, in get_mamba_attn_backend
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     return _cached_get_mamba_attn_backend(mamba_type)
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m   File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/attention/selector.py", line 243, in _cached_get_mamba_attn_backend
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m     raise RuntimeError(
+
+[0;36m(EngineCore pid=2252305)[0;0m [31mERROR[0m [90m12-10 18:24:45[0m [90m[core.py:1510][0m RuntimeError: VLLM batch_invariant mode is not supported for GDN_ATTN.
+Process EngineCore:
+Traceback (most recent call last):
+  File "/opt/conda/lib/python3.11/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/opt/conda/lib/python3.11/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 1514, in run_engine_core
+    raise e
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 1482, in run_engine_core
+    engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 1194, in __init__
+    super().__init__(
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core.py", line 144, in __init__
+    self.model_executor = executor_class(vllm_config)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/executor/abstract.py", line 126, in __init__
+    self._init_executor()
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/executor/uniproc_executor.py", line 75, in _init_executor
+    current_platform.update_block_size_for_backend(self.vllm_config)
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/platforms/interface.py", line 763, in update_block_size_for_backend
+    backend_classes = cls._find_non_ssm_backends(vllm_config)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/platforms/interface.py", line 694, in _find_non_ssm_backends
+    b = layer.get_attn_backend()
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/model_executor/layers/mamba/abstract.py", line 88, in get_attn_backend
+    return get_mamba_attn_backend(self.mamba_type)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/attention/selector.py", line 232, in get_mamba_attn_backend
+    return _cached_get_mamba_attn_backend(mamba_type)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/attention/selector.py", line 243, in _cached_get_mamba_attn_backend
+    raise RuntimeError(
+RuntimeError: VLLM batch_invariant mode is not supported for GDN_ATTN.
+[rank0]:[W1210 18:24:45.194335496 ProcessGroupNCCL.cpp:1624] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[0;36m(APIServer pid=2251834)[0;0m [32mINFO[0m [90m12-10 18:24:46[0m [90m[utils.py:628][0m [shutdown] Process manager: send sigterm to process EngineCore
+Traceback (most recent call last):
+  File "/home/jovyan/geulpu-woo/vllm-venv/bin/vllm", line 6, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/entrypoints/cli/main.py", line 120, in main
+    args.dispatch_function(args)
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/entrypoints/cli/serve.py", line 156, in cmd
+    uvloop.run(run_server(args))
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/uvloop/__init__.py", line 92, in run
+    return runner.run(wrapper())
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "uvloop/loop.pyx", line 1515, in uvloop.loop.Loop.run_until_complete
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/uvloop/__init__.py", line 48, in wrapper
+    return await main
+           ^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 177, in run_server
+    await run_server_worker(listen_address, sock, args, **uvicorn_kwargs)
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 195, in run_server_worker
+    async with build_async_engine_client(
+  File "/opt/conda/lib/python3.11/contextlib.py", line 204, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 61, in build_async_engine_client
+    async with build_async_engine_client_from_engine_args(
+  File "/opt/conda/lib/python3.11/contextlib.py", line 204, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 95, in build_async_engine_client_from_engine_args
+    async_llm = AsyncLLM.from_vllm_config(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/async_llm.py", line 255, in from_vllm_config
+    return cls(
+           ^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/async_llm.py", line 184, in __init__
+    self.engine_core = EngineCoreClient.make_async_mp_client(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core_client.py", line 167, in make_async_mp_client
+    return AsyncMPClient(
+           ^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core_client.py", line 1120, in __init__
+    super().__init__(
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/core_client.py", line 682, in __init__
+    with launch_core_engines(
+  File "/opt/conda/lib/python3.11/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/utils.py", line 1351, in launch_core_engines
+    wait_for_engine_startup(
+  File "/home/jovyan/geulpu-woo/vllm-venv/lib/python3.11/site-packages/vllm/v1/engine/utils.py", line 1431, in wait_for_engine_startup
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}

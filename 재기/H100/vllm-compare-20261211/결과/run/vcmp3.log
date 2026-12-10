@@ -1,0 +1,13 @@
+[20:37:52] == 0. 살피기 · anon 165 MiB · NVIDIA H100 NVL, 345 MHz, 60.27 W, 30 · 남은 디스크 48T · 쌍 g4_26b
+[20:37:53]   vLLM 0.32.0
+[20:37:53] == 1. 빌드 20:37:53
+[20:37:59]   빌드: a91dfd7 fix(vllm-compare): re-measure the Gemma NLL with a BOS token first
+[20:37:59] ==== NLL(BOS) g4_26b 20:37:59
+[20:38:09]   ids: /home/jovyan/geulpu-woo/models/gemma-4-26B-A4B-it-FP8-dynamic · 글 4 × 2048 토큰 (맨 앞 BOS 2 '<bos>') → /home/jovyan/geulpu-woo/vcmp/nll/g4_26b-b
+[20:38:33]   서버 준비 24 초 · g4_26b.g-exact-bos · 슬롯 1 · 문맥 16384 · 덩이 512 · anon 333 MiB · NVIDIA H100 NVL, 1785 MHz, 90.82 W, 33
+[20:38:48]    g4_26b.g-exact-bos: NLL 평균 11.70291
+[20:40:37]   서버 준비 98 초 · g4_26b.v-def-bos · 최대 길이 31232 · anon 4144 MiB · NVIDIA H100 NVL, 1785 MHz, 91.29 W, 36
+[20:40:46]    g4_26b.v-def-bos: NLL 평균 11.36189
+  NLL(위키 넷 × 2,048): v-def 6.1459 · g-exact 7.4562
+  NLL(맨 앞 BOS + 2,047): g-exact 11.7029 · v-def 11.3619
+[20:40:57] == 모두 끝 2026-12-10 20:40:57 UTC · anon 167 MiB · NVIDIA H100 NVL, 345 MHz, 61.32 W, 35
