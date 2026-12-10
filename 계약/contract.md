@@ -243,6 +243,40 @@ Values, exp2, the tile and the merge are those of F2. After Qwen3's per-head nor
 one exponent per head (Q1E) the top-1 agreement of quality bar B″ fell short ([`문서/빠른어텐션.md`](../문서/빠른어텐션.md), step 1-4).
 The CPU reference sets `F2 = True` and `F2B = True`.
 
+### 2.3 Tensor-core attention — fast mode for 16-bit files (GeulPUv2, [`문서/텐서코어어텐션.md`](../문서/텐서코어어텐션.md))
+
+*A1 (2026-12-10) — the contract and its CPU reference. The kernels that compute it come in A3.*
+
+In fast mode for 16-bit files (BF16) whose linear layers use contract 1.4 (CUDA sm_80 and newer, 16-bit KV), this contract computes
+attention (head size 128) with the tensor cores' F16 products and float32 accumulation. As in 1.4, the bits differ between GPU families
+(they are the same within a family, and there is a CPU reference for each family).
+
+1. **F16**: queries, keys (after RoPE) and values are converted from float32 to F16 (round to nearest, ties to even — `cvt.rn.f16.f32`,
+   F16 subnormals kept). Keys and values are cached as those F16 values. If a finite value overflows to infinity (|x| ≥ 65,520), the
+   module's error cell is flagged (bit 4 — as in section 0, there are no silent values). The output of that computation is outside the
+   contract.
+2. **MMA**: as in 1.4 step 3 (the group size, F and z of families H and A). An F16 operand with |x| < 2⁻¹⁴ is written with e = −14 (F16
+   subnormals — bf16 and float32 use −126).
+3. **Score** (log₂ units): for each cell (query p, key t), starting from c = +0, the depth of 128 is taken in groups of 16, j = 0 … 7 in
+   order, c ← MMA(group j of q, group j of k_t, c), and s_t = c × c′ (c′ = 0x3E0293EE of 2.2). Masked keys (t > p) get −3 × 10³⁸.
+4. **Tile** (64 keys): m = max_t s_t, e_t = exp2(s_t − m) (2.2 step 4 — 0 for masked keys), l as in section 2 step 3 (integer sum).
+   P_t = F16(e_t) (the rounding of step 1 — e_t ≤ 1, so it never overflows).
+5. **Weighted sum**: for each cell (query, d), starting from U = +0, the tile's 64 keys are taken in groups of 16, i = 0 … 3 in order,
+   U ← MMA(group i of P, group i of v_d, U). Masked keys and keys past the end of the text contribute zero terms (P = 0).
+6. **Merge**: 2.2 step 6 with P = 1 — the group's first tile gives (M, L, O) = (m, l, U); for each following tile M′ = max(M, m),
+   α = exp2(M − M′), β = exp2(m − M′), L ← fma(l, β, L · α), O ← fma(U, β, O · α), M ← M′. Groups merge with section 3's formulas using
+   exp2. The output is O / L.
+7. **Path invariance**: an output cell depends only on its query and the keys and values, and the order of the groups is fixed, so
+   prompts, decode steps, speculative verification and rows batched from several requests give the same bits (within one family).
+
+- Float32 operations (c × c′, exp2, the merges and the division) follow rule R. Inputs are assumed to contain no NaN or infinity (1.4
+  step 5).
+- Unchanged: exact mode (section 2), 8-bit KV (2.1 and 2.2), quantized files, and sm_70 (V100) and Vulkan, which keep section 2.
+- Family A's f16 → float32 mma matched MMA-Sim's Ada model bit for bit in 134,217,728 outputs on an RTX 4070 Ti (llama.cpp reproduction
+  step 3-2 — [`문서/라마재현.md`](../문서/라마재현.md)). Family H's F16 MMA, and `wgmma` = `mma.sync` for it, are measured on the H100 in
+  A2 (1.4's B0 measured bf16 only).
+- The CPU reference is `정수계약.F16로 · F16넘침 · 텐서곱합` (`형식="f16"`) and `어텐션F16` (`F16어텐션 = "H"` or `"A"`).
+
 ## 3. Two-level merge (stage 13)
 
 Key tiles (64 positions each) are grouped (16 tiles = 1024 positions; group g covers positions [1024g, 1024g + 1024)):

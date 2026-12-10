@@ -24,6 +24,8 @@
   14. Gemma 4 E2B · E4B 의 계약 4.12 의 7 ~ 9(0.24.0 의 24-5): 상수, 층마다의 입력(PLE) 대 계약 문장 · llama.cpp 의 접은 식, KV 공유 층이 보는 층
   15. BF16 텐서 코어 계약 1.4(GeulPUv2 BF16 행렬곱 B1): BF16로 대 정확한 유리수, 텐서곱합(계열 H · A) 대 계약 문장을 항 하나씩 옮긴 유리수 셈과
      하드웨어 출력(시험/bf16텐서경우.json — H100 · RTX 4070 Ti), 행렬곱BF16 의 열 청크 · 다른 행 · 0 채우기
+  16. 텐서 코어 어텐션 계약 2.3(GeulPUv2 텐서 코어 어텐션 A1): F16로 대 정확한 유리수 · F16넘침, 텐서곱합(F16 피연산자, 계열 H · A) 대 계약
+     문장을 항 하나씩 옮긴 유리수 셈, 어텐션F16 대 계약 문장을 행 하나씩 옮긴 계산(그룹 둘), 한 행을 생성 스텝처럼 따로 셈해도 같은 비트
 활성값은 블록마다 크기가 다르게(2^−20 … 2^20) 하고, 0 인 블록 · 최댓값이 2 의 거듭제곱인 블록을 섞는다.
 
   python -I -X utf8 시험/계약자체.py
@@ -1252,18 +1254,18 @@ def _BF16유리(u):
     return (부호 << 15) | (_f32비트(float(v)) >> 16)
 
 
-def _MMA한번유리(av, bv, c, F, e0):
-    """계약 1.4 의 3 을 항 하나씩 정확한 유리수로: 값 x = s · 2^e (정규수 s ∈ [1, 2), |x| < 2⁻¹²⁶ 이면 e = −126), 곱의 항은 (s_a · s_b,
-    e_a + e_b), c 의 항은 (s_c, e_c), 0 인 항의 지수는 e0. 가장 큰 지수 em 에 맞춰 항마다 s · 2^(e − em + F) 를 0 쪽 정수로, 합 · 2^(em − F)
-    를 fp32 로 0 쪽(비정규수는 2⁻¹⁴⁹ 단위), 0 은 +0."""
-    def 맞춤(x):
+def _MMA한번유리(av, bv, c, F, e0, 아래=-126):
+    """계약 1.4 의 3 을 항 하나씩 정확한 유리수로: 값 x = s · 2^e (정규수 s ∈ [1, 2), |x| < 2⁻¹²⁶ 이면 e = −126 — F16 피연산자는 2⁻¹⁴ · −14,
+    계약 2.3 의 2), 곱의 항은 (s_a · s_b, e_a + e_b), c 의 항은 (s_c, e_c), 0 인 항의 지수는 e0. 가장 큰 지수 em 에 맞춰 항마다
+    s · 2^(e − em + F) 를 0 쪽 정수로, 합 · 2^(em − F) 를 fp32 로 0 쪽(비정규수는 2⁻¹⁴⁹ 단위), 0 은 +0."""
+    def 맞춤(x, 밑=-126):
         if x == 0:
-            return Fraction(0), -126
-        e = max(_바닥지수(abs(x)), -126)
+            return Fraction(0), 밑
+        e = max(_바닥지수(abs(x)), 밑)
         return x / Fraction(2) ** e, e
     항 = []
     for a, b in zip(av, bv):
-        (sa, ea), (sb, eb) = 맞춤(a), 맞춤(b)
+        (sa, ea), (sb, eb) = 맞춤(a, 아래), 맞춤(b, 아래)
         항.append((sa * sb, ea + eb if sa * sb != 0 else e0))
     sc, ec = 맞춤(c)
     항.append((sc, ec if sc != 0 else e0))
@@ -1282,13 +1284,19 @@ def _MMA한번유리(av, bv, c, F, e0):
     return f32(0.0) if y == 0 else y
 
 
-def _MMA유리(a16, b16, c, 계열):
+def _MMA유리(a16, b16, c, 계열, 형식="bf16"):
     L, F, e0 = C.BF16계열[계열]
-    av = [_f32유리(int(u) << 16) for u in a16]
-    bv = [_f32유리(int(u) << 16) for u in b16]
+    if 형식 == "f16":                                                               # 계약 2.3 — F16 피연산자(비정규 지수 −14)
+        av = [Fraction(float(np.uint16(u).view(np.float16))) for u in a16]
+        bv = [Fraction(float(np.uint16(u).view(np.float16))) for u in b16]
+        아래 = -14
+    else:
+        av = [_f32유리(int(u) << 16) for u in a16]
+        bv = [_f32유리(int(u) << 16) for u in b16]
+        아래 = -126
     cc = Fraction(float(c))
     for i in range(0, 16, L):
-        cc = Fraction(float(_MMA한번유리(av[i:i + L], bv[i:i + L], cc, F, e0)))
+        cc = Fraction(float(_MMA한번유리(av[i:i + L], bv[i:i + L], cc, F, e0, 아래)))
     return f32(float(cc)) if cc != 0 else f32(0.0)
 
 
@@ -1378,6 +1386,158 @@ def 시험_BF16(r):
     print(f"(기록) BF16 — 같은 입력에서 계열 H 와 A 가 다른 칸 {차} / 4096", flush=True)
 
 
+def _F16유리(u):
+    """계약 2.3 의 1 을 정확한 유리수로: fp32 비트 u(유한) → F16 비트 — 그 크기의 F16 칸(2^(max(e, −14) − 10))으로 가장 가까운 쪽, 같으면
+    짝수, 2¹⁶ 이상이 되면 무한."""
+    x = _f32유리(u)
+    부호 = (int(u) >> 31) & 1
+    if x == 0:
+        return 부호 << 15
+    a = abs(x)
+    밑 = max(_바닥지수(a), -14) - 10
+    q = a / Fraction(2) ** 밑
+    n = q.numerator // q.denominator
+    나머지 = q - n
+    if 나머지 > Fraction(1, 2) or (나머지 == Fraction(1, 2) and n % 2 == 1):
+        n += 1
+    v = n * Fraction(2) ** 밑
+    if v >= Fraction(2) ** 16:
+        return (부호 << 15) | 0x7C00
+    return (부호 << 15) | int(np.float16(float(v)).view(np.uint16))
+
+
+def _f16무작위(r, 모양, 넓이=14):
+    n = int(np.prod(모양))
+    부호 = r.integers(0, 2, n).astype(np.uint32) << 15
+    v = 부호 | (np.clip(15 + r.integers(-넓이, 넓이 + 1, n), 1, 30).astype(np.uint32) << 10) | r.integers(0, 1024, n).astype(np.uint32)
+    k = r.random(n)
+    v = np.where(k < 0.06, 부호, v)                                                  # 0 · −0
+    v = np.where((k >= 0.06) & (k < 0.14), 부호 | r.integers(1, 1024, n).astype(np.uint32), v)   # F16 의 비정규수
+    return v.astype(np.uint16).reshape(모양)
+
+
+def _F16어텐션입력(r, 길이):
+    """계약 2.3 의 시험 입력 [길이][128] 셋 — 블록(32)마다 크기가 다르고, 0 인 행 · F16 의 비정규수가 되는 블록 · 큰 값(점수를 한 키로 몰거나
+    F16 의 끝 둘레)을 섞는다. 모두 F16 범위 안."""
+    def 블록(lo, hi):
+        return (r.standard_normal((길이, 128)) * np.repeat(2.0 ** r.integers(lo, hi, (길이, 4)), 32, 1)).astype(f32)
+    q, k, v = 블록(-3, 1), 블록(-4, 2), 블록(-8, 6)
+    k[5, :32] = 0.0
+    k[7, 32:64] *= f32(2.0 ** -20)
+    k[9, 0] = 300.0
+    v[11] = 0.0
+    v[13, 64:96] *= f32(2.0 ** -22)
+    v[17, 3] = 60000.0
+    q[19, 96:] *= f32(2.0 ** -18)
+    return q, k, v
+
+
+def _F16어텐션문장(qb, kb, vb, p, 계열):
+    """계약 2.3 의 1 ~ 6 과 3 절을 행 p 하나에 문장의 차례로 — 키마다 점수의 MMA 사슬(묶음 j = 0 … 7), 타일마다 m · e · l · P(가린 키 · 글
+    밖의 키는 P = 0, 글 밖의 값은 0), 칸 d 마다 가중합의 MMA 사슬(묶음 i = 0 … 3), 타일 병합 · 그룹 병합."""
+    n = kb.shape[0]
+    그룹들 = []
+    for g0 in range(0, p + 1, 1024):
+        M = L = O = None
+        for t0 in range(g0, min(g0 + 1024, p + 1), 64):
+            s = np.full(64, f32(-3.0e38), f32)
+            for i in range(64):
+                t = t0 + i
+                if t > p:
+                    continue
+                c = f32(0.0)
+                for j in range(8):
+                    c = C.텐서곱합(qb[p, 16 * j:16 * j + 16], kb[t, 16 * j:16 * j + 16], c, 계열, "f16")
+                s[i] = C.곱(c, C.점수눈금2)
+            m = s.max()
+            보임 = np.arange(t0, t0 + 64) <= p
+            e = np.where(보임, C.지수2(C.빼기(s, m)), f32(0)).astype(f32)
+            l = f32(int(np.rint((e * f32(8388608.0)).astype(f32)).astype(np.int64).sum())) * f32(2.0 ** -23)
+            P = np.where(보임, C.F16로(e), np.uint16(0)).astype(np.uint16)
+            V = np.zeros((64, 128), np.uint16)
+            V[:min(64, n - t0)] = vb[t0:min(t0 + 64, n)]
+            U = np.zeros(128, f32)
+            for d in range(128):
+                u = f32(0.0)
+                for i in range(4):
+                    u = C.텐서곱합(P[16 * i:16 * i + 16], V[16 * i:16 * i + 16, d], u, 계열, "f16")
+                U[d] = u
+            if M is None:
+                M, L, O = m, l, U
+            else:
+                M2 = max(M, m)
+                가, 나 = C.지수2(C.빼기(M, M2)), C.지수2(C.빼기(m, M2))
+                L = C.fma32(l, 나, C.곱(L, 가))
+                O = C.fma32(U, 나, C.곱(O, 가))
+                M = M2
+        그룹들.append((M, L, O))
+    M, L, O = 그룹들[0]
+    for m, l, o in 그룹들[1:]:
+        M2 = max(M, m)
+        가, 나 = C.지수2(C.빼기(M, M2)), C.지수2(C.빼기(m, M2))
+        L = C.fma32(l, 나, C.곱(L, 가))
+        O = C.fma32(o, 나, C.곱(O, 가))
+        M = M2
+    return C.나눔(O, L)
+
+
+def 시험_F16어텐션(r):
+    """GeulPUv2 텐서 코어 어텐션 A1 — 계약 2.3(16비트 파일의 빠른 모드의 어텐션): F16로 대 정확한 유리수의 가까운 쪽(같으면 짝수) · F16넘침,
+    텐서곱합(F16 피연산자 — 비정규 지수 −14) 대 계약 문장을 항 하나씩 옮긴 유리수 셈(계열 H · A), 어텐션F16 대 계약 문장을 행 하나씩 옮긴
+    계산(위치 1,100 의 끝 행 — 그룹 둘 · 위치 200 의 앞 행), 한 행을 생성 스텝처럼(뒤의 키 없이) 따로 셈해도 같은 비트."""
+    # 1. F16로 — 넓은 크기, 같은 거리(F16 칸의 한가운데), F16 의 비정규수, 넘침 둘레, 0 · −0, 짧은실수의 비정규수
+    u = r.integers(0x2E800000, 0x47A00000, 20000).astype(np.uint32) | (r.integers(0, 2, 20000).astype(np.uint32) << 31)
+    u[:300] = (u[:300] & 0xFFFFE000) | 0x1000                                       # F16 정규수 칸의 한가운데
+    u[300:400] = (r.integers(102, 113, 100).astype(np.uint32) << 23) | r.integers(0, 1 << 23, 100).astype(np.uint32)   # 2⁻²⁵ … 2⁻¹⁴
+    u[400:416] = [0x477FE000, 0x477FEFFF, 0x477FF000, 0x47800000, 0xC77FF000, 0x00000000, 0x80000000, 0x00000001,
+                  0x80000001, 0x33000000, 0x33400000, 0x33800000, 0x38800000, 0x387FC000, 0x387FE000, 0xB3000001]
+    got = C.F16로(u.view(f32))
+    다름 = sum(int(got[i]) != _F16유리(u[i]) for i in range(len(u)))
+    확인("계약 2.3 — F16로 대 정확한 유리수의 가까운 쪽(같으면 짝수), 20,000 값(같은 거리 · F16 비정규수 · 넘침 둘레 · 0 · −0)", 다름 == 0,
+         f"다른 값 {다름}")
+    넘 = C.F16넘침(np.array([65504.0, 65519.99, 65520.0, -65520.0, 1e30, -3.0, 0.0, 2.0 ** -30], f32))
+    확인("계약 2.3 — F16넘침: 65,504 · 65,519.99 는 넘치지 않고 65,520 · −65,520 · 10³⁰ 은 넘친다", 넘 == 3, f"센 수 {넘}")
+    # 2. 텐서곱합(F16 피연산자) 대 계약 문장을 항 하나씩 옮긴 정확한 유리수 셈
+    for 계열 in ("H", "A"):
+        다름, n = 0, 0
+        for t in range(6):
+            M, N = 4, 6
+            A = _f16무작위(r, (M, 16), 14 if t < 3 else 3)
+            B = _f16무작위(r, (N, 16), 14 if t < 3 else 3)
+            if t == 4:                                                              # 상쇄: k 짝의 곱이 부호만 다르다
+                A[:, 1::2] = A[:, 0::2]
+                B[:, 1::2] = B[:, 0::2] ^ 0x8000
+            cu = ((r.integers(0, 2, (M, N)).astype(np.uint32) << 31) |
+                  ((127 + r.integers(-60 if t != 5 else 25, 61 if t != 5 else 35, (M, N))).astype(np.uint32) << 23) |
+                  r.integers(0, 1 << 23, (M, N)).astype(np.uint32))
+            cu[0, 0], cu[0, 1], cu[1, 0] = 0, 0x80000000, r.integers(1, 1 << 23)    # 0 · −0 · 비정규수
+            c = cu.view(f32)
+            got = C.텐서곱합(np.broadcast_to(A[:, None, :], (M, N, 16)), np.broadcast_to(B[None, :, :], (M, N, 16)), c, 계열, "f16")
+            for i in range(M):
+                for j in range(N):
+                    n += 1
+                    다름 += int(_f32비트(got[i, j]) != _f32비트(_MMA유리(A[i], B[j], c[i, j], 계열, "f16")))
+        확인(f"계약 2.3 — 텐서곱합(F16 피연산자, 계열 {계열}) 대 계약 문장을 항 하나씩 옮긴 정확한 유리수 셈", 다름 == 0, f"다른 칸 {다름} / {n}")
+    # 3 · 4. 어텐션F16 대 계약 문장을 행 하나씩 옮긴 계산, 한 행을 따로 셈해도 같은 비트
+    얻은것 = {}
+    for 길이, 첫행, 행들, p in ((1100, 1036, (1036, 1063, 1099), 1063), (200, 0, (0, 63, 64, 199), 64)):
+        q, k, v = _F16어텐션입력(r, 길이)
+        qb, kb, vb = C.F16로(q), C.F16로(k), C.F16로(v)
+        for 계열 in ("H", "A"):
+            C.F16어텐션 = 계열
+            얻음 = C.어텐션(q, k, v, 첫행=첫행)
+            하나 = C.어텐션(q[:p + 1], k[:p + 1], v[:p + 1], 첫행=p)     # 프롬프트에서 가린 키가 생성 스텝에서는 글 밖이다
+            C.F16어텐션 = None
+            얻은것[(길이, 계열)] = 얻음
+            기대 = np.stack([_F16어텐션문장(qb, kb, vb, p_, 계열) for p_ in 행들])
+            d = 다른칸(얻음[np.array(행들) - 첫행], 기대)
+            확인(f"계약 2.3 — 어텐션F16(계열 {계열}) 대 계약 문장을 행 하나씩 옮긴 계산(위치 {길이}, 행 {', '.join(map(str, 행들))})", d == 0,
+                 f"불일치 {d} / {기대.size}")
+            확인(f"계약 2.3 — 어텐션F16(계열 {계열}) 행 {p} 를 생성 스텝처럼(뒤의 키 없이) 따로 셈해도 같은 비트", 다른칸(하나[0], 얻음[p - 첫행]) == 0)
+    차 = 다른칸(얻은것[(1100, "H")], 얻은것[(1100, "A")])
+    print(f"(기록) 계약 2.3 — 같은 입력(위치 1,100 의 끝 행 64)에서 계열 H 와 A 가 다른 칸 {차} / {얻은것[(1100, 'H')].size}", flush=True)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     r = np.random.default_rng(27)
@@ -1402,6 +1562,7 @@ def main():
     시험_J곱(r)
     시험_J파일(r)
     시험_BF16(r)
+    시험_F16어텐션(r)
     print("계약 자체 시험:", "모두 통과" if not 실패 else f"못 미침 {실패}", flush=True)
     return 0 if not 실패 else 1
 

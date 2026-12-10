@@ -324,6 +324,9 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
     if F2:                                                          # GeulPUv2 빠른 어텐션 F2(시험용)
         assert 편향 is None and 싱크 is None, "빠른 어텐션 F2 에는 편향 · 싱크가 없다"
         return 어텐션F2(q, k, v, 조각, 묶음, 첫행)
+    if F16어텐션:                                                   # GeulPUv2 텐서 코어 어텐션(계약 2.3 — 계열 "H" · "A")
+        assert 편향 is None and 싱크 is None and 창 is None and 눈금 is None, "계약 2.3 에는 편향 · 싱크 · 창 · 다른 눈금이 없다"
+        return 어텐션F16(q, k, v, 조각, 묶음, 첫행, F16어텐션)
     q, k, v = (np.asarray(x, f32) for x in (q, k, v))
     n = q.shape[0]
     (Dq, Eq), (Dk, Ek), (Dv, Ev) = 어텐션자리로(q, "q"), 어텐션자리로(k, "k"), 어텐션자리로(v, "v")   # 2b단계 — F1A 면 에뮬레이션
@@ -934,22 +937,27 @@ def bf16값(u):
     return (np.asarray(u, np.uint16).astype(np.uint32) << 16).view(np.float32).astype(np.float64)
 
 
-def _맞춤(x):
-    """fp64 값(bf16 · fp32 에서 온 것) → (s, e): x = s · 2^e — 정규수는 s ∈ [1, 2), 비정규수는 e = −126 · s < 1, 0 은 s = 0 · e = −126
-    (MMA-Sim 의 frexp_and_normalize — bf16 · fp32 의 비정규 지수 −126)."""
+def f16값(u):
+    """F16 비트 → fp64 값(정확 — 비정규수 그대로)."""
+    return np.ascontiguousarray(u, np.uint16).view(np.float16).astype(np.float64)
+
+
+def _맞춤(x, 아래=-126):
+    """fp64 값(bf16 · F16 · fp32 에서 온 것) → (s, e): x = s · 2^e — 정규수는 s ∈ [1, 2), 비정규수는 e = 아래 · s < 1, 0 은 s = 0 · e = 아래
+    (MMA-Sim 의 frexp_and_normalize — bf16 · fp32 의 비정규 지수 −126, F16 은 −14 — 계약 2.3 의 2)."""
     s, e = np.frexp(x)
     s = s * 2.0
     e = e.astype(np.int64) - 1
-    작음 = e < -126
-    s = np.where(작음, np.ldexp(s, np.where(작음, e + 126, 0).astype(np.int32)), s)
-    e = np.where(작음 | (s == 0.0), -126, e)
+    작음 = e < 아래
+    s = np.where(작음, np.ldexp(s, np.where(작음, e - 아래, 0).astype(np.int32)), s)
+    e = np.where(작음 | (s == 0.0), 아래, e)
     return s, e
 
 
-def _텐서한번(a, b, c, F, e0):
-    """MMA 의 한 번(계약 1.4 의 3): a · b [..., L] fp64(bf16 값), c [...] fp64(fp32 값) → fp32 [...]."""
-    sa, ea = _맞춤(a)
-    sb, eb = _맞춤(b)
+def _텐서한번(a, b, c, F, e0, 아래=-126):
+    """MMA 의 한 번(계약 1.4 의 3): a · b [..., L] fp64(bf16 · F16 값 — 비정규 지수 아래), c [...] fp64(fp32 값) → fp32 [...]."""
+    sa, ea = _맞춤(a, 아래)
+    sb, eb = _맞춤(b, 아래)
     sc, ec = _맞춤(c)
     s = np.concatenate([sa * sb, sc[..., None]], -1)                        # 곱의 s 는 [1, 4) 그대로(다시 맞추지 않는다)
     e = np.concatenate([ea + eb, ec[..., None]], -1)
@@ -962,14 +970,17 @@ def _텐서한번(a, b, c, F, e0):
         return y.astype(f32) + f32(0)                                     # −0 → +0
 
 
-def 텐서곱합(a, b, c, 계열="H"):
-    """MMA 한 번(묶음 16 — m16n8k16 · m64nNk16 의 출력 칸 하나): a · b [..., 16] bf16 비트, c [...] fp32 → fp32 [...]. 계열 H 는 곱 16 개를
-    한 번, A 는 8 개씩 두 번."""
+def 텐서곱합(a, b, c, 계열="H", 형식="bf16"):
+    """MMA 한 번(묶음 16 — m16n8k16 · m64nNk16 의 출력 칸 하나): a · b [..., 16] bf16 비트(형식 "f16" 이면 F16 비트 — 계약 2.3), c [...] fp32
+    → fp32 [...]. 계열 H 는 곱 16 개를 한 번, A 는 8 개씩 두 번."""
     L, F, e0 = BF16계열[계열]
-    av, bv = bf16값(a), bf16값(b)
+    if 형식 == "f16":
+        av, bv, 아래 = f16값(a), f16값(b), -14
+    else:
+        av, bv, 아래 = bf16값(a), bf16값(b), -126
     c = np.asarray(c, f32)
     for i in range(0, 16, L):
-        c = _텐서한번(av[..., i:i + L], bv[..., i:i + L], c.astype(np.float64), F, e0)
+        c = _텐서한번(av[..., i:i + L], bv[..., i:i + L], c.astype(np.float64), F, e0, 아래)
     return c
 
 
@@ -1056,6 +1067,97 @@ def 행렬곱BF16빠른(x, w, 치우침, 계열="H", 일꾼=8, 열덩이=256):
     with ThreadPoolExecutor(max(1, 일꾼)) as ex:
         list(ex.map(덩이, range(0, N, 열덩이)))
     return 더(y, np.asarray(치우침, f32)[None, :])
+
+
+# ── GeulPUv2 텐서 코어 어텐션 A1 — 계약 2.3: 16비트 파일의 빠른 모드(계약 1.4 의 선형층)에서 어텐션(헤드 크기 128)을 텐서 코어의 F16 곱 ·
+#    fp32 누적으로(문서/텐서코어어텐션.md). 질의 · 키 · 값 · 확률 P 를 F16 으로, 점수와 가중합은 묶음 16 의 MMA 사슬(1.4 의 3 — F16 피연산자의
+#    비정규 지수 −14), 지수2 · 정수 합 l · 병합은 2.2 그대로(P = 1). 전역 F16어텐션 이 "H" · "A"(계열)이면 어텐션 이 어텐션F16 으로 간다.
+F16어텐션 = None
+
+
+def F16로(x):
+    """계약 2.3 의 1: 짧은실수 → F16 비트(uint16) — 가장 가까운 쪽, 같으면 짝수(cvt.rn.f16.f32 — F16 의 비정규수 그대로, 짧은실수의
+    비정규수는 0 쪽으로 사라진다). 넘치면(|x| ≥ 65,520) 무한 — 엔진은 오류 칸에 표시한다(F16넘침). NaN 은 받지 않는다."""
+    with np.errstate(over="ignore"):
+        return np.asarray(x, f32).astype(np.float16).view(np.uint16)
+
+
+def F16넘침(x):
+    """계약 2.3 의 1: F16 으로 바꾸면 무한이 되는 유한한 값의 수(모듈의 오류 칸 비트 4 — 0 이어야 계약 안이다)."""
+    x = np.asarray(x, f32)
+    with np.errstate(over="ignore"):
+        return int(np.count_nonzero(np.isfinite(x) & np.isinf(x.astype(np.float16))))
+
+
+def _조각몫F16(qb, kb, vb, Rr, 시작, n, 계열):
+    """계약 2.3 의 3 ~ 5 — 행 Rr(위치 — 모두 시작 이상)의 키 타일 [시작, 시작 + 64) 몫 (m, l, U). qb · kb · vb [n][128] F16 비트.
+    점수: 칸마다 c = +0 에서 깊이 16 개씩 j = 0 … 7 차례로 c ← MMA(q_j, k_j, c), s = c · c′(점수눈금2), 가린 키 −3 × 10³⁸. m = max s,
+    e = 지수2(s − m)(가린 키 0), l = 2 절 3 의 정수 합, P = F16(e). 가중합: 칸(행, d)마다 U = +0 에서 키 16 개씩 i = 0 … 3 차례로
+    U ← MMA(P_i, v_i,d, U) — 가린 키 · 글 밖의 키는 P = 0(글 밖의 값은 0 으로 채운다)."""
+    hd = qb.shape[1]
+    keys = np.arange(시작, min(시작 + 64, n))
+    R, K = len(Rr), len(keys)
+    valid = keys[None, :] <= Rr[:, None]
+    c = np.zeros((R, K), f32)
+    qr, kr = qb[Rr], kb[keys]
+    for j in range(hd // 16):
+        sl = slice(16 * j, 16 * j + 16)
+        c = 텐서곱합(np.broadcast_to(qr[:, None, sl], (R, K, 16)), np.broadcast_to(kr[None, :, sl], (R, K, 16)), c, 계열, "f16")
+    s = np.where(valid, 곱(c, 점수눈금2), f32(-3.0e38)).astype(f32)
+    m = s.max(1)
+    e = np.where(valid, 지수2(빼기(s, m[:, None])), f32(0)).astype(f32)
+    l = (np.rint((e * f32(8388608.0)).astype(f32)).astype(np.int64).sum(1).astype(f32) * f32(2.0 ** -23)).astype(f32)
+    P = np.zeros((R, 64), np.uint16)
+    P[:, :K] = F16로(e)
+    vt = np.zeros((hd, 64), np.uint16)
+    vt[:, :K] = vb[keys].T
+    U = np.zeros((R, hd), f32)
+    for i in range(4):
+        sl = slice(16 * i, 16 * i + 16)
+        U = 텐서곱합(np.broadcast_to(P[:, None, sl], (R, hd, 16)), np.broadcast_to(vt[None, :, sl], (R, hd, 16)), U, 계열, "f16")
+    return m, l, U
+
+
+def 어텐션F16(q, k, v, 조각=64, 묶음=16, 첫행=0, 계열="H"):
+    """계약 2.3 의 어텐션(머리 하나 — 헤드 크기 128) — 어텐션F2 와 같은 꼴. q · k · v [n][128] 짧은실수(RoPE 뒤) → 출력 [n − 첫행][128]
+    짧은실수(O / L). 그룹 안의 타일 병합: 첫 타일 (M, L, O) = (m, l, U), 그다음 M′ = max(M, m), 가 = 지수2(M − M′), 나 = 지수2(m − M′),
+    L′ = fma(l, 나, L · 가), O′ = fma(U, 나, O · 가). 그룹 사이는 _접기2. 첫행: 이 행부터만(값은 모든 행을 셈할 때의 그 행과 같다)."""
+    q, k, v = (np.asarray(x, f32) for x in (q, k, v))
+    n, hd = q.shape
+    assert hd == 128, "계약 2.3 은 헤드 크기 128"
+    qb, kb, vb = F16로(q), F16로(k), F16로(v)
+    R_ = np.arange(첫행, n)
+    M = np.zeros(len(R_), f32)
+    L = np.zeros(len(R_), f32)
+    O = np.zeros((len(R_), hd), f32)
+    폭 = 조각 * 묶음
+    for g0 in range(0, n, 폭):
+        selg = R_ >= g0
+        if not selg.any():
+            continue
+        Mg = np.zeros(int(selg.sum()), f32)
+        Lg = np.zeros(int(selg.sum()), f32)
+        Og = np.zeros((int(selg.sum()), hd), f32)
+        for 시작 in range(g0, min(g0 + 폭, n), 조각):
+            sel = R_ >= 시작
+            if not sel.any():
+                continue
+            m, l, U = _조각몫F16(qb, kb, vb, R_[sel], 시작, n, 계열)
+            idx = np.nonzero(sel[selg])[0]
+            if 시작 == g0:
+                Mg[idx], Lg[idx], Og[idx] = m, l, U
+            else:
+                M2 = np.maximum(Mg[idx], m)
+                가 = 지수2(빼기(Mg[idx], M2))
+                나 = 지수2(빼기(m, M2))
+                Lg[idx] = fma32(l, 나, 곱(Lg[idx], 가))
+                Og[idx] = fma32(U, 나[:, None], 곱(Og[idx], 가[:, None]))
+                Mg[idx] = M2
+        if g0 == 0:
+            M[selg], L[selg], O[selg] = Mg, Lg, Og
+        else:
+            M[selg], L[selg], O[selg] = _접기2(M[selg], L[selg], O[selg], Mg, Lg, Og)
+    return 나눔(O, L[:, None])
 
 
 def qwen2_앞으로(W, 설정, ids, cos, sin, 첫위치=0, 캐시=None, 묶음=16, 끝행=None):
