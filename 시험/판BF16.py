@@ -537,19 +537,22 @@ def 선형진단(dr, cu, 띄우기, up, 결과, r):
     dr.확인(cu.cuEventCreate(ctypes.byref(ev0), 0))
     dr.확인(cu.cuEventCreate(ctypes.byref(ev1), 0))
 
-    def 재기(일):
+    def 재기(일, n=1):
+        """n 번 이어 띄운 시간 ÷ n — 데우기 둘 뒤 다섯 번의 중앙값. n = 1 이면 띄우는 데 드는 CPU 시간(이벤트 사이)이 들 수 있다
+        (2026-12-10 ld1 은 n = 1 만 쟀다) — n = 20 이면 큐가 차 커널의 시간만 남는다"""
         for _ in range(2):
             일()
         dr.맞추기()
         ts = []
         for _ in range(5):
             dr.확인(cu.cuEventRecord(ev0, None))
-            일()
+            for _ in range(n):
+                일()
             dr.확인(cu.cuEventRecord(ev1, None))
             dr.확인(cu.cuEventSynchronize(ev1))
             ms = ctypes.c_float()
             dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev0, ev1))
-            ts.append(ms.value)
+            ts.append(ms.value / n)
         return sorted(ts)[2] / 1000.0
 
     def 블록수(M, N):
@@ -572,34 +575,46 @@ def 선형진단(dr, cu, 띄우기, up, 결과, r):
 
     결과["L1"], 결과["L3"] = [], []
     for M in 선형진단행:
-        합 = 0.0
+        합, 합20 = 0.0, 0.0
         for 이름, N, K, 끝 in 선형층:
             t = 재기(lambda: 띄움wg(끝, M, N, K))
+            t20 = 재기(lambda: 띄움wg(끝, M, N, K), 20)
             일 = 2 * M * N * K
             블록 = 블록수(M, N)
             바퀴 = -(-블록 // SM수)
             합 += t
+            합20 += t20
             결과["L1"].append({"행": M, "모양": 이름, "열": N, "깊이": K, "끝손질": 끝, "초": t, "TFLOPS": 일 / t / 1e12,
+                              "초(이어 20)": t20, "TFLOPS(이어 20)": 일 / t20 / 1e12,
                               "블록": 블록, "바퀴": 바퀴, "채움": 블록 / (바퀴 * SM수)})
-            print(f"L1 행 {M} {이름}: {t * 1e3:.4f} ms · {일 / t / 1e12:.1f} TFLOPS · 블록 {블록} · 바퀴 {바퀴} · 채움 {블록 / (바퀴 * SM수):.2f}",
-                  flush=True)
+            print(f"L1 행 {M} {이름}: {t * 1e3:.4f} ms · {일 / t / 1e12:.1f} TFLOPS · 이어 20: {t20 * 1e3:.4f} ms · "
+                  f"{일 / t20 / 1e12:.1f} TFLOPS · 블록 {블록} · 바퀴 {바퀴} · 채움 {블록 / (바퀴 * SM수):.2f}", flush=True)
         층일 = 2 * M * sum(N * K for _, N, K, _ in 선형층)
-        결과["L1"].append({"행": M, "층 하나 초": 합, "층 하나 TFLOPS": 층일 / 합 / 1e12, "프롬프트 8,192 초": 합 * 선형층수 * 프롬프트토큰 / M})
+        결과["L1"].append({"행": M, "층 하나 초": 합, "층 하나 TFLOPS": 층일 / 합 / 1e12, "프롬프트 8,192 초": 합 * 선형층수 * 프롬프트토큰 / M,
+                          "층 하나 초(이어 20)": 합20, "층 하나 TFLOPS(이어 20)": 층일 / 합20 / 1e12,
+                          "프롬프트 8,192 초(이어 20)": 합20 * 선형층수 * 프롬프트토큰 / M})
         print(f"L1 행 {M}: 층 하나 {합 * 1e3:.4f} ms · {층일 / 합 / 1e12:.1f} TFLOPS · 프롬프트 8,192 토큰의 선형층 "
-              f"{합 * 선형층수 * 프롬프트토큰 / M:.3f} 초", flush=True)
+              f"{합 * 선형층수 * 프롬프트토큰 / M:.3f} 초 · 이어 20: {합20 * 1e3:.4f} ms · {층일 / 합20 / 1e12:.1f} TFLOPS · "
+              f"{합20 * 선형층수 * 프롬프트토큰 / M:.3f} 초", flush=True)
     M = 2048
     for 이름, N, 끝 in (("gate+up", 24576, ""), ("o", 4096, "_잔차")):
-        점 = []
+        점, 점20 = [], []
         for K in 선형진단깊이:
             t = 재기(lambda: 띄움wg(끝, M, N, K))
+            t20 = 재기(lambda: 띄움wg(끝, M, N, K), 20)
             블록클럭 = t * 클럭 * SM수 / 블록수(M, N)
+            블록클럭20 = t20 * 클럭 * SM수 / 블록수(M, N)
             점.append((K // 64, 블록클럭))
-            결과["L3"].append({"모양": 이름, "행": M, "열": N, "깊이": K, "초": t, "블록 하나의 클럭": 블록클럭})
-            print(f"L3 {이름} 깊이 {K}: {t * 1e3:.4f} ms · 블록 하나 {블록클럭:.0f} 클럭", flush=True)
-        b, a = np.polyfit(np.array([p[0] for p in 점], float), np.array([p[1] for p in 점], float), 1)
-        몫 = a / (a + b * 64)
-        결과["L3"].append({"모양": 이름, "고정 a 클럭": a, "단 하나 b 클럭": b, "a ÷ 깊이 4,096 블록": 몫})
-        print(f"L3 {이름}: 고정 a {a:.0f} 클럭 · 단 하나 b {b:.0f} 클럭 · a ÷ 깊이 4,096 의 블록 {몫:.3f}", flush=True)
+            점20.append((K // 64, 블록클럭20))
+            결과["L3"].append({"모양": 이름, "행": M, "열": N, "깊이": K, "초": t, "블록 하나의 클럭": 블록클럭,
+                              "초(이어 20)": t20, "블록 하나의 클럭(이어 20)": 블록클럭20})
+            print(f"L3 {이름} 깊이 {K}: {t * 1e3:.4f} ms · 블록 하나 {블록클럭:.0f} 클럭 · 이어 20: {t20 * 1e3:.4f} ms · "
+                  f"{블록클럭20:.0f} 클럭", flush=True)
+        for 꼬리, ps in (("", 점), ("(이어 20)", 점20)):
+            b, a = np.polyfit(np.array([p[0] for p in ps], float), np.array([p[1] for p in ps], float), 1)
+            몫 = a / (a + b * 64)
+            결과["L3"].append({"모양": 이름, "재기": 꼬리 or "하나씩", "고정 a 클럭": a, "단 하나 b 클럭": b, "a ÷ 깊이 4,096 블록": 몫})
+            print(f"L3 {이름}{꼬리}: 고정 a {a:.0f} 클럭 · 단 하나 b {b:.0f} 클럭 · a ÷ 깊이 4,096 의 블록 {몫:.3f}", flush=True)
 
 
 def main():
