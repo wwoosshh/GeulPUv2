@@ -1,0 +1,182 @@
+[14:19:34] == 시작 · NVIDIA H100 NVL, 345 MHz, 59.92 W, 30
+[14:19:39]   가지 c415109 docs: linear-layer diagnosis plan for the BF16 fast prompt — criteria 
+/home/jovyan/geulpu-woo/run/linear-ld1.sh: line 37: 적힌=1335d3ba51d4780c6ee7af5709b35dc674abfac9beef0322bfe71b77184b0b92: command not found
+/home/jovyan/geulpu-woo/run/linear-ld1.sh: line 38: 만든=1335d3ba51d4780c6ee7af5709b35dc674abfac9beef0322bfe71b77184b0b92 511a6362de1211f1aad21997bf4094814301bfc8c8cd96b9e05193b6bae3bf3c: command not found
+[14:19:42]   모듈 해시가 시험/모듈해시.txt 와 다르다: 만든 $만든 · 적힌 $적힌
+[14:19:42]   wgmma 8 줄 · cp.async.cg 692 줄
+[14:19:42] == L1 · L3 — 우리 wgmma 판(판BF16 --선형진단)
+[14:19:45]   rc 0 · NVIDIA H100 NVL, 1785 MHz, 142.17 W, 32
+계산 능력 9.x · 계열 H · 모듈 0.8 초
+SM 60 · 클럭(장치 속성) 1785 MHz
+L1 행 512 qkv: 0.1459 ms · 176.6 TFLOPS · 블록 96 · 바퀴 2 · 채움 0.80
+L1 행 512 o: 0.1610 ms · 106.7 TFLOPS · 블록 64 · 바퀴 2 · 채움 0.53
+L1 행 512 gate+up: 0.4720 ms · 218.4 TFLOPS · 블록 384 · 바퀴 7 · 채움 0.91
+L1 행 512 down: 0.3365 ms · 153.2 TFLOPS · 블록 64 · 바퀴 2 · 채움 0.53
+L1 행 512: 층 하나 1.1154 ms · 177.1 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.642 초
+L1 행 1024 qkv: 0.2686 ms · 191.9 TFLOPS · 블록 192 · 바퀴 4 · 채움 0.80
+L1 행 1024 o: 0.2357 ms · 145.8 TFLOPS · 블록 128 · 바퀴 3 · 채움 0.71
+L1 행 1024 gate+up: 0.8558 ms · 240.9 TFLOPS · 블록 768 · 바퀴 13 · 채움 0.98
+L1 행 1024 down: 0.5012 ms · 205.7 TFLOPS · 블록 128 · 바퀴 3 · 채움 0.71
+L1 행 1024: 층 하나 1.8613 ms · 212.3 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.536 초
+L1 행 2048 qkv: 0.4554 ms · 226.3 TFLOPS · 블록 384 · 바퀴 7 · 채움 0.91
+L1 행 2048 o: 0.3858 ms · 178.1 TFLOPS · 블록 256 · 바퀴 5 · 채움 0.85
+L1 행 2048 gate+up: 1.6622 ms · 248.1 TFLOPS · 블록 1536 · 바퀴 26 · 채움 0.98
+L1 행 2048 down: 0.8519 ms · 242.0 TFLOPS · 블록 256 · 바퀴 5 · 채움 0.85
+L1 행 2048: 층 하나 3.3553 ms · 235.5 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.483 초
+L1 행 8192 qkv: 2.0477 ms · 201.4 TFLOPS · 블록 1536 · 바퀴 26 · 채움 0.98
+L1 행 8192 o: 1.5245 ms · 180.3 TFLOPS · 블록 1024 · 바퀴 18 · 채움 0.95
+L1 행 8192 gate+up: 7.7401 ms · 213.1 TFLOPS · 블록 6144 · 바퀴 103 · 채움 0.99
+L1 행 8192 down: 3.5156 ms · 234.6 TFLOPS · 블록 1024 · 바퀴 18 · 채움 0.95
+L1 행 8192: 층 하나 14.8279 ms · 213.2 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.534 초
+L3 gate+up 깊이 256: 0.5926 ms · 블록 하나 41321 클럭
+L3 gate+up 깊이 1024: 0.7894 ms · 블록 하나 55040 클럭
+L3 gate+up 깊이 4096: 1.6615 ms · 블록 하나 115851 클럭
+L3 gate+up: 고정 a 35759 클럭 · 단 하나 b 1249 클럭 · a ÷ 깊이 4,096 의 블록 0.309
+L3 o 깊이 256: 0.1985 ms · 블록 하나 83043 클럭
+L3 o 깊이 1024: 0.2406 ms · 블록 하나 100674 클럭
+L3 o 깊이 4096: 0.3876 ms · 블록 하나 162136 클럭
+L3 o: 고정 a 78676 클럭 · 단 하나 b 1307 클럭 · a ÷ 깊이 4,096 의 블록 0.485
+선형층 진단 끝
+[14:19:45] == L2 — cuBLAS · vLLM 결정 모드(같은 모양 · 같은 행)
+[14:19:59]   rc 0 · NVIDIA H100 NVL, 1785 MHz, 89.67 W, 32
+NVIDIA H100 NVL MIG 3g.47gb · SM 60 · 메모리 46.4 GiB · torch 2.13.0+cu130 · CUDA 13.0
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 512 qkv: 0.0941 ms · 273.7 TFLOPS · Memset (Device) | nvjet_sm90_tst_144x128_64x6_2x1_v_bz_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 512 o: 0.0783 ms · 219.3 TFLOPS · nvjet_sm90_tst_320x128_64x3_2x4_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 512 gate+up: 0.3313 ms · 311.1 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x256_64x4_4x2_h_bz_coopA_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 512 down: 0.1852 ms · 278.3 TFLOPS · nvjet_sm90_tst_320x128_64x3_2x4_h_bz_coopB_TNT
+cuBLAS 행 512: 층 하나 0.6890 ms · 286.8 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.397 초
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 1024 qkv: 0.1681 ms · 306.6 TFLOPS · Memset (Device) | nvjet_sm90_tst_168x128_64x5_1x2_h_bz_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 1024 o: 0.1240 ms · 277.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 1024 gate+up: 0.5889 ms · 350.1 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 1024 down: 0.3163 ms · 325.9 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT
+cuBLAS 행 1024: 층 하나 1.1972 ms · 330.0 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.345 초
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 2048 qkv: 0.3173 ms · 324.8 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 2048 o: 0.2231 ms · 308.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 2048 gate+up: 1.1770 ms · 350.3 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 2048 down: 0.6020 ms · 342.4 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+cuBLAS 행 2048: 층 하나 2.3195 ms · 340.7 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.334 초
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 8192 qkv: 1.1411 ms · 361.3 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 8192 o: 0.7879 ms · 348.9 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 8192 gate+up: 4.4801 ms · 368.1 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:50 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cuBLAS 행 8192 down: 2.2529 ms · 366.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+cuBLAS 행 8192: 층 하나 8.6621 ms · 364.9 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.312 초
+cuBLAS 끝 · 2.4 초
+[W1210 14:19:52.482889930 Context.cpp:597] Warning: torch.backends.cuda.preferred_blas_library is an experimental feature. If you see any error or unexpected behavior when this flag is set please file an issue on GitHub. (function operator())
+vllm 0.32.0 · vllm.model_executor.determinism.batch_invariant · 켠 함수 init_batch_invariance · 불러오기 1.3 초
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 512 qkv: 0.1311 ms · 196.6 TFLOPS · Memset (Device) | nvjet_sm90_tst_144x128_64x6_2x1_v_bz_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 512 o: 0.0731 ms · 235.2 TFLOPS · nvjet_sm90_tst_320x128_64x3_2x4_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 512 gate+up: 0.3299 ms · 312.5 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x256_64x4_4x2_h_bz_coopA_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 512 down: 0.1829 ms · 281.8 TFLOPS · nvjet_sm90_tst_320x128_64x3_2x4_h_bz_coopB_TNT
+vLLM 결정 모드 행 512: 층 하나 0.7169 ms · 275.6 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.413 초
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 1024 qkv: 0.1647 ms · 312.9 TFLOPS · Memset (Device) | nvjet_sm90_tst_168x128_64x5_1x2_h_bz_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 1024 o: 0.1243 ms · 276.4 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 1024 gate+up: 0.5873 ms · 351.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 1024 down: 0.3140 ms · 328.3 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT
+vLLM 결정 모드 행 1024: 층 하나 1.1903 ms · 332.0 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.343 초
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 2048 qkv: 0.3168 ms · 325.3 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 2048 o: 0.2225 ms · 308.9 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 2048 gate+up: 1.1714 ms · 352.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 2048 down: 0.6029 ms · 342.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+vLLM 결정 모드 행 2048: 층 하나 2.3136 ms · 341.6 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.333 초
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 8192 qkv: 1.1439 ms · 360.4 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 8192 o: 0.7882 ms · 348.7 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 8192 gate+up: 4.4803 ms · 368.1 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-10 14:19:52 1528119:1528119 SyncActivityProfilerHandler.cpp:59] profiler_stop
+vLLM 결정 모드 행 8192 down: 2.2246 ms · 370.7 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+vLLM 결정 모드 행 8192: 층 하나 8.6371 ms · 366.0 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.311 초
+선형견주기 끝
+  소스: ) -> tuple[dict[UsageContext | None, int], dict[UsageContext | None, int]]:
+  소스: from vllm.usage.usage_lib import UsageContext
+  소스: default_max_num_batched_tokens: dict[UsageContext | None, int]
+  소스: default_max_num_seqs: dict[UsageContext | None, int]
+  소스: device_memory = current_platform.get_device_total_memory()
+  소스: # This is only used to set default_max_num_batched_tokens
+  소스: device_memory = 0
+  소스: # NOTE(Kuntai): Setting large `max_num_batched_tokens` for A100 reduces
+  소스: if device_memory >= 160 * GiB_bytes:
+  소스: default_max_num_batched_tokens = {
+  소스: UsageContext.LLM_CLASS: 16384,
+  소스: UsageContext.OPENAI_API_SERVER: 16384,
+  소스: UsageContext.LLM_CLASS: 1024,
+  소스: UsageContext.OPENAI_API_SERVER: 1024,
+  소스: elif device_memory >= 70 * GiB_bytes and "a100" not in device_name:
+  소스: default_max_num_batched_tokens = {
+  소스: UsageContext.LLM_CLASS: 16384,
+  소스: UsageContext.OPENAI_API_SERVER: 8192,
+  소스: UsageContext.LLM_CLASS: 1024,
+  소스: UsageContext.OPENAI_API_SERVER: 1024,
+  소스: default_max_num_batched_tokens = {
+  소스: UsageContext.LLM_CLASS: 8192,
+  소스: UsageContext.OPENAI_API_SERVER: 2048,
+  소스: UsageContext.LLM_CLASS: 256,
+  소스: UsageContext.OPENAI_API_SERVER: 256,
+  소스: default_max_num_batched_tokens = {
+  소스: UsageContext.LLM_CLASS: 2048,
+  소스: UsageContext.OPENAI_API_SERVER: 1024,
+  소스: default_max_num_batched_tokens = {
+  소스: UsageContext.LLM_CLASS: 1024,
+  소스: UsageContext.OPENAI_API_SERVER: 512,
+[14:19:59] == 끝 · NVIDIA H100 NVL, 1785 MHz, 89.88 W, 32

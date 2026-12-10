@@ -5,8 +5,9 @@ B2-2(--B22): 같은 모듈의 쓰는 쪽 · 어텐션 병합 · 한 행 판('B2-
 B3-1(--B31): … --빠른 --BF16 --wgmma 의 모듈(대상 sm_90a — Hopper)에서 wgmma 타일 판 둘('B3-1 — 판단 기준') — 아래 B31 의 설명.
 
 B3-1 의 느린 까닭(--B31진단): 같은 모듈의 wgmma 판을 글자로 바꾼 판들(울타리 · 올리기 · wgmma · 기다림을 뺀 것)의 시간 — 아래 B31진단 의 설명.
+선형층 진단(--선형진단): 같은 모듈의 wgmma 판 둘(그대로)의 시간 — 행마다 · 깊이마다(문서/BF16행렬곱.md '선형층 진단') — 아래 선형진단 의 설명.
 
-  python3 시험/판BF16.py <ptx> <출력.json> [--계열 H|A] [--비트만] [--속도만] [--B22 | --B31 | --B31진단]
+  python3 시험/판BF16.py <ptx> <출력.json> [--계열 H|A] [--비트만] [--속도만] [--B22 | --B31 | --B31진단 | --선형진단]
 
 <ptx>: 커널생성 qwen3큰 W16 4096 32 8 12288 151936 <출력.gl> --빠른 --BF16 의 모듈. 시험할 타일 판만 떼어 불러 JIT 시간을 던다.
 계열: 장치의 MMA 계열(계약 1.4 의 3) — 기본은 장치의 계산 능력에서(9.x 이상 H, 8.x A).
@@ -510,6 +511,112 @@ def B31진단(dr, cu, 글, 결과, r):
         dr.할당들 = []
 
 
+# 선형층 진단(--선형진단 — 문서/BF16행렬곱.md '선형층 진단'): 지금 모듈의 wgmma 판 둘을 그대로(비트는 B3-1 에서 봤다) 시간만. CUDA 이벤트 —
+# 데우기 둘 뒤 다섯 번의 중앙값(B31 과 같다). 입력은 가장 큰 모양만큼 한 번 올린다 — 행 우선이라 작은 (행, 깊이)는 같은 자리의 앞쪽이다(값은
+# 무작위 bf16 이라 시간과 상관없다). 잔차 판은 출력 자리를 잔차로도 읽는다(B31 과 같다).
+#   L1: 선형층 넷 × 행 512 · 1,024 · 2,048 · 8,192 — TFLOPS, 블록 수 · 바퀴(블록 수 ÷ SM 수의 올림) · 채움(블록 수 ÷ (바퀴 × SM 수)), 층 하나의
+#       합, 프롬프트 8,192 토큰의 선형층 시간(층 하나의 합 × 36 층 × 8,192 ÷ 행).
+#   L3: 블록마다의 고정 비용 — 행 2,048 의 gate+up(끝손질 "") · o(_잔차)를 깊이 256 · 1,024 · 4,096 으로. 블록 하나의 클럭 = 시간 × 클럭 ×
+#       SM 수 ÷ 블록 수. 단 수(깊이 ÷ 64)에 맞춘 직선의 절편 a(고정 — 채우기 · 끝손질)와 기울기 b(단 하나).
+선형진단행 = (512, 1024, 2048, 8192)
+선형진단깊이 = (256, 1024, 4096)
+선형층수, 프롬프트토큰 = 36, 8192
+
+
+def 선형진단(dr, cu, 띄우기, up, 결과, r):
+    d = ctypes.c_int()
+    dr.확인(cu.cuCtxGetDevice(ctypes.byref(d)))
+    v = ctypes.c_int()
+    dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(v), 16, d))
+    SM수 = v.value
+    dr.확인(cu.cuDeviceGetAttribute(ctypes.byref(v), 13, d))
+    클럭 = v.value * 1e3
+    결과["SM 수"], 결과["클럭 Hz"] = SM수, 클럭
+    print(f"SM {SM수} · 클럭(장치 속성) {클럭 / 1e6:.0f} MHz", flush=True)
+    ev0, ev1 = ctypes.c_void_p(), ctypes.c_void_p()
+    dr.확인(cu.cuEventCreate(ctypes.byref(ev0), 0))
+    dr.확인(cu.cuEventCreate(ctypes.byref(ev1), 0))
+
+    def 재기(일, n=1):
+        """n 번 이어 띄운 시간 ÷ n — 데우기 둘 뒤 다섯 번의 중앙값. n = 1 이면 띄우는 데 드는 CPU 시간(이벤트 사이)이 들 수 있다
+        (2026-12-10 ld1 은 n = 1 만 쟀다) — n = 20 이면 큐가 차 커널의 시간만 남는다"""
+        for _ in range(2):
+            일()
+        dr.맞추기()
+        ts = []
+        for _ in range(5):
+            dr.확인(cu.cuEventRecord(ev0, None))
+            for _ in range(n):
+                일()
+            dr.확인(cu.cuEventRecord(ev1, None))
+            dr.확인(cu.cuEventSynchronize(ev1))
+            ms = ctypes.c_float()
+            dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev0, ev1))
+            ts.append(ms.value / n)
+        return sorted(ts)[2] / 1000.0
+
+    def 블록수(M, N):
+        return ((M + WG_BM - 1) // WG_BM) * ((N + WG_BN - 1) // WG_BN)
+
+    nx = max(M * K for M in 선형진단행 for _, _, K, _ in 선형층)
+    nw = max(N * K for _, N, K, _ in 선형층)
+    no = max(M * N for M in 선형진단행 for _, N, _, _ in 선형층)
+    조각 = bf16무작위(r, (1 << 22,), 3)
+    p자 = up(np.resize(조각, nx))
+    p값 = up(np.resize(조각[::-1].copy(), nw))
+    p치 = up((r.standard_normal(max(N for _, N, _, _ in 선형층)) * 0.1).astype(f32))
+    p출 = dr.할당(no * 4)
+
+    def 띄움wg(끝, M, N, K):
+        앞 = [(1, p자), (1, p자), (1, p값), (1, p값), (1, p치)]          # 정보 · 척도 자리에는 쓰지 않는 아무 주소
+        뒤 = [(0, M), (0, K), (0, N), (0, 0), (0, 0), (0, 0), (0, N)]
+        가운데 = [(1, p출), (1, p출)] if 끝 == "_잔차" else [(1, p출)]
+        띄우기("wgmma타일선형" + 끝 + "_W16", ((M + WG_BM - 1) // WG_BM, (N + WG_BN - 1) // WG_BN), WG_T, 앞 + 가운데 + 뒤, WG공유)
+
+    결과["L1"], 결과["L3"] = [], []
+    for M in 선형진단행:
+        합, 합20 = 0.0, 0.0
+        for 이름, N, K, 끝 in 선형층:
+            t = 재기(lambda: 띄움wg(끝, M, N, K))
+            t20 = 재기(lambda: 띄움wg(끝, M, N, K), 20)
+            일 = 2 * M * N * K
+            블록 = 블록수(M, N)
+            바퀴 = -(-블록 // SM수)
+            합 += t
+            합20 += t20
+            결과["L1"].append({"행": M, "모양": 이름, "열": N, "깊이": K, "끝손질": 끝, "초": t, "TFLOPS": 일 / t / 1e12,
+                              "초(이어 20)": t20, "TFLOPS(이어 20)": 일 / t20 / 1e12,
+                              "블록": 블록, "바퀴": 바퀴, "채움": 블록 / (바퀴 * SM수)})
+            print(f"L1 행 {M} {이름}: {t * 1e3:.4f} ms · {일 / t / 1e12:.1f} TFLOPS · 이어 20: {t20 * 1e3:.4f} ms · "
+                  f"{일 / t20 / 1e12:.1f} TFLOPS · 블록 {블록} · 바퀴 {바퀴} · 채움 {블록 / (바퀴 * SM수):.2f}", flush=True)
+        층일 = 2 * M * sum(N * K for _, N, K, _ in 선형층)
+        결과["L1"].append({"행": M, "층 하나 초": 합, "층 하나 TFLOPS": 층일 / 합 / 1e12, "프롬프트 8,192 초": 합 * 선형층수 * 프롬프트토큰 / M,
+                          "층 하나 초(이어 20)": 합20, "층 하나 TFLOPS(이어 20)": 층일 / 합20 / 1e12,
+                          "프롬프트 8,192 초(이어 20)": 합20 * 선형층수 * 프롬프트토큰 / M})
+        print(f"L1 행 {M}: 층 하나 {합 * 1e3:.4f} ms · {층일 / 합 / 1e12:.1f} TFLOPS · 프롬프트 8,192 토큰의 선형층 "
+              f"{합 * 선형층수 * 프롬프트토큰 / M:.3f} 초 · 이어 20: {합20 * 1e3:.4f} ms · {층일 / 합20 / 1e12:.1f} TFLOPS · "
+              f"{합20 * 선형층수 * 프롬프트토큰 / M:.3f} 초", flush=True)
+    M = 2048
+    for 이름, N, 끝 in (("gate+up", 24576, ""), ("o", 4096, "_잔차")):
+        점, 점20 = [], []
+        for K in 선형진단깊이:
+            t = 재기(lambda: 띄움wg(끝, M, N, K))
+            t20 = 재기(lambda: 띄움wg(끝, M, N, K), 20)
+            블록클럭 = t * 클럭 * SM수 / 블록수(M, N)
+            블록클럭20 = t20 * 클럭 * SM수 / 블록수(M, N)
+            점.append((K // 64, 블록클럭))
+            점20.append((K // 64, 블록클럭20))
+            결과["L3"].append({"모양": 이름, "행": M, "열": N, "깊이": K, "초": t, "블록 하나의 클럭": 블록클럭,
+                              "초(이어 20)": t20, "블록 하나의 클럭(이어 20)": 블록클럭20})
+            print(f"L3 {이름} 깊이 {K}: {t * 1e3:.4f} ms · 블록 하나 {블록클럭:.0f} 클럭 · 이어 20: {t20 * 1e3:.4f} ms · "
+                  f"{블록클럭20:.0f} 클럭", flush=True)
+        for 꼬리, ps in (("", 점), ("(이어 20)", 점20)):
+            b, a = np.polyfit(np.array([p[0] for p in ps], float), np.array([p[1] for p in ps], float), 1)
+            몫 = a / (a + b * 64)
+            결과["L3"].append({"모양": 이름, "재기": 꼬리 or "하나씩", "고정 a 클럭": a, "단 하나 b 클럭": b, "a ÷ 깊이 4,096 블록": 몫})
+            print(f"L3 {이름}{꼬리}: 고정 a {a:.0f} 클럭 · 단 하나 b {b:.0f} 클럭 · a ÷ 깊이 4,096 의 블록 {몫:.3f}", flush=True)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ptx, 출력 = sys.argv[1:3]
@@ -533,6 +640,9 @@ def main():
     b31 = "--B31" in sys.argv
     if b31:
         이름들 += WG판들
+    선형 = "--선형진단" in sys.argv
+    if 선형:
+        이름들 = list(WG판들)                # 선형층 진단은 wgmma 판 둘만
     t0 = time.time()
     mod = dr.모듈(떼기(open(ptx, "rb").read(), 이름들))
     결과 = {"계산 능력 주": cc.value, "계열": 계열, "모듈 불러오기 초": round(time.time() - t0, 1), "비트": [], "속도": []}
@@ -573,6 +683,11 @@ def main():
         else:
             띄우기(판 + 끝 + "_W16", grid, T, 앞 + [(1, p출)] + 뒤)
 
+    if 선형:
+        선형진단(dr, cu, 띄우기, up, 결과, np.random.default_rng(1605))
+        json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print("선형층 진단 끝", flush=True)
+        return
     r = np.random.default_rng(1601)
     모두0 = True
     if b31:
