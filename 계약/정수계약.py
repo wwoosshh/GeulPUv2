@@ -245,7 +245,7 @@ def 점수눈금(hd):
     return f32(0.125) if hd == 64 else f32(1.0 / np.sqrt(np.float64(hd)))
 
 
-def _조각몫(nq, nk, nv, Pq, Pk, Pv, Rr, 시작, n, 눈금=None, 창=None, 편향=None, 범위=0):
+def _조각몫(nq, nk, nv, Pq, Pk, Pv, Rr, 시작, n, 눈금=None, 창=None, 편향=None, 범위=0, 선택=None):
     """행 Rr(위치 — 모두 시작 이상)의 키 조각 [시작, 시작 + 64) 몫 (m, l, o) — 9단계 계약의 1~4(점수 · 최댓값 · 적힌지수 · 합 · e′ 자리 ·
     가중합). 헤드 크기 hd = nq 의 열 수(64 · 128 — 블록 hd/32 개를 b 오름차순으로, 22단계). 8비트 KV(③b-2 — 계약 F1A′)면 nk · nv 가 8비트
     정수이고 Pk · Pv 가 fp32 스케일이라, 그 곱(점수의 곱 · FMA, e′)마다 반올림 하나 — 식과 차례는 같다.
@@ -253,13 +253,16 @@ def _조각몫(nq, nk, nv, Pq, Pk, Pv, Rr, 시작, n, 눈금=None, 창=None, 편
     0.12.0 12-3h — 창: 슬라이딩 윈도(계약 4.12 — Gemma 4) — (행 위치 − 키 위치) ≥ 창 인 키도 가린다.
     0.24.0 24-2 — 값의 폭(nv 의 열 수)이 키와 다를 수 있다(계약 4.13 — MLA: 키 576 · 값 512). 점수는 키의 블록, 가중합은 값의 블록.
     0.25.0 25-1 — 편향(계약 4.15 — Inkling 2 의 상대 위치 편향): 이 헤드의 표 [n][범위] 가 있으면 점수의 눈금 곱 대신 s ← 곱해더하기(s, 눈금, β)
-    (β = 편향[행][행 위치 − 키 위치] — 0 ≤ 거리 < 범위, 그 밖은 +0). 없으면 앞의 계약 그대로."""
+    (β = 편향[행][행 위치 − 키 위치] — 0 ≤ 거리 < 범위, 그 밖은 +0). 없으면 앞의 계약 그대로.
+    0.26.0 26-1 — 선택(계약 4.16 — Qwen4 의 QSA): 행마다 고른 키 [n][n] bool 이 있으면 고르지 않은 키도 가린다(창과 같은 식)."""
     hd = nq.shape[1]
     hv = nv.shape[1]
     keys = np.arange(시작, min(시작 + 64, n))
     valid = keys[None, :] <= Rr[:, None]                         # [R][keys]
     if 창:
         valid &= (Rr[:, None] - keys[None, :]) < 창
+    if 선택 is not None:                                          # 0.26.0 26-1 — 계약 4.16: QSA 가 고르지 않은 키
+        valid &= np.asarray(선택, bool)[Rr][:, keys]
     # 1. 점수
     s = None
     for b in range(hd // 32):
@@ -308,7 +311,7 @@ def _접기(M, L, O, m, l, o):
     return M2, fma32(l, 나, 곱(L, 가)), fma32(o, 나[:, None], 곱(O, 가[:, None]))
 
 
-def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, 편향=None, 범위=0, 싱크=None):
+def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, 편향=None, 범위=0, 싱크=None, 선택=None):
     """머리 하나의 어텐션(원인 가림, × 점수눈금(hd) — 머리 64 는 0.125) — 정수 KV 계약의 참조. q · k · v [n][hd] 짧은실수(hd 64 · 128) →
     출력 [n − 첫행][hd] 짧은실수(O / L).
     프롬프트 판(mma)과 생성 판(dp4a) 모두와 비트까지 같아야 한다(9a).
@@ -320,7 +323,12 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
     창: 0.12.0 12-3h — 슬라이딩 윈도(계약 4.12): (행 위치 − 키 위치) ≥ 창 인 키도 가린다. 행마다 그 행이 보는 키가 하나도 없는 조각 · 묶음은
     건너뛰고, 행이 보는 키가 있는 첫 조각 · 첫 묶음이 그 행의 처음 값이다(창이 없으면 언제나 묶음의 첫 조각 · 첫 묶음 — 앞의 계약 그대로).
     편향 · 범위: 0.25.0 25-1 — 이 헤드의 상대 위치 편향 표 [n][범위](계약 4.15 — _조각몫 의 점수). 싱크: 0.25.0 25-1 — 행마다 싱크 로짓 t [n]
-    (계약 4.15 — 값이 0 인 키 하나): 묶음끼리의 접기의 처음 값이 (M, L, O) = (t, 1, 0) 이고, 모든 묶음(첫 묶음도)을 그 상태에 차례로 접는다."""
+    (계약 4.15 — 값이 0 인 키 하나): 묶음끼리의 접기의 처음 값이 (M, L, O) = (t, 1, 0) 이고, 모든 묶음(첫 묶음도)을 그 상태에 차례로 접는다.
+    선택: 0.26.0 26-1 — 행마다 고른 키 [n][n] bool(계약 4.16 — Qwen4 의 QSA). 고르지 않은 키는 창 밖의 키와 같다 — 점수 · 최댓값 · 합 ·
+    가중합에서 빠지고, 행이 고른 키가 없는 조각 · 묶음은 건너뛰며, 고른 키가 있는 첫 조각 · 첫 묶음이 그 행의 처음 값이다. 조각 · 묶음은
+    키의 위치로 나눈 그대로다(고른 키만 모아 읽는 생성 커널도 이 차례로 접으면 같은 비트)."""
+    if 선택 is not None:
+        assert not F2 and not F16어텐션 and 창 is None and 편향 is None and 싱크 is None, "선택(QSA)은 정밀 모드의 어텐션만"
     if F2:                                                          # GeulPUv2 빠른 어텐션 F2(시험용)
         assert 편향 is None and 싱크 is None, "빠른 어텐션 F2 에는 편향 · 싱크가 없다"
         return 어텐션F2(q, k, v, 조각, 묶음, 첫행)
@@ -343,10 +351,12 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
     폭 = 조각 * 묶음 if 묶음 else n + 조각                              # 묶음 하나의 위치 수
 
     def 보임(R, a, b):
-        """행 R 이 키 [a, b) 가운데 하나라도 보는가(원인 가림 · 창)"""
+        """행 R 이 키 [a, b) 가운데 하나라도 보는가(원인 가림 · 창 · 선택)"""
         ok = R >= a
         if 창:
             ok &= (R - np.minimum(b - 1, R)) < 창
+        if 선택 is not None:                                          # 0.26.0 26-1 — 계약 4.16: 고른 키가 있는 조각 · 묶음만
+            ok &= np.asarray(선택, bool)[R][:, a:b].any(1)
         return ok
     처음 = np.ones(len(R_), bool)                                     # 아직 처음 값이 없는 행
     if 싱크 is not None:                                             # 0.25.0 25-1 — 계약 4.15: 싱크가 처음 값
@@ -367,7 +377,7 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
             sel = 보임(Rg, 시작, min(시작 + 조각, n))
             if not sel.any():
                 continue
-            m, l, o = _조각몫(nq, nk, nv, Pq, Pk, Pv, Rg[sel], 시작, n, 눈금, 창, 편향, 범위)
+            m, l, o = _조각몫(nq, nk, nv, Pq, Pk, Pv, Rg[sel], 시작, n, 눈금, 창, 편향, 범위, 선택)
             idx = np.nonzero(sel)[0]
             첫 = 처음g[idx]                                          # 이 행이 보는 첫 조각 — 처음 값
             Mg[idx[첫]], Lg[idx[첫]], Og[idx[첫]] = m[첫], l[첫], o[첫]
@@ -1790,3 +1800,165 @@ def SITU(g, u, 베타, 선베타):
     s = 곱(소프트캡(g, 베타), 시그모이드(g))
     b = 소프트캡(u, 선베타) if 선베타 > 0 else np.asarray(u, f32)
     return 곱(s, b)
+
+
+# ── 0.26.0 26-1 — 계약 4.16: Qwen4(구조 qwen4exp — 문서/0.26.0.md) ───────────────────────────────────────────────────────────────────
+# 하이퍼커넥션(잔차 흐름 여럿)의 정규화 · 섞기 · 주입, QSA(희소 어텐션)의 블록 키 · 인덱서 점수 · 고르기(어텐션 의 선택), n-gram 임베딩의
+# 해시 · 게이트 · 간격 있는 합성곱. 행렬곱은 1 절(16비트 블록 행렬 — 인덱서의 q · k 투영은 1.3), 그 밖은 짧은실수 연산(규칙 R)의 차례를 정한다.
+
+def 흐름정규화(x, w, 흐름, eps=1e-6):
+    """계약 4.16 1 — 잔차 흐름 s(0 … 흐름 − 1)마다 4.1 의 RMSNorm(너비 D = 열 수 / 흐름, 가중치는 w 의 s 번째 D 칸 — GGUF 의 값 그대로,
+    변환기가 1 + w 로 접어 둔 것). x [행][흐름 · D] → 같은 꼴."""
+    x, w = np.asarray(x, f32), np.asarray(w, f32)
+    D = x.shape[1] // 흐름
+    return np.concatenate([rms정규화(x[:, s * D:(s + 1) * D], w[s * D:(s + 1) * D], eps) for s in range(흐름)], 1)
+
+
+def 흐름섞기(n, g, 흐름):
+    """계약 4.16 2 — 흐름 섞기: p = g₀ · n₀(곱), s = 1 … 흐름 − 1 차례로 p ← 곱해더하기(g_s, n_s, p), 결과 = p · (1/흐름)(곱 하나 — 흐름 4 면
+    정확). n(정규화한 흐름) · g(σ 를 지난 게이트) [행][흐름 · D] → [행][D]."""
+    n, g = np.asarray(n, f32), np.asarray(g, f32)
+    D = n.shape[1] // 흐름
+    p = 곱(g[:, :D], n[:, :D])
+    for s in range(1, 흐름):
+        p = fma32(g[:, s * D:(s + 1) * D], n[:, s * D:(s + 1) * D], p)
+    return 곱(p, f32(1.0 / 흐름))
+
+
+def 흐름주입무게(z, 흐름):
+    """계약 4.16 3 — 주입 무게 w = 2 · σ(z · (1/흐름))(곱 · 4.9 의 σ · 곱 — 흐름 4 의 1/4 와 2 는 정확). z [행][흐름] → [행][흐름]."""
+    return 곱(시그모이드(곱(z, f32(1.0 / 흐름))), f32(2))
+
+
+def 흐름더하기(x, y, w, 흐름):
+    """계약 4.16 4 — 블록 출력 y 를 흐름마다 x_s ← 곱해더하기(w_s, y, x_s)(원소마다 하나). x [행][흐름 · D], y [행][D], w [행][흐름]."""
+    x, y, w = np.asarray(x, f32), np.asarray(y, f32), np.asarray(w, f32)
+    D = y.shape[1]
+    return np.concatenate([fma32(np.broadcast_to(w[:, s:s + 1], y.shape), y, x[:, s * D:(s + 1) * D]) for s in range(흐름)], 1)
+
+
+def 블록평균(k, 블록=4):
+    """계약 4.16 5 — QSA 의 블록 키: 원래 키 k [T][d] 의 다 찬 블록 b(토큰 블록 · b … 블록 · b + 블록 − 1)마다 a = k₀ + k₁(더하기 하나), 그다음
+    토큰 차례로 a ← a + k_j, 결과 = a · (1/블록)(곱 하나 — 블록 4 면 정확). 덜 찬 마지막 블록은 만들지 않는다. → [⌊T/블록⌋][d]."""
+    k = np.asarray(k, f32)
+    B = k.shape[0] // 블록
+    kb = k[:B * 블록].reshape(B, 블록, -1)
+    a = 더(kb[:, 0], kb[:, 1])
+    for j in range(2, 블록):
+        a = 더(a, kb[:, j])
+    return 곱(a, f32(1.0 / 블록))
+
+
+def QSA점수(q, kb, 헤드, hd=128):
+    """계약 4.16 6 — 인덱서의 점수: 질의 q [T][헤드 · hd](헤드마다 RMSNorm · RoPE 를 지난 것)와 블록 키 kb [B][hd](블록평균 → RMSNorm → 블록
+    첫 위치의 RoPE)를 2 절의 자리 둘(16비트 블록 — 블록 32 마다 지수)로 바꿔, 헤드 h 마다 9단계 계약 1 의 점수 식(블록 32 의 정확한 정수 합 →
+    반올림 하나, × 2^(E_q − 13) · 2^(E_k − 13) — 블록 b 오름차순의 곱 · 곱해더하기) s_h. r_h = s_h > 0 이면 s_h, 아니면 +0(ReLU), 헤드 차례의
+    더하기 r = r₀ + r₁ + …, 결과 = r · 점수눈금(hd)(곱 하나 — hd 128 은 fp32(1/√128)). → [T][B]."""
+    q, kb = np.asarray(q, f32), np.asarray(kb, f32)
+    T, B = q.shape[0], kb.shape[0]
+    Dk, Ek = 자리로(kb, 2)
+    nk, Pk = Dk[1] * 256 + Dk[0], 거듭제곱(Ek)
+    r = None
+    for h in range(헤드):
+        Dq, Eq = 자리로(np.ascontiguousarray(q[:, h * hd:(h + 1) * hd]), 2)
+        nq, Pq = Dq[1] * 256 + Dq[0], 거듭제곱(Eq)
+        s = None
+        for b in range(hd // 32):
+            sl = slice(32 * b, 32 * b + 32)
+            u = (nq[:, sl] @ nk[:, sl].T).astype(f32)                  # 정확한 정수 합 → 반올림 하나
+            부분 = 곱(u, Pq[:, b][:, None])                              # 정확
+            s = 곱(부분, np.broadcast_to(Pk[:, b][None, :], 부분.shape)) if b == 0 else \
+                fma32(부분, np.broadcast_to(Pk[:, b][None, :], 부분.shape), s)
+        rh = np.where(s > 0, s, f32(0)).astype(f32)
+        r = rh if r is None else 더(r, rh)
+    return 곱(r, 점수눈금(hd)) if B else np.zeros((T, 0), f32)
+
+
+def QSA고르기(점수, 위치, 키수, 블록=4, 예산=2048):
+    """계약 4.16 7 — QSA 의 고르기: 행(위치 p)마다 다 찬 블록 b < c = ⌊(p + 1)/블록⌋ 가운데 점수의 내림차순 앞 예산/블록 개(같은 점수면 작은
+    번호 먼저 — 4.11 의 3 과 같은 규칙. c 가 예산/블록 이하면 모두)의 토큰과, 덜 찬 블록의 토큰 [블록 · c, p]. 위치 p 까지의 토큰이
+    예산 + 블록 − 1 개 이하면 모든 키다(보통 어텐션과 같다). 점수 [T][B ≥ c] · 위치 [T] → 고른 키 [T][키수] bool(어텐션 의 선택)."""
+    점수 = np.asarray(점수, f32)
+    위치 = np.asarray(위치, np.int64)
+    고른 = np.zeros((len(위치), 키수), bool)
+    한도 = 예산 // 블록
+    for i, p in enumerate(위치):
+        c = (int(p) + 1) // 블록
+        if c <= 한도:
+            고른[i, :p + 1] = True
+            continue
+        bs = np.argsort(-점수[i, :c], kind="stable")[:한도]
+        고른[i, (bs[:, None] * 블록 + np.arange(블록)[None, :]).reshape(-1)] = True
+        고른[i, c * 블록:p + 1] = True
+    return 고른
+
+
+def 엔그램행(토큰, 앞토큰, 곱수, 시작, 크기, eos, 헤드):
+    """계약 4.16 8 — n-gram 임베딩의 행(llama.cpp 의 llm_graph_input_qwen4exp_ple · transformers 의 Qwen4ExpTextNGramEmbedding 과 같은 정수 식):
+    행 p 의 문맥 c₀ = 토큰_p, c_j = 토큰_(p−j)(j = 1 … n − 1, n = 곱수의 수) — 앞으로 가다 EOS 를 만나면 그 칸과 그 앞은 모두 EOS(행 자신의 EOS 는
+    끊지 않는다), 시퀀스의 처음 앞은 앞토큰(처음에는 EOS). 차수 m = 2 … n 마다 h = (c₀ · 곱수₀) XOR … XOR (c_(m−1) · 곱수_(m−1))(64 비트 부호 없는
+    곱 — 파일의 곱수는 곱이 2⁶³ 을 넘지 않게 골라져 있다), 헤드 i = (m − 2) · 헤드 + g(g < 헤드)의 행 = h mod 크기_i + 시작_i.
+    토큰 [T] · 앞토큰 [n − 1](이 시퀀스의 앞 토큰 — 오래된 것부터) → (행 [T][(n − 1) · 헤드] int64, 새 앞토큰)."""
+    곱수 = [int(x) for x in 곱수]
+    n = len(곱수)
+    역사 = [int(x) for x in 앞토큰] + [int(x) for x in 토큰]
+    행 = np.zeros((len(토큰), (n - 1) * 헤드), np.int64)
+    M = (1 << 64) - 1
+    for i in range(len(토큰)):
+        p = n - 1 + i
+        c = [역사[p]]
+        끊김 = False
+        for j in range(1, n):
+            t = 역사[p - j]
+            끊김 = 끊김 or t < 0 or t == eos
+            c.append(eos if 끊김 else t)
+        for m in range(2, n + 1):
+            h = (c[0] * 곱수[0]) & M
+            for j in range(1, m):
+                h ^= (c[j] * 곱수[j]) & M
+            for g in range(헤드):
+                ii = (m - 2) * 헤드 + g
+                행[i, ii] = h % int(크기[ii]) + int(시작[ii])
+    return 행, 역사[len(역사) - (n - 1):]
+
+
+def _가닥곱합(a, b):
+    """_가닥합 의 두 벡터 판 — 가닥 t 의 부분합 Σ_{c ≡ t (mod 256), c 오름차순} a_c · b_c(곱 · 더하기마다 반올림), 128 부터 반씩 접기. [행][D] → [행]."""
+    R, D = a.shape
+    p = np.zeros((R, 256), f32)
+    with np.errstate(over="ignore"):
+        for c0 in range(0, D, 256):
+            n = min(256, D - c0)
+            p[:, :n] = 더(p[:, :n], 곱(a[:, c0:c0 + n], b[:, c0:c0 + n]))
+    접기 = 128
+    while 접기 > 0:
+        p[:, :접기] = 더(p[:, :접기], p[:, 접기:2 * 접기])
+        접기 //= 2
+    return p[:, 0]
+
+
+def PLE게이트(키, 질의, 흐름):
+    """계약 4.16 9 — n-gram 임베딩의 흐름 게이트: 흐름 s 마다 z_s = _가닥곱합(키_s, 질의_s) · 역제곱근상수(D)(곱 하나 — D = 열 수 / 흐름),
+    a = 제곱근(max(|z|, fp32(10⁻⁶))), u = z > 0 이면 a, z < 0 이면 −a, z = ±0 이면 +0, 게이트 = σ(u)(4.9). 키 · 질의 [행][흐름 · D] → [행][흐름]."""
+    키, 질의 = np.asarray(키, f32), np.asarray(질의, f32)
+    D = 키.shape[1] // 흐름
+    c = 역제곱근상수(D)
+    z = np.stack([곱(_가닥곱합(키[:, s * D:(s + 1) * D], 질의[:, s * D:(s + 1) * D]), c) for s in range(흐름)], 1)
+    a = 제곱근(np.maximum(np.abs(z), f32(1e-6)).astype(f32))
+    u = np.where(z > 0, a, np.where(z < 0, -a, f32(0))).astype(f32)
+    return 시그모이드(u)
+
+
+def 팽창합성곱(r, w, 간격, 상태=None):
+    """계약 4.16 10 — 채널마다 탭 K 의 인과 합성곱, 탭 사이 간격 간격(n-gram 임베딩 — 간격 = n-gram 크기): w [채널][K](칸 0 이 가장 오래된
+    토큰 — GGUF 의 값), y = w₀ · r_(t−(K−1)·간격)(곱), j = 1 … K − 1 차례로 y ← 곱해더하기(w_j, r_(t−(K−1−j)·간격), y)(4.10 2 의 차례 — 간격 1 이면
+    합성곱4 와 같다). t 앞의 행은 상태(그 시퀀스의 앞 (K − 1) · 간격 행 — 처음 0). r [T][채널] → (y [T][채널], 새 상태 [(K − 1) · 간격][채널])."""
+    r, w = np.asarray(r, f32), np.asarray(w, f32)
+    T, Cn = r.shape
+    K = w.shape[1]
+    S = (K - 1) * 간격
+    rp = np.concatenate([np.zeros((S, Cn), f32) if 상태 is None else np.asarray(상태, f32), r], 0)
+    y = 곱(np.broadcast_to(w[None, :, 0], (T, Cn)), rp[0:T])
+    for j in range(1, K):
+        y = fma32(np.broadcast_to(w[None, :, j], (T, Cn)), rp[j * 간격:j * 간격 + T], y)
+    return y, rp[T:T + S].copy()
