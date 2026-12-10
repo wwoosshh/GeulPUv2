@@ -34,10 +34,11 @@ git -C $D checkout -q --detach -f $CM && git -C $D clean -qfd || { say "멈춤: 
 say "  가지 $(git -C $D log --oneline -1 | cut -c1-80)"
 ( cd $D && GEUL_ROOT=$G $GC 커널/커널생성.gl -o $O/kernel-gen && GEUL_ROOT=$G $GC 백엔드/PTX/PTX.gl -o $O/ptx-backend ) > $O/build.log 2>&1 || { say "멈춤: 빌드"; tail -n 8 $O/build.log; exit 1; }
 $O/kernel-gen qwen3큰 W16 4096 32 8 12288 151936 $O/m.gl --빠른 --BF16 --wgmma > $O/gen.log 2>&1 && $O/ptx-backend $O/m.gl -o $O/m.ptx > $O/ptx.log 2>&1 || { say "멈춤: 모듈"; tail -n 5 $O/gen.log $O/ptx.log; exit 1; }
-적힌=$(grep "^$MN |" $D/시험/모듈해시.txt | awk -F' [|] ' '{print $3" "$4}')
-만든="$(sha256sum < $O/m.gl | cut -d' ' -f1) $(sha256sum < $O/m.ptx | cut -d' ' -f1)"
-[ "$적힌" = "$만든" ] && say "  모듈 $MN — 해시가 시험/모듈해시.txt 와 같다 ($(echo $만든 | cut -c1-8) · ptx $(echo $만든 | cut -d' ' -f2 | cut -c1-8))" \
-  || say "  모듈 해시가 시험/모듈해시.txt 와 다르다: 만든 $만든 · 적힌 $적힌"
+# bash 의 변수 이름은 ASCII 만 — 2026-12-10 의 첫 재기는 한글 이름이라 이 견줌이 '다르다'로 잘못 찍었다(값은 오류 줄에 나왔고 같았다)
+REC=$(grep "^$MN |" $D/시험/모듈해시.txt | awk -F' [|] ' '{print $3" "$4}')
+MADE="$(sha256sum < $O/m.gl | cut -d' ' -f1) $(sha256sum < $O/m.ptx | cut -d' ' -f1)"
+[ "$REC" = "$MADE" ] && say "  모듈 $MN — 해시가 시험/모듈해시.txt 와 같다 ($(echo $MADE | cut -c1-8) · ptx $(echo $MADE | cut -d' ' -f2 | cut -c1-8))" \
+  || say "  모듈 해시가 시험/모듈해시.txt 와 다르다: 만든 $MADE · 적힌 $REC"
 say "  wgmma $(grep -c 'wgmma.mma_async' $O/m.ptx) 줄 · cp.async.cg $(grep -c 'cp.async.cg.shared.global' $O/m.ptx) 줄"
 rm -f $O/DONE
 ( while [ ! -e $O/DONE ]; do echo "$(date +%s) $(nvidia-smi --query-gpu=clocks.sm,power.draw,temperature.gpu --format=csv,noheader,nounits 2>&1 | head -1)"; sleep 2; done ) > $O/gpu.log 2>&1 &
