@@ -1118,15 +1118,17 @@ def _조각몫F16(qb, kb, vb, Rr, 시작, n, 계열):
     return m, l, U
 
 
-def 어텐션F16(q, k, v, 조각=64, 묶음=16, 첫행=0, 계열="H"):
+def 어텐션F16(q, k, v, 조각=64, 묶음=16, 첫행=0, 계열="H", 행들=None):
     """계약 2.3 의 어텐션(머리 하나 — 헤드 크기 128) — 어텐션F2 와 같은 꼴. q · k · v [n][128] 짧은실수(RoPE 뒤) → 출력 [n − 첫행][128]
     짧은실수(O / L). 그룹 안의 타일 병합: 첫 타일 (M, L, O) = (m, l, U), 그다음 M′ = max(M, m), 가 = 지수2(M − M′), 나 = 지수2(m − M′),
-    L′ = fma(l, 나, L · 가), O′ = fma(U, 나, O · 가). 그룹 사이는 _접기2. 첫행: 이 행부터만(값은 모든 행을 셈할 때의 그 행과 같다)."""
+    L′ = fma(l, 나, L · 가), O′ = fma(U, 나, O · 가). 그룹 사이는 _접기2. 첫행: 이 행부터만(값은 모든 행을 셈할 때의 그 행과 같다).
+    행들(A3-1 — 오름차순 위치의 목록): 주면 첫행 대신 그 행들만 — 출력 [len(행들)][128](행마다의 셈은 같다 — 긴 글의 커널 대조를 몇 행으로)."""
     q, k, v = (np.asarray(x, f32) for x in (q, k, v))
     n, hd = q.shape
     assert hd == 128, "계약 2.3 은 헤드 크기 128"
     qb, kb, vb = F16로(q), F16로(k), F16로(v)
-    R_ = np.arange(첫행, n)
+    R_ = np.arange(첫행, n) if 행들 is None else np.asarray(행들, np.int64)
+    assert (np.diff(R_) > 0).all() and (R_ < n).all()
     M = np.zeros(len(R_), f32)
     L = np.zeros(len(R_), f32)
     O = np.zeros((len(R_), hd), f32)
