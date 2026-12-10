@@ -272,8 +272,8 @@ attention (head size 128) with the tensor cores' F16 products and float32 accumu
 - Float32 operations (c × c′, exp2, the merges and the division) follow rule R. Inputs are assumed to contain no NaN or infinity (1.4
   step 5).
 - Unchanged: exact mode (section 2), 8-bit KV (2.1 and 2.2), quantized files, and sm_70 (V100) and Vulkan, which keep section 2.
-- Family A's f16 → float32 mma matched MMA-Sim's Ada model bit for bit in 134,217,728 outputs on an RTX 4070 Ti (llama.cpp reproduction
-  step 3-2 — [`문서/라마재현.md`](../문서/라마재현.md)). Family H's F16 MMA, and `wgmma` = `mma.sync` for it, are measured on the H100 in
+- Family A's f16 → float32 mma matched MMA-Sim's Ada model (ported to SPIR-V as an emulation) bit for bit in 134,217,728 outputs on an
+  RTX 4070 Ti (llama.cpp reproduction step 3-2 — [`문서/라마재현.md`](../문서/라마재현.md)). Family H's F16 MMA, and `wgmma` = `mma.sync` for it, are measured on the H100 in
   A2 (1.4's B0 measured bf16 only).
 - The CPU reference is `정수계약.F16로 · F16넘침 · 텐서곱합` (`형식="f16"`) and `어텐션F16` (`F16어텐션 = "H"` or `"A"`).
 
