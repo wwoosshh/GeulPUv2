@@ -3,7 +3,11 @@
 --빠른 --BF16 --F16어텐션)을 CPU 참조(계약/정수계약.py 의 rope · F16로 · 어텐션F16)와 비트까지, 그리고 Qwen3-8B 의 프롬프트 8,192(청크 512)의
 어텐션 시간(문서/텐서코어어텐션.md 'A3-1 — 판단 기준').
 
-  python3 시험/판F16어텐션.py <F16 모듈 ptx> <출력.json> [--정수 <같은 모양의 --빠른 --BF16 모듈 ptx>] [--계열 H|A] [--일꾼 N] [--비트만] [--속도만]
+  python3 시험/판F16어텐션.py <F16 모듈 ptx> <출력.json> [--정수 <같은 모양의 --빠른 --BF16 모듈 ptx>] [--변형 <이름>=<ptx> …] [--계열 H|A]
+      [--일꾼 N] [--비트만] [--속도만]
+
+--변형: 속도 진단(커널생성 --F16진단 무올리기 · 올리기만 · 값기다림 — 같은 이름 · 인자)의 모듈도 같은 차례로 잰다. 속도는 어텐션 커널 · 접기 커널을
+  따로도 적는다(이벤트 셋).
 
 비트:
   (가) RoPEKV정수로(청크마다) · RoPEKV정수로표(행 둘, 슬롯 엇갈림)의 q · 키 · 값 F16 = CPU(rope → F16로), KV 칸은 키 [KV머리][반쪽 2][위치][64] ·
@@ -303,7 +307,7 @@ def 속도(dr, ptx, 이름, 결과):
     cu = dr.cu
     칸 = 칸들(dr, 512)
     r = np.random.default_rng(2311)
-    if 이름 == "F16":
+    if 이름 != "정수":                      # F16 모듈과 그 진단 변형 — F16 의 KV · q
         kv = C.F16로((r.standard_normal(2 * KVH * 2 * 최대길이 * 64)).astype(f32))
         dr.올리기(칸.kc, kv)
         dr.올리기(칸.vc, kv)
@@ -315,27 +319,39 @@ def 속도(dr, ptx, 이름, 결과):
         dr.올리기(칸.ve, np.full(2 * KVH * 최대길이 * 4, 110, np.uint8))
         dr.올리기(칸.q, r.integers(-60, 60, 512 * AW * 2, dtype=np.int8))
         dr.올리기(칸.qi, np.full(((AW // 32) * 2 + 8) * 512, (130 << 23) + 4194304, np.int32))
-    ev0, ev1 = ctypes.c_void_p(), ctypes.c_void_p()
-    dr.확인(cu.cuEventCreate(ctypes.byref(ev0), 0))
-    dr.확인(cu.cuEventCreate(ctypes.byref(ev1), 0))
-    청크 = []
+    ev = [ctypes.c_void_p() for _ in range(3)]
+    for e in ev:
+        dr.확인(cu.cuEventCreate(ctypes.byref(e), 0))
+
+    def 사이(a, b):
+        ms = ctypes.c_float()
+        dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev[a], ev[b]))
+        return ms.value
+    청크, 묶음만, 접기만 = [], [], []
     for c in range(16):
         시작 = 512 * c
         시간들 = []
         for k in range(6):
-            dr.확인(cu.cuEventRecord(ev0, None))
-            어텐션(판_, 칸, 512, 512, 시작, 1, 짧은=False)
-            dr.확인(cu.cuEventRecord(ev1, None))
-            dr.확인(cu.cuEventSynchronize(ev1))
-            ms = ctypes.c_float()
-            dr.확인(cu.cuEventElapsedTime(ctypes.byref(ms), ev0, ev1))
+            dr.확인(cu.cuEventRecord(ev[0], None))
+            판_.띄우기("정수어텐션묶음", ((512 + 63) // 64 * H * ((시작 + 511) // 1024 + 1), 1), 128,
+                    [(1, 칸.q), (1, 칸.qi)] + 칸.kv() + [(1, 칸.묶음칸), (0, 512), (0, 512), (0, 시작), (0, 최대길이)])
+            dr.확인(cu.cuEventRecord(ev[1], None))
+            판_.띄우기("정수묶음접기", (H, 512), 128, [(1, 칸.묶음칸), (1, 칸.qi), (1, 칸.bf), (0, 512), (0, 512), (0, 시작), (0, 최대길이)])
+            dr.확인(cu.cuEventRecord(ev[2], None))
+            dr.확인(cu.cuEventSynchronize(ev[2]))
             if k:
-                시간들.append(ms.value)
-        청크.append(float(np.median(시간들)))
+                시간들.append((사이(0, 1), 사이(1, 2), 사이(0, 2)))
+        a = np.median(np.array(시간들), axis=0)
+        묶음만.append(float(a[0]))
+        접기만.append(float(a[1]))
+        청크.append(float(a[2]))
     합 = sum(청크)
     결과[f"속도 {이름}"] = {"청크마다 ms(위치시작 512c, 행 512)": [round(x, 3) for x in 청크], "층 하나 ms": round(합, 2),
-                         "8,192 프롬프트 어텐션 × 36 층 초": round(합 * 36 / 1000, 3)}
-    print(f"속도 {이름}: 층 하나 {합:.2f} ms · × 36 = {합 * 36 / 1000:.3f} 초", flush=True)
+                         "8,192 프롬프트 어텐션 × 36 층 초": round(합 * 36 / 1000, 3),
+                         "어텐션 커널만 — 청크마다 ms": [round(x, 3) for x in 묶음만], "접기 커널만 — 청크마다 ms": [round(x, 3) for x in 접기만],
+                         "어텐션 커널만 × 36 초": round(sum(묶음만) * 36 / 1000, 3), "접기 커널만 × 36 초": round(sum(접기만) * 36 / 1000, 3)}
+    print(f"속도 {이름}: 층 하나 {합:.2f} ms · × 36 = {합 * 36 / 1000:.3f} 초 (어텐션 {sum(묶음만) * 36 / 1000:.3f} · 접기 {sum(접기만) * 36 / 1000:.3f})",
+          flush=True)
     dr.놓기()
     return 합 * 36 / 1000
 
@@ -358,10 +374,14 @@ def main():
     if "--속도만" not in sys.argv:
         같음 = 비트(dr, 판(dr, ptx), 계열, 일꾼, 결과)
     if "--비트만" not in sys.argv:
-        초 = 속도(dr, ptx, "F16", 결과)
+        초 = 속도(dr, ptx, sys.argv[sys.argv.index("--이름") + 1] if "--이름" in sys.argv else "F16", 결과)
         결과["속도 문턱 0.31 초 이하"] = 초 <= 0.31
         if "--정수" in sys.argv:
             속도(dr, sys.argv[sys.argv.index("--정수") + 1], "정수", 결과)
+        for i, x in enumerate(sys.argv):              # A3-1 진단 — --변형 이름=ptx(같은 이름 · 인자의 커널 — 시간만)
+            if x == "--변형":
+                이름, 길 = sys.argv[i + 1].split("=", 1)
+                속도(dr, 길, 이름, 결과)
     json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"비트 · 모두 같음: {같음}", flush=True)
 
