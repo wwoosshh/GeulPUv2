@@ -8,6 +8,7 @@
   mma_bf16  mma.sync m16n8k16 bf16·bf16→f32
   wgmma_s8  wgmma.mma_async m64n128k32 s8·s8→s32 (sm_90a — Hopper 만; 다른 GPU 에서는 건너뛴다)
   wgmma_bf16  wgmma.mma_async m64n128k16 bf16·bf16→f32 (sm_90a, SM 마다 워프그룹 1 ~ 4 — 문서/BF16행렬곱.md 의 B0)
+  wgmma_f16   같은 꼴의 f16·f16→f32 (2026-12-10 — 문서/텐서코어어텐션.md 의 A2)
   --만 a,b  이 이름들만
 
 워프(또는 워프그룹)마다 서로 기대지 않는 누산기 여러 벌에 같은 명령을 되풀이한다 — 자료는 아무 값이나(처리량만 본다).
@@ -157,7 +158,7 @@ def wgmma커널(이름, 번):
     return "\n".join(L) + "\n", 2 * 64 * 128 * 32 * 번
 
 
-def wgmmaBF16커널(이름, 번):
+def wgmmaBF16커널(이름, 번, 형="bf16"):
     """wgmma.mma_async m64n128k16 bf16·bf16→f32(2026-12-08 — 문서/BF16행렬곱.md 의 B0 (마)) — wgmma커널 과 같은 꼴: 워프그룹마다 한 번에 '번' 번,
     공유 메모리의 A · B(서술자, 틀 없음 — 행 하나 32 바이트는 s8 의 k32 와 같은 바이트 모양), 누산기 64 칸(f32)."""
     L = 머리("sm_90a", "8.0") + 시작줄(이름)
@@ -174,7 +175,7 @@ def wgmmaBF16커널(이름, 번):
     L += ["LOOP:", "  wgmma.fence.sync.aligned;"]
     d = ",".join(f"%d{k}" for k in range(64))
     for _ in range(번):
-        L.append(f"  wgmma.mma_async.sync.aligned.m64n128k16.f32.bf16.bf16 {{{d}}}, %da, %db, %p3, 1, 1, 0, 0;")
+        L.append(f"  wgmma.mma_async.sync.aligned.m64n128k16.f32.{형}.{형} {{{d}}}, %da, %db, %p3, 1, 1, 0, 0;")
     L += ["  wgmma.commit_group.sync.aligned;", "  wgmma.wait_group.sync.aligned 0;",
           "  sub.u32 %r1, %r1, 1;", "  setp.ne.u32 %p1, %r1, 0;", "  @%p1 bra LOOP;"]
     L += 끝줄([f"%d{k}" for k in range(64)], "f32")
@@ -300,12 +301,13 @@ def main():
              ("mma_bf16", *mma커널("mma_bf16", "bf16", 8), 4),
              ("mma_s8_q8f", *mma에필커널("mma_s8_q8f", "q8f", 8), 4), ("mma_s8_w16f", *mma에필커널("mma_s8_w16f", "w16f", 8), 4),
              ("wgmma_s8", *wgmma커널("wgmma_s8", 8), 1), ("wgmma_bf16", *wgmmaBF16커널("wgmma_bf16", 8), 1),
+             ("wgmma_f16", *wgmmaBF16커널("wgmma_f16", 8, "f16"), 1),
              ("wgmma_s8_q8f", *wgmma에필커널("wgmma_s8_q8f", "q8f"), 1), ("wgmma_s8_w16f", *wgmma에필커널("wgmma_s8_w16f", "w16f"), 1),
              ("wgmma_s8_w16f_db", *wgmma에필커널("wgmma_s8_w16f_db", "w16f", True), 1)]
     if a.만:
         커널들 = [k for k in 커널들 if k[0] in a.만.split(",")]
     배수들 = {"wgmma_s8_q8f": (1, 2, 3, 4), "wgmma_s8_w16f": (1, 2, 3, 4), "wgmma_s8_w16f_db": (1, 2, 3),
-            "wgmma_bf16": (1, 2, 3, 4)}   # SM 마다 워프그룹 수
+            "wgmma_bf16": (1, 2, 3, 4), "wgmma_f16": (1, 2, 3, 4)}   # SM 마다 워프그룹 수
     if a.ptx:
         os.makedirs(a.ptx, exist_ok=True)
         for 이름, ptx, _, _ in 커널들:
