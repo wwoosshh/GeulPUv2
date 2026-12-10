@@ -1,0 +1,90 @@
+[14:49:53] == 시작 · NVIDIA H100 NVL, 345 MHz, 59.84 W, 29
+[14:49:59]   가지 024f68b perf: wgmma tile epilogue issues its global loads in batches of eight co
+[14:50:02]   새 모듈 qwen3W16_4096x32x8x12288x151936_빠른_BF16_wgmma — 해시가 시험/모듈해시.txt 와 같다 (f3de048c · ptx a6d55f66)
+[14:50:02]   새 모듈 wgmma 8 줄 · 끝손질 치우침 레지스터 128 줄 · 옛 모듈 511a6362
+[14:50:02] == 비트 — 새 모듈의 wgmma 판 둘 × B3-1 의 모양 넷(CPU 참조 · mma.sync 판)
+[14:52:55]   rc 0 · NVIDIA H100 NVL, 1785 MHz, 90.64 W, 35
+계산 능력 9.x · 계열 H · 모듈 3.5 초
+비트 (1, 1000, 4096): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 0.1 초
+비트 (7, 4096, 12288): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 11.5 초
+비트 (100, 1000, 4096): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 19.8 초
+비트 (512, 1000, 4096): 다른 칸 CPU 참조 0 · mma.sync 판 0 · CPU 참조 134.6 초
+비트 8 경우 · 모두 0: True
+[14:52:55] == 속도 — old 모듈(판BF16 --선형진단)
+[14:52:59]   rc 0 · NVIDIA H100 NVL, 1785 MHz, 307.08 W, 40
+L1 행 512: 층 하나 1.1139 ms · 177.4 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.642 초 · 이어 20: 1.0601 ms · 186.4 TFLOPS · 0.611 초
+L1 행 1024: 층 하나 1.8641 ms · 212.0 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.537 초 · 이어 20: 1.8057 ms · 218.8 TFLOPS · 0.520 초
+L1 행 2048: 층 하나 3.3530 ms · 235.7 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.483 초 · 이어 20: 3.2938 ms · 239.9 TFLOPS · 0.474 초
+L1 행 8192: 층 하나 14.9183 ms · 211.9 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.537 초 · 이어 20: 14.9580 ms · 211.3 TFLOPS · 0.538 초
+L3 gate+up: 고정 a 39728 클럭 · 단 하나 b 1185 클럭 · a ÷ 깊이 4,096 의 블록 0.344
+L3 gate+up(이어 20): 고정 a 36190 클럭 · 단 하나 b 1222 클럭 · a ÷ 깊이 4,096 의 블록 0.316
+L3 o: 고정 a 72263 클럭 · 단 하나 b 1393 클럭 · a ÷ 깊이 4,096 의 블록 0.448
+L3 o(이어 20): 고정 a 66802 클럭 · 단 하나 b 1400 클럭 · a ÷ 깊이 4,096 의 블록 0.427
+[14:52:59] == 속도 — new 모듈(판BF16 --선형진단)
+[14:53:03]   rc 0 · NVIDIA H100 NVL, 1770 MHz, 361.17 W, 43
+L1 행 512: 층 하나 1.0052 ms · 196.5 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.579 초 · 이어 20: 0.9533 ms · 207.2 TFLOPS · 0.549 초
+L1 행 1024: 층 하나 1.6715 ms · 236.4 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.481 초 · 이어 20: 1.6215 ms · 243.7 TFLOPS · 0.467 초
+L1 행 2048: 층 하나 3.0057 ms · 262.9 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.433 초 · 이어 20: 2.9760 ms · 265.6 TFLOPS · 0.429 초
+L1 행 8192: 층 하나 13.8034 ms · 229.0 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.497 초 · 이어 20: 13.9587 ms · 226.5 TFLOPS · 0.503 초
+L3 gate+up: 고정 a 30086 클럭 · 단 하나 b 1156 클럭 · a ÷ 깊이 4,096 의 블록 0.289
+L3 gate+up(이어 20): 고정 a 26157 클럭 · 단 하나 b 1244 클럭 · a ÷ 깊이 4,096 의 블록 0.247
+L3 o: 고정 a 40209 클럭 · 단 하나 b 1445 클럭 · a ÷ 깊이 4,096 의 블록 0.303
+L3 o(이어 20): 고정 a 35383 클럭 · 단 하나 b 1407 클럭 · a ÷ 깊이 4,096 의 블록 0.282
+[14:53:03] == 속도 — old2 모듈(판BF16 --선형진단)
+[14:53:08]   rc 0 · NVIDIA H100 NVL, 1785 MHz, 304.99 W, 44
+L1 행 512: 층 하나 1.1100 ms · 178.0 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.639 초 · 이어 20: 1.0562 ms · 187.1 TFLOPS · 0.608 초
+L1 행 1024: 층 하나 1.8537 ms · 213.2 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.534 초 · 이어 20: 1.8032 ms · 219.1 TFLOPS · 0.519 초
+L1 행 2048: 층 하나 3.3519 ms · 235.8 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.483 초 · 이어 20: 3.2943 ms · 239.9 TFLOPS · 0.474 초
+L1 행 8192: 층 하나 14.9911 ms · 210.9 TFLOPS · 프롬프트 8,192 토큰의 선형층 0.540 초 · 이어 20: 15.0561 ms · 210.0 TFLOPS · 0.542 초
+L3 gate+up: 고정 a 39217 클럭 · 단 하나 b 1192 클럭 · a ÷ 깊이 4,096 의 블록 0.340
+L3 gate+up(이어 20): 고정 a 36641 클럭 · 단 하나 b 1215 클럭 · a ÷ 깊이 4,096 의 블록 0.320
+L3 o: 고정 a 72009 클럭 · 단 하나 b 1396 클럭 · a ÷ 깊이 4,096 의 블록 0.446
+L3 o(이어 20): 고정 a 66780 클럭 · 단 하나 b 1404 클럭 · a ÷ 깊이 4,096 의 블록 0.426
+[14:53:08] == 견줄 것 — vLLM 결정 모드의 실제 선형층 길 · split-K 를 끈 cuBLAS
+[14:53:18]   rc 0 · NVIDIA H100 NVL, 1785 MHz, 198.61 W, 44
+[W1210 14:53:13.471278064 Context.cpp:597] Warning: torch.backends.cuda.preferred_blas_library is an experimental feature. If you see any error or unexpected behavior when this flag is set please file an issue on GitHub. (function operator())
+NVIDIA H100 NVL MIG 3g.47gb · SM 60 · torch 2.13.0+cu130 · vllm 0.32.0 · 환경 {'VLLM_BATCH_INVARIANT': '1', 'CUBLAS_WORKSPACE_CONFIG': ':16:8', 'CUBLASLT_WORKSPACE_SIZE': '1'}
+vLLM 결정 모드(실제 길) 행 512 qkv: 0.1737 ms · 148.4 TFLOPS · 이어 20: 0.1306 ms · 197.4 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 512 o: 0.1392 ms · 123.4 TFLOPS · 이어 20: 0.0979 ms · 175.4 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 512 gate+up: 0.4647 ms · 221.8 TFLOPS · 이어 20: 0.4246 ms · 242.8 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 512 down: 0.3078 ms · 167.4 TFLOPS · 이어 20: 0.2709 ms · 190.2 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 512: 층 하나 1.0854 ms · 182.0 TFLOPS · 프롬프트 8,192 의 선형층 0.625 초 · 이어 20: 0.9240 ms · 213.8 TFLOPS · 0.532 초
+vLLM 결정 모드(실제 길) 행 1024 qkv: 0.2568 ms · 200.7 TFLOPS · 이어 20: 0.2160 ms · 238.6 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 1024 o: 0.1945 ms · 176.6 TFLOPS · 이어 20: 0.1543 ms · 222.7 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 1024 gate+up: 0.8132 ms · 253.5 TFLOPS · 이어 20: 0.7722 ms · 267.0 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 1024 down: 0.4884 ms · 211.1 TFLOPS · 이어 20: 0.4503 ms · 228.9 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 1024: 층 하나 1.7530 ms · 225.4 TFLOPS · 프롬프트 8,192 의 선형층 0.505 초 · 이어 20: 1.5928 ms · 248.1 TFLOPS · 0.459 초
+vLLM 결정 모드(실제 길) 행 2048 qkv: 0.4406 ms · 233.9 TFLOPS · 이어 20: 0.4016 ms · 256.7 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 2048 o: 0.3199 ms · 214.8 TFLOPS · 이어 20: 0.2798 ms · 245.6 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 2048 gate+up: 1.5665 ms · 263.2 TFLOPS · 이어 20: 1.5166 ms · 271.9 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 2048 down: 0.8559 ms · 240.9 TFLOPS · 이어 20: 0.8143 ms · 253.2 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 2048: 층 하나 3.1829 ms · 248.3 TFLOPS · 프롬프트 8,192 의 선형층 0.458 초 · 이어 20: 3.0123 ms · 262.3 TFLOPS · 0.434 초
+vLLM 결정 모드(실제 길) 행 8192 qkv: 1.5628 ms · 263.8 TFLOPS · 이어 20: 1.5235 ms · 270.6 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 8192 o: 1.0670 ms · 257.6 TFLOPS · 이어 20: 1.0264 ms · 267.8 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 8192 gate+up: 6.0228 ms · 273.8 TFLOPS · 이어 20: 6.2217 ms · 265.1 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 8192 down: 3.2356 ms · 254.9 TFLOPS · 이어 20: 3.1668 ms · 260.4 TFLOPS · matmul_kernel_persistent · {'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8, 'num_stages': 3, 'num_warps': 8}
+vLLM 결정 모드(실제 길) 행 8192: 층 하나 11.8883 ms · 265.9 TFLOPS · 프롬프트 8,192 의 선형층 0.428 초 · 이어 20: 11.9385 ms · 264.8 TFLOPS · 0.430 초
+vLLM 결정 모드 끝 · 2.6 초
+cuBLAS(split-K 끔) 행 512 qkv: 0.0949 ms · 271.5 TFLOPS · 이어 20: 0.0820 ms · 314.4 TFLOPS · Memset (Device) | nvjet_sm90_tst_144x128_64x6_2x1_v_bz_TNN
+cuBLAS(split-K 끔) 행 512 o: 0.0727 ms · 236.4 TFLOPS · 이어 20: 0.0600 ms · 286.2 TFLOPS · nvjet_sm90_tst_320x128_64x3_2x4_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 512 gate+up: 0.3301 ms · 312.3 TFLOPS · 이어 20: 0.3096 ms · 333.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x256_64x4_4x2_h_bz_coopA_TNN
+cuBLAS(split-K 끔) 행 512 down: 0.1830 ms · 281.7 TFLOPS · 이어 20: 0.1645 ms · 313.3 TFLOPS · nvjet_sm90_tst_320x128_64x3_2x4_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 512: 층 하나 0.6807 ms · 290.3 TFLOPS · 프롬프트 8,192 의 선형층 0.392 초 · 이어 20: 0.6161 ms · 320.7 TFLOPS · 0.355 초
+cuBLAS(split-K 끔) 행 1024 qkv: 0.1698 ms · 303.5 TFLOPS · 이어 20: 0.1442 ms · 357.4 TFLOPS · Memset (Device) | nvjet_sm90_tst_168x128_64x5_1x2_h_bz_TNN
+cuBLAS(split-K 끔) 행 1024 o: 0.1279 ms · 268.6 TFLOPS · 이어 20: 0.1049 ms · 327.5 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 1024 gate+up: 0.5861 ms · 351.8 TFLOPS · 이어 20: 0.5642 ms · 365.4 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN
+cuBLAS(split-K 끔) 행 1024 down: 0.3168 ms · 325.4 TFLOPS · 이어 20: 0.2949 ms · 349.6 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 1024: 층 하나 1.2006 ms · 329.1 TFLOPS · 프롬프트 8,192 의 선형층 0.346 초 · 이어 20: 1.1082 ms · 356.5 TFLOPS · 0.319 초
+cuBLAS(split-K 끔) 행 2048 qkv: 0.3216 ms · 320.5 TFLOPS · 이어 20: 0.3023 ms · 341.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+cuBLAS(split-K 끔) 행 2048 o: 0.2236 ms · 307.3 TFLOPS · 이어 20: 0.2053 ms · 334.7 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+cuBLAS(split-K 끔) 행 2048 gate+up: 1.1780 ms · 350.0 TFLOPS · 이어 20: 1.1492 ms · 358.8 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 2048 down: 0.6332 ms · 325.6 TFLOPS · 이어 20: 0.6144 ms · 335.6 TFLOPS · Memset (Device) | nvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN
+cuBLAS(split-K 끔) 행 2048: 층 하나 2.3565 ms · 335.4 TFLOPS · 프롬프트 8,192 의 선형층 0.339 초 · 이어 20: 2.2712 ms · 348.0 TFLOPS · 0.327 초
+cuBLAS(split-K 끔) 행 8192 qkv: 1.1515 ms · 358.1 TFLOPS · 이어 20: 1.1581 ms · 356.0 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+cuBLAS(split-K 끔) 행 8192 o: 0.7921 ms · 347.0 TFLOPS · 이어 20: 0.7773 ms · 353.6 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 8192 gate+up: 4.6365 ms · 355.7 TFLOPS · 이어 20: 4.7144 ms · 349.8 TFLOPS · Memset (Device) | nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN
+cuBLAS(split-K 끔) 행 8192 down: 2.2897 ms · 360.1 TFLOPS · 이어 20: 2.5627 ms · 321.8 TFLOPS · Memset (Device) | nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT
+cuBLAS(split-K 끔) 행 8192: 층 하나 8.8699 ms · 356.4 TFLOPS · 프롬프트 8,192 의 선형층 0.319 초 · 이어 20: 9.2126 ms · 343.1 TFLOPS · 0.332 초
+cuBLAS(split-K 끔) 끝 · 1.8 초
+선형견주기2 끝
+[14:53:18] == 끝 · NVIDIA H100 NVL, 1785 MHz, 165.76 W, 44
