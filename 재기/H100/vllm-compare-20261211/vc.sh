@@ -7,7 +7,9 @@
 #   토큰, 혼자 · 동시 8 — 엔진 · 모드의 첫 덩어리에서), NLL(nll.py — 위키 글 넷 × 2,048 토큰 — 첫 덩어리에서). GPU 의 클럭 · 전력을 2 초마다.
 #   GeulPU 의 모듈 · 청크는 앱과 같다(앱/일.gl 의 모듈준비 · 앱/상태.gl 의 청크인자넣기): 빠른 = kv8_ok 이면 --KV8(+ F2 · F2B), 아니고
 #   bf16_ok 이면 --BF16(+ f16a_ok 이면 --F16어텐션) + H100 이면 --wgmma 와 청크 1,024, 그 밖은 --빠른 만. 정밀은 --빠른 없이(far_ok 이면 --먼).
-#   슬롯은 동시 측정에 64 — 구조가 8 까지만 받으면 8, 메모리로 문맥이 1,280 아래로 줄면 반으로.
+#   슬롯은 동시 측정에 64 — 구조가 8 까지만 받으면 8, 메모리로 문맥이 1,280 아래로 줄거나 서버가 메모리 부족으로 뜨지 않으면 반으로.
+#   빠른 모드가 없는 모델(구조표의 정밀만 — gemma-4-26B-A4B)은 GeulPU 쪽을 정밀 모드로 두 번(g-exact · g-exact-2). GeulPU 쪽이 실패해도
+#   vLLM 쪽은 잰다. vLLM 이 최대 길이 31,232 의 KV 캐시를 잡지 못하면 16,384 로 다시(12-11 첫 실행에서 빠진 두 쌍 — 문서/vLLM비교.md).
 # 받는 것 없음. ~/geulpu-woo 안에서만. 끝난 덩어리는 done/ 에 적고 다시 돌리면 건너뛴다. bash 의 변수 이름은 ASCII 만.
 #   bash vc.sh [쌍 …]
 set -u
@@ -173,11 +175,16 @@ g_start() {  # g_start 쌍 방식 슬롯 문맥 이름 → 0 이면 GSLOTS 에 �
     if grep -aq "표 스텝이 없어 슬롯" $R/log/$name.server.log && [ $slots -gt 8 ]; then
       stop_server; say "  $name: 이 구조는 슬롯 8 까지"; slots=8; continue
     fi
+    if grep -aq "out of memory" $R/log/$name.server.log && [ $slots -gt 8 ]; then
+      cp $R/log/$name.server.log $R/log/$name.server-slots$slots.log
+      stop_server; say "  $name: 슬롯 $slots 이 장치 메모리에 들지 않는다(엔진은 문맥을 1,024 아래로 줄이지 않는다) — 슬롯을 반으로"
+      slots=$((slots / 2)); continue
+    fi
     say "  GeulPU 서버가 뜨지 않음($name)"; tail -n 6 $R/log/$name.server.log | cut -c1-300; stop_server; return 3
   done
 }
-v_start() {  # v_start 결정(0|1) 이름
-  local bi=$1 name=$2 mm=""
+v_start() {  # v_start 결정(0|1) 이름 [최대 길이]
+  local bi=$1 name=$2 mml=${3:-31232} mm=""
   grep -q "ConditionalGeneration" $HF/config.json && mm="--language-model-only"
   (
     export TRITON_CACHE_DIR=$K/triton TORCHINDUCTOR_CACHE_DIR=$K/inductor VLLM_CACHE_ROOT=$K/vllm
@@ -186,12 +193,19 @@ v_start() {  # v_start 결정(0|1) 이름
     export FLASHINFER_WORKSPACE_BASE=$K DG_JIT_CACHE_DIR=$K/deep_gemm TORCH_EXTENSIONS_DIR=$K/torch_ext VLLM_USE_FLASHINFER_SAMPLER=0
     [ $bi = 1 ] && export VLLM_BATCH_INVARIANT=1
     exec setsid $V/bin/vllm serve $HF --served-model-name m --port $PORT --seed 0 --generation-config vllm $mm \
-        --max-model-len 31232 --gpu-memory-utilization 0.92 --no-enable-prefix-caching
+        --max-model-len $mml --gpu-memory-utilization 0.92 --no-enable-prefix-caching
   ) > $R/log/$name.server.log 2>&1 &
   PID=$!
   local t0=$(date +%s)
-  python3 $D/재기/H100/기다림.py $URL $PID 2400 || { say "  vLLM 서버가 뜨지 않음($name)"; grep -a "Error\|error:" $R/log/$name.server.log | sed 's/\x1b\[[0-9;]*m//g' | tail -n 4 | cut -c1-300; stop_server; return 3; }
-  say "  서버 준비 $(( $(date +%s) - t0 )) 초 · $name · anon $(anon) MiB · $(gpu)"
+  if ! python3 $D/재기/H100/기다림.py $URL $PID 2400; then
+    if [ $mml -gt 16384 ] && grep -aq "estimated maximum model length" $R/log/$name.server.log; then
+      cp $R/log/$name.server.log $R/log/$name.server-mml$mml.log
+      stop_server; say "  $name: KV 캐시가 최대 길이 $mml 에 모자라다 — 16,384 로 다시(GeulPU 한 요청 서버의 문맥과 같다)"
+      v_start $bi $name 16384; return $?
+    fi
+    say "  vLLM 서버가 뜨지 않음($name)"; grep -a "Error\|error:" $R/log/$name.server.log | sed 's/\x1b\[[0-9;]*m//g' | tail -n 4 | cut -c1-300; stop_server; return 3
+  fi
+  say "  서버 준비 $(( $(date +%s) - t0 )) 초 · $name · 최대 길이 $mml · anon $(anon) MiB · $(gpu)"
 }
 bench() {  # bench 태그 kind 방식(single|conc|conv) [동시 목록]
   local tag=$1 kind=$2 what=$3 list=${4:-1}
@@ -246,18 +260,26 @@ v_block() {  # v_block 쌍 결정(0|1) 태그 첫
   stop_server
   touch $R/done/$P.$tag
 }
-pair_run() {
-  local P=$1
+pair_run() {  # GeulPU 쪽이 실패해도 vLLM 쪽은 잰다(12-11 첫 실행은 32B 의 vLLM 쪽까지 건너뛰었다)
+  local P=$1 GM=fast g1=g-fast g2=g-fast-2
   pair_files $P
   say "==== 쌍 $P · GeulPU $(basename $GG) · vLLM $(basename $HF) $(date -u +%T)"
-  mkmod $P fast && mkmod $P exact || { say "  모듈 실패 $P — 이 쌍은 건너뛴다"; return 0; }
-  g_block $P fast g-fast 1 || return 0
+  mkmod $P exact || { say "  모듈 실패 $P(정밀) — GeulPU 없이 vLLM 만"; GM=none; }
+  if [ $GM = fast ] && ! mkmod $P fast; then
+    if python3 -c "import json, sys; sys.exit(0 if json.load(open('$R/mod/$P.json')).get('exact_only') else 1)"; then
+      GM=exact g1=g-exact g2=g-exact-2
+      say "  $P: 빠른 모드가 없는 모델 — GeulPU 쪽은 앱이 쓰는 정밀 모드를 두 번($g1 · $g2)"
+    else
+      GM=fastfail; say "  모듈 실패 $P(빠른) — GeulPU 는 정밀 한 번만"
+    fi
+  fi
+  case $GM in fast|exact) g_block $P $GM $g1 1 ;; esac
   v_block $P 0 v-def 1
   v_block $P 1 v-bi 1
-  g_block $P fast g-fast-2 0 || return 0
+  case $GM in fast|exact) g_block $P $GM $g2 0 ;; esac
   v_block $P 0 v-def-2 0
   v_block $P 1 v-bi-2 0
-  g_block $P exact g-exact 1 || return 0
+  case $GM in fast|fastfail) g_block $P exact g-exact 1 ;; esac
   python3 $VC/표.py $R $P | cut -c1-220
   touch $R/done/$P
 }

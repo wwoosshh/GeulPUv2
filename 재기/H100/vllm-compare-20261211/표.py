@@ -5,9 +5,11 @@
 
 칸마다 r = GeulPU 빠른 ÷ vLLM(토큰/초 — 기본 · 결정 모드 따로, 첫 번끼리 · 둘째 번끼리). 두 r 이 모두 1.05 넘으면 "앞섬", 모두 0.95
 아래면 "뒤짐", 그 밖은 "비슷"(하나뿐이면 그 하나로 "(한 번)"). 일의 꼴 넷으로 모은다. NLL · 같은 출력 · 블록마다의 SM 클럭도.
+빠른 모드가 없는 모델(gemma-4-26B-A4B)은 GeulPU 쪽이 정밀 모드 두 번(g-exact · g-exact-2) — r = GeulPU 정밀 ÷ vLLM.
 """
 import json
 import os
+import re
 import statistics
 import sys
 
@@ -17,7 +19,7 @@ PAIRS = sys.argv[2:] or ALL
 NAME = {"q3_8b": "Qwen3-8B · BF16 GGUF ↔ BF16", "l31_8b": "Llama-3.1-8B-Instruct · BF16 GGUF ↔ BF16",
         "q3_32b": "Qwen3-32B · Q8_0 ↔ FP8", "g4_26b": "gemma-4-26B-A4B-it · Q4_K_M ↔ FP8-dynamic",
         "q35_9b": "Qwen3.5-9B · BF16 GGUF ↔ BF16"}
-MODES = ["g-fast", "g-fast-2", "v-def", "v-def-2", "v-bi", "v-bi-2", "g-exact"]
+MODES = ["g-fast", "g-fast-2", "v-def", "v-def-2", "v-bi", "v-bi-2", "g-exact", "g-exact-2"]
 
 
 def item(r):
@@ -80,20 +82,24 @@ for P in PAIRS:
     v = val.get(P)
     if not v:
         continue
-    print(f"\n#### {P} — {NAME.get(P, P)}")
-    print(f"{'항목':28s} {'G빠른':>8s} {'G빠른2':>8s} {'V기본':>8s} {'V기본2':>8s} {'V결정':>8s} {'V결정2':>8s} {'G정밀':>8s}  "
+    gm = {m for x in v.values() for m in x}
+    g1, g2 = "g-fast", "g-fast-2"
+    if not ({"g-fast", "g-fast-2"} & gm) and "g-exact-2" in gm:      # 빠른 모드가 없는 모델 — GeulPU 쪽은 정밀 두 번
+        g1, g2 = "g-exact", "g-exact-2"
+    print(f"\n#### {P} — {NAME.get(P, P)}" + ("" if g1 == "g-fast" else " — GeulPU 쪽은 정밀 모드(이 모델은 빠른 모드가 없다)"))
+    print(f"{'항목':28s} {'G빠른':>8s} {'G빠른2':>8s} {'V기본':>8s} {'V기본2':>8s} {'V결정':>8s} {'V결정2':>8s} {'G정밀':>8s} {'G정밀2':>8s}  "
           f"{'÷기본':>11s} {'÷결정':>11s}  기본과 · 결정과")
     for (cls, it) in sorted(v, key=lambda k: (["대화형", "중간 규모", "대량", "긴 프롬프트"].index(k[0]), k[1])):
         x = v[(cls, it)]
         f = lambda m: f"{x[m]:8.1f}" if m in x else f"{'-':>8s}"
-        d1, d2 = ratio(x, "g-fast", "v-def"), ratio(x, "g-fast-2", "v-def-2")
-        b1, b2 = ratio(x, "g-fast", "v-bi"), ratio(x, "g-fast-2", "v-bi-2")
+        d1, d2 = ratio(x, g1, "v-def"), ratio(x, g2, "v-def-2")
+        b1, b2 = ratio(x, g1, "v-bi"), ratio(x, g2, "v-bi-2")
         g = lambda a, b: (f"{a:.2f}" if a else "-") + "·" + (f"{b:.2f}" if b else "-")
         vd, vb = verdict(d1, d2), verdict(b1, b2)
-        if "g-fast" not in x and "g-fast-2" not in x:          # GeulPU 가 받지 못하는 동시 수(슬롯 한도) — 그것도 위치다
+        if g1 not in x and g2 not in x:          # GeulPU 가 받지 못하는 동시 수(슬롯 한도) — 그것도 위치다
             vd = "GeulPU 없음" if ("v-def" in x or "v-def-2" in x) else "-"
             vb = "GeulPU 없음" if ("v-bi" in x or "v-bi-2" in x) else "-"
-        print(f"{it:28s} {f('g-fast')} {f('g-fast-2')} {f('v-def')} {f('v-def-2')} {f('v-bi')} {f('v-bi-2')} {f('g-exact')}  "
+        print(f"{it:28s} {f('g-fast')} {f('g-fast-2')} {f('v-def')} {f('v-def-2')} {f('v-bi')} {f('v-bi-2')} {f('g-exact')} {f('g-exact-2')}  "
               f"{g(d1, d2):>11s} {g(b1, b2):>11s}  {vd} · {vb}")
         모두.setdefault(("기본", cls), []).append(vd)
         모두.setdefault(("결정", cls), []).append(vb)
@@ -120,15 +126,22 @@ for P in PAIRS:
             if lines:
                 print(f"  같은 출력 {m}(혼자 ÷ 동시 8): {lines[-1][:120]}")
     for m in MODES:
-        if os.path.exists(f"{R}/done/{P}.{m}-refused"):
-            print(f"  {m}: 서버가 뜨지 않았다(받지 않는 모델 · 형식 — 서버 기록 log/{P}.{m}.server.log)")
+        if os.path.exists(f"{R}/done/{P}.{m}-refused"):        # 까닭은 서버 기록의 첫 오류 줄 그대로(받지 않는 형식인지 다른 까닭인지)
+            why, q = "", f"{R}/log/{P}.{m}.server.log"
+            if os.path.exists(q):
+                for l in open(q, encoding="utf-8", errors="replace"):
+                    hit = re.search(r"(\w+(?:Error|Exception): .*)", re.sub(r"\x1b\[[0-9;]*m", "", l))
+                    if hit:
+                        why = hit.group(1).strip()[:160]
+                        break
+            print(f"  {m}: 서버가 뜨지 않았다 — {why or '오류 줄 없음'}(서버 기록 log/{P}.{m}.server.log)")
     cs = [(k, c) for k, c in clock.items() if k.startswith(P + ".")]
     low = [k for k, c in cs if c < 1700]
     if cs:
         print(f"  SM 클럭(덩어리마다 중앙): {min(c for _, c in cs):.0f} ~ {max(c for _, c in cs):.0f} MHz" + (f" — 1,700 아래: {', '.join(low)}" if low else ""))
 
 if len(PAIRS) > 1 and 모두:
-    print("\n#### 다섯 쌍을 모아 — 일의 꼴마다 앞섬 · 비슷 · 뒤짐(GeulPU 빠른 ÷ vLLM)")
+    print("\n#### 다섯 쌍을 모아 — 일의 꼴마다 앞섬 · 비슷 · 뒤짐(GeulPU 빠른 ÷ vLLM — 빠른 모드가 없는 모델은 정밀)")
     for 모드 in ("기본", "결정"):
         for cls in ("대화형", "중간 규모", "대량", "긴 프롬프트"):
             xs = [x for x in 모두.get((모드, cls), []) if x != "-"]
