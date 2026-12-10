@@ -325,7 +325,8 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
         assert 편향 is None and 싱크 is None, "빠른 어텐션 F2 에는 편향 · 싱크가 없다"
         return 어텐션F2(q, k, v, 조각, 묶음, 첫행)
     if F16어텐션:                                                   # GeulPUv2 텐서 코어 어텐션(계약 2.3 — 계열 "H" · "A")
-        assert 편향 is None and 싱크 is None and 창 is None and 눈금 is None, "계약 2.3 에는 편향 · 싱크 · 창 · 다른 눈금이 없다"
+        assert 편향 is None and 싱크 is None and 창 is None and (눈금 is None or f32(눈금) == f32(1.0 / np.sqrt(128.0))), \
+            "계약 2.3 에는 편향 · 싱크 · 창 · 다른 눈금이 없다(헤드 128 의 fp32(1/√128) 은 받는다 — 점수는 c′ 로)"
         return 어텐션F16(q, k, v, 조각, 묶음, 첫행, F16어텐션)
     q, k, v = (np.asarray(x, f32) for x in (q, k, v))
     n = q.shape[0]
