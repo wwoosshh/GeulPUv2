@@ -317,6 +317,10 @@ def main():
             else:
                 BF16일꾼 = v
             del 인자[i:i + 2]
+    if "--F16어텐션" in 인자:                   # GeulPUv2 텐서 코어 어텐션 A3-3 — 계약 2.3(커널생성 --빠른 --BF16 --F16어텐션 의 모듈) — 계열은 --계열
+        assert BF16길, "--F16어텐션 은 --BF16 과 함께(계약 2.3 은 16비트 파일의 빠른 모드)"
+        C.F16어텐션 = BF16계열
+        인자.remove("--F16어텐션")
     if "--어텐션" in 인자:                      # GeulPUv2 2b단계 — F1A 에뮬레이션 · ③b-1 — 8비트 KV 에뮬레이션(커널생성 --어텐션한자리 의 모듈)
         i = 인자.index("--어텐션")
         assert 인자[i + 1] in ("KV", "QKV", "KV8", "V8"), 인자[i + 1]
@@ -326,7 +330,7 @@ def main():
     g = GR.GGUF(gguf)
     결과 = {"자체시험": 자체시험(g)}
     if BF16길:
-        결과["BF16"] = {"계열": BF16계열, "일꾼": BF16일꾼}
+        결과["BF16"] = {"계열": BF16계열, "일꾼": BF16일꾼, "F16어텐션": C.F16어텐션}
     if "--자체시험만" in sys.argv:
         json.dump(결과, open(출력, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         return

@@ -243,6 +243,42 @@ Values, exp2, the tile and the merge are those of F2. After Qwen3's per-head nor
 one exponent per head (Q1E) the top-1 agreement of quality bar B″ fell short ([`문서/빠른어텐션.md`](../문서/빠른어텐션.md), step 1-4).
 The CPU reference sets `F2 = True` and `F2B = True`.
 
+### 2.3 Tensor-core attention — fast mode for 16-bit files (GeulPUv2, [`문서/텐서코어어텐션.md`](../문서/텐서코어어텐션.md))
+
+*A1 (2026-12-10) — the contract and its CPU reference. The kernels that compute it come in A3.*
+
+In fast mode for 16-bit files (BF16) whose linear layers use contract 1.4 (CUDA sm_80 and newer, 16-bit KV), this contract computes
+attention (head size 128) with the tensor cores' F16 products and float32 accumulation. As in 1.4, the bits differ between GPU families
+(they are the same within a family, and there is a CPU reference for each family).
+
+1. **F16**: queries, keys (after RoPE) and values are converted from float32 to F16 (round to nearest, ties to even — `cvt.rn.f16.f32`,
+   F16 subnormals kept). Keys and values are cached as those F16 values. If a finite value overflows to infinity (|x| ≥ 65,520), the
+   module's error cell is flagged (bit 4 — as in section 0, there are no silent values). The output of that computation is outside the
+   contract.
+2. **MMA**: as in 1.4 step 3 (the group size, F and z of families H and A). An F16 operand with |x| < 2⁻¹⁴ is written with e = −14 (F16
+   subnormals — bf16 and float32 use −126).
+3. **Score** (log₂ units): for each cell (query p, key t), starting from c = +0, the depth of 128 is taken in groups of 16, j = 0 … 7 in
+   order, c ← MMA(group j of q, group j of k_t, c), and s_t = c × c′ (c′ = 0x3E0293EE of 2.2). Masked keys (t > p) get −3 × 10³⁸.
+4. **Tile** (64 keys): m = max_t s_t, e_t = exp2(s_t − m) (2.2 step 4 — 0 for masked keys), l as in section 2 step 3 (integer sum).
+   P_t = F16(e_t) (the rounding of step 1 — e_t ≤ 1, so it never overflows).
+5. **Weighted sum**: for each cell (query, d), starting from U = +0, the tile's 64 keys are taken in groups of 16, i = 0 … 3 in order,
+   U ← MMA(group i of P, group i of v_d, U). Masked keys and keys past the end of the text contribute zero terms (P = 0).
+6. **Merge**: 2.2 step 6 with P = 1 — the group's first tile gives (M, L, O) = (m, l, U); for each following tile M′ = max(M, m),
+   α = exp2(M − M′), β = exp2(m − M′), L ← fma(l, β, L · α), O ← fma(U, β, O · α), M ← M′. Groups merge with section 3's formulas using
+   exp2. The output is O / L.
+7. **Path invariance**: an output cell depends only on its query and the keys and values, and the order of the groups is fixed, so
+   prompts, decode steps, speculative verification and rows batched from several requests give the same bits (within one family).
+
+- Float32 operations (c × c′, exp2, the merges and the division) follow rule R. Inputs are assumed to contain no NaN or infinity (1.4
+  step 5).
+- Unchanged: exact mode (section 2), 8-bit KV (2.1 and 2.2), quantized files, and sm_70 (V100) and Vulkan, which keep section 2.
+- Family A's f16 → float32 mma matched MMA-Sim's Ada model (ported to SPIR-V as an emulation) bit for bit in 134,217,728 outputs on an
+  RTX 4070 Ti (llama.cpp reproduction step 3-2 — [`문서/라마재현.md`](../문서/라마재현.md)). Family H's F16 MMA matched this reference bit for bit on the
+  H100: 524,288 `mma.sync` outputs, 4,194,304 `wgmma` outputs, the depth-128 score chain and the attention tile kernel over 1,024 tiles
+  (m, l and U) showed 0 differing bits, and `wgmma` = `mma.sync` on the same inputs (4,194,304 outputs — [`문서/텐서코어어텐션.md`](../문서/텐서코어어텐션.md)
+  'A2 — 결과', 2026-12-10).
+- The CPU reference is `정수계약.F16로 · F16넘침 · 텐서곱합` (`형식="f16"`) and `어텐션F16` (`F16어텐션 = "H"` or `"A"`).
+
 ## 3. Two-level merge (stage 13)
 
 Key tiles (64 positions each) are grouped (16 tiles = 1024 positions; group g covers positions [1024g, 1024g + 1024)):
@@ -769,6 +805,7 @@ steps of `--layer-lens`.
 | IQ4_XS (GeulPUv2 0.11.0, step 1-6c — [`시험/계약자체.py`](../시험/계약자체.py) · [`시험/판26.py`](../시험/판26.py) · [`시험/참조7B.py`](../시험/참조7B.py) · [`엔진/시험_7B.gl`](../엔진/시험_7B.gl)) | the CPU reference itself (values unpacked one by one from raw blocks — the formula of llama.cpp's dequantize_row_iq4_xs — and slow against BLAS); every IQ4_XS kernel variant of the KI module (row kernel, 11 tile variants, 3 row-tile variants, three epilogues, two embeddings, logits) with the real weights of two IQ4_XS files (Qwen3-0.6B requantized — one mixing in Q5_K · Q6_K, one with an IQ4_XS token table and output) and random and extreme activations, exact and fast modules, against the CPU reference; every row's logits of a whole model (three chat prompts + 16 generated tokens) against the CPU reference and the five paths, table steps of 2–8 rows, long context |
 | General path — 0.12.0 12-3b ([`시험/계약자체.py`](../시험/계약자체.py) · [`시험/참조7B.py`](../시험/참조7B.py)) | the 16-bit block weight conversion against exact rational arithmetic, `행렬곱16` against the contract's sentences transcribed in rational arithmetic (exact and fast, depth padded with zeros), bit equality of attention with a zero-padded head; the CPU reference (F16 · BF16 · F32, head 64, width 896) against llama.cpp's next-token distribution |
 | 16-bit block weight kernels — 0.12.0 12-3c-1 ([`시험/판16.py`](../시험/판16.py)) | every kernel variant of the `--W16` modules (exact and fast) — 11 tile kernels × two epilogues, the one-row kernel × three epilogues, `SwiGLU정수로`, the F16 · BF16 · F32 embeddings and their decode-graph variants (subnormal values included) — with random weights (sizes varying by row and block, zero blocks, values 2⁻²⁰ of the block maximum), random and extreme activations and extreme weights (blocks whose exponent is clipped at −98), up to the edges of 100 rows, 1,000 columns and depth 1,100 (zero-padded), against the CPU reference |
+| F16 tensor-core attention — GeulPUv2 tensor-core attention A1 and A2 ([`시험/계약자체.py`](../시험/계약자체.py) · [`재기/H100/f16비트.py`](../재기/H100/f16비트.py)) | the 2.3 CPU reference itself: `F16로` against the nearest exact rational (ties, subnormals, the overflow edge) and `F16넘침`; `텐서곱합` (`형식="f16"`, families H and A — F16 subnormals with exponent −14) against rational arithmetic transcribed term by term from the contract text; `어텐션F16` against a row-by-row transcription (diagonal tiles, the end of the text, two groups) and a row computed like a generation step. One hardware comparison (f16비트.py — H100, 2026-12-10): 8,976,384 outputs of single `mma.sync` and `wgmma` calls, depth-128 score chains, the attention tile kernel (1,024 tiles) and the shared-memory tile kernel (R = 1 and 2) — 0 differing bits, and `wgmma` = `mma.sync` on the same inputs (4,194,304 outputs) |
 | MoE — 0.12.0 12-3g-1 ([`시험/계약자체.py`](../시험/계약자체.py) · [`시험/참조35.py`](../시험/참조35.py) · [`시험/qwen35수학.py`](../시험/qwen35수학.py)) | top-k ties (−0 and +0 too), the softmax (fold over 32 strands), weights, sum and the router's fma chain against scalar computations copied from the contract text, one row's result independent of the other rows (the same bits however rows are picked and grouped); the CPU reference (Qwen3.6-35B-A3B Q4_K_M) against the math reference (fp64) and llama.cpp — next-token distributions and chosen experts |
 | MoE kernels — 0.12.0 12-3g-2 ([`시험/판MoE.py`](../시험/판MoE.py)) | the `--MoE Q8_0 · K` modules: `MoE라우팅` (ties, −0 and +0, experts spanning several tiles, empty experts), `MoE배치`, `MoE모으기`, every grouped tile kernel (11 variants × epilogues "" and SwiGLU정수 × Q8_0, Q4_K, Q5_K, Q6_K — 64 random experts; rows outside an expert's range stay untouched) and `MoE합`, then the MoE FFN chained through the GPU outputs, against the CPU reference |
 | Concurrent-request row kernels — 2026-11-23 ([`시험/판여럿.py`](../시험/판여럿.py)) | every `정수줄여럿` kernel of the Qwen3.5 k-quant modules (exact and fast — k-quant Q4_K, Q5_K, Q6_K × epilogues "", 잔차 and SwiGLU정수 where they fit in 48 KB of shared memory; classic Q8_0 "" and 잔차) at rows 1 … 8, with Qwen3.5-9B Q4_K_M's real weights (β and α included) and a made-up Q8_0 matrix for the edges (1,000 columns, depth 4,192), random and extreme activations, against the CPU reference (120 cases each); the server's 8 concurrent requests equal to the same requests alone (64 prompts × 256 tokens — tokens, top-20 log-probabilities and logit hashes) |
