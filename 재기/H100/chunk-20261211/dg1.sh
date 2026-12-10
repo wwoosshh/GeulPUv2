@@ -23,6 +23,8 @@ URL=http://127.0.0.1:$PORT
 MODSHA=d196b9fd84be5182
 mkdir -p $R/log
 cd $W || exit 1
+export GIT_CONFIG_GLOBAL=/tmp/woo-gitconfig          # 다른 사용자의 폴더도 git 이 읽게(ch1 · a34 와 같다 — 첫 띄움에서 빠뜨려 고정 판 확인이 멈췄다)
+git config --global --add safe.directory '*'
 say() { echo "[$(date -u +%T)] $*"; }
 gpu() { nvidia-smi --query-gpu=name,clocks.sm,power.draw,temperature.gpu --format=csv,noheader 2>&1 | head -1; }
 say "== 시작 · $(gpu)"
