@@ -3,13 +3,14 @@
 게이트 · 4.10 의 GDN · 4.11 의 MoE)에 계약 4.16(하이퍼커넥션 · QSA · n-gram 임베딩 — 계약/정수계약.py)을 더한 순전파. 층의 뜻은
 시험/qwen4수학.py 그대로이고, 연산마다 계약의 차례 · 반올림이다(문서/0.26.0.md).
 
-  python -I -X utf8 시험/참조qwen4.py <gguf> --수학 <폴더> <출력.json> [--채팅] [--일꾼 N]
+  python -I -X utf8 시험/참조qwen4.py <gguf> --수학 <폴더> <출력.json> [--채팅] [--일꾼 N] [--헤드일꾼 N]
   python -I -X utf8 시험/참조qwen4.py <gguf> --엔진 <시험_7B 출력 폴더> <출력.json>
 
 --수학 <폴더>: 시험/qwen4수학.py 가 남긴 토큰.json · 수학{i}.npy · 라마{i}.npy · 라우팅{i}.npy · 블록{i}.npy · 블록점수차{i}.npy 와 견준다 —
 계약의 손실 KL(수학 ‖ 계약) · 1위 일치, 같은 행의 KL(수학 ‖ llama.cpp), 고른 전문가 · QSA 블록이 수학 참조와 같은 비율(다른 (층, 행)은 수학
 참조의 점수 차와 함께). --채팅: 채팅 확인의 파일(채팅토큰.json · 채팅수학{i} · 채팅라마{i} …) — 판정은 답의 행(qwen4수학.py --chat 과 같은 행).
---일꾼 N: 경우마다 프로세스 하나(같은 파일을 메모리 맵으로 함께 읽는다).
+--일꾼 N: 경우마다 프로세스 하나(같은 파일을 메모리 맵으로 함께 읽는다). --헤드일꾼 N: GDN 의 순환과 어텐션을 헤드(묶음)마다
+프로세스 N 개로(헤드끼리 따로라 같은 비트 — 긴 경우는 토큰 차례의 GDN 순환이 시간의 대부분이다).
 --엔진 <폴더>(26-4): 시험_7B 가 남긴 경우{i}_토큰.bin · 경우{i}_로짓.bin(모든 행)과 계약의 순전파를 비트까지.
 """
 import json
@@ -31,7 +32,43 @@ import qwen4수학 as M4      # noqa: E402 — 설정(모델 의 메타데이터
 
 f32 = np.float32
 블록기록 = []            # QSA 층마다 [(경우의 행, 고른 블록 정렬)] — 수학 참조의 블록{i}.npy 와 견준다
+헤드일꾼 = 1             # --헤드일꾼 N: GDN 의 순환(계약 4.10 5 — 토큰 차례)과 어텐션을 헤드(묶음)마다 프로세스 하나로. 헤드끼리 따로라 같은 비트
+_헤드풀 = None
 _원가중전문가 = R35.가중전문가
+
+
+def _GDN한묶음(인자):
+    q, k, v, b, g = 인자
+    return C.GDN(q, k, v, b, g)[0]
+
+
+def _풀():
+    global _헤드풀
+    if _헤드풀 is None:
+        from concurrent.futures import ProcessPoolExecutor
+        _헤드풀 = ProcessPoolExecutor(헤드일꾼)
+    return _헤드풀
+
+
+def GDN나눠(q, k, v, β, γ):
+    """C.GDN 의 출력 o [T][H][128] — 헤드일꾼 > 1 이면 헤드를 묶음으로 나눠 프로세스마다 셈하고 헤드 차례로 잇는다."""
+    n = min(헤드일꾼, q.shape[1])
+    if n <= 1:
+        return C.GDN(q, k, v, β, γ)[0]
+    쪽 = np.array_split(np.arange(q.shape[1]), n)
+    return np.concatenate(list(_풀().map(_GDN한묶음, [(q[:, s], k[:, s], v[:, s], β[:, s], γ[:, s]) for s in 쪽])), 1)
+
+
+def _어텐션한헤드(인자):
+    q, k, v, 눈금, 선택 = 인자
+    return C.어텐션(q, k, v, 눈금=눈금, 선택=선택)
+
+
+def 어텐션나눠(일들):
+    """헤드마다의 C.어텐션 — 헤드일꾼 > 1 이면 헤드마다 프로세스(헤드끼리 따로라 같은 비트)."""
+    if 헤드일꾼 <= 1:
+        return [_어텐션한헤드(a) for a in 일들]
+    return list(_풀().map(_어텐션한헤드, 일들))
 
 
 def _가중전문가(g, name, e):
@@ -127,7 +164,7 @@ def 어텐션층(g, m, l, h, 경우, 시작, cos, sin):
                 c = (t + 1) // bs
                 if c > 한도:
                     기록.append((si, t, np.nonzero(선택[t, :c * bs:bs])[0].astype(np.int16)))
-        ys.append(np.concatenate([C.어텐션(qh[a], kh[a // G_], vh[a // G_], 눈금=눈금, 선택=선택) for a in range(H)], 1))
+        ys.append(np.concatenate(어텐션나눠([(qh[a], kh[a // G_], vh[a // G_], 눈금, 선택) for a in range(H)]), 1))
     if qsa:
         블록기록.append(기록)
     y = C.게이트(np.concatenate(ys, 0), gate)
@@ -164,9 +201,9 @@ def GDN층(g, m, l, h, 경우, 시작):
         yc = C.실루(C.합성곱4(qkv[a0:a1], cw)[0])
         qn = C.곱(C.L2정규화(yc[:, :kd], eps, d), C.눈금128)
         kn = C.L2정규화(yc[:, kd:2 * kd], eps, d)
-        o, _ = C.GDN(np.ascontiguousarray(qn.reshape(T, Hk, d)[:, 짝]), np.ascontiguousarray(kn.reshape(T, Hk, d)[:, 짝]),
-                     np.ascontiguousarray(yc[:, 2 * kd:]).reshape(T, Hv, d), C.시그모이드(bb[a0:a1]),
-                     C.적힌지수(C.곱(C.소프트플러스(C.더(aa[a0:a1], dt[None, :])), A_[None, :])))
+        o = GDN나눠(np.ascontiguousarray(qn.reshape(T, Hk, d)[:, 짝]), np.ascontiguousarray(kn.reshape(T, Hk, d)[:, 짝]),
+                    np.ascontiguousarray(yc[:, 2 * kd:]).reshape(T, Hv, d), C.시그모이드(bb[a0:a1]),
+                    C.적힌지수(C.곱(C.소프트플러스(C.더(aa[a0:a1], dt[None, :])), A_[None, :])))
         o = C.머리정규화(np.ascontiguousarray(o).reshape(T, Hv * d), nw, eps, d)
         os_.append(C.곱(o, C.시그모이드(zg[a0:a1])))
     return R7.곱(np.concatenate(os_, 0), R7.가중(g, p + "ssm_out.weight"), z0(m.D))
@@ -202,7 +239,8 @@ def 로그소프트맥스(x):
 
 def _한경우(인자):
     """경우 하나(프로세스 하나) — 계약의 순전파와 수학 참조 · llama.cpp 의 비교(로짓은 돌려보내지 않는다)."""
-    gguf, 폴더, 앞, i, S, 답, 말 = 인자
+    global 헤드일꾼
+    gguf, 폴더, 앞, i, S, 답, 말, 헤드일꾼 = 인자
     g = GR.GGUF(gguf)
     m = M4.모델(gguf)
     R35.라우팅기록.clear()
@@ -255,10 +293,10 @@ def _한경우(인자):
 def 수학대조(gguf, 폴더, 출력, 채팅, 일꾼):
     if 채팅:
         경우 = json.load(open(os.path.join(폴더, "채팅토큰.json"), encoding="utf-8"))["경우"]
-        일들 = [(gguf, 폴더, "채팅", i, ids, (P - 1, len(ids) - 1), 일꾼 <= 1) for i, (ids, P) in enumerate(경우)]
+        일들 = [(gguf, 폴더, "채팅", i, ids, (P - 1, len(ids) - 1), 일꾼 <= 1, 헤드일꾼) for i, (ids, P) in enumerate(경우)]
     else:
         토큰들 = json.load(open(os.path.join(폴더, "토큰.json"), encoding="utf-8"))["토큰"]
-        일들 = [(gguf, 폴더, "", i, ids, None, 일꾼 <= 1) for i, ids in enumerate(토큰들)]
+        일들 = [(gguf, 폴더, "", i, ids, None, 일꾼 <= 1, 헤드일꾼) for i, ids in enumerate(토큰들)]
     t0 = time.time()
     if 일꾼 > 1:
         from concurrent.futures import ProcessPoolExecutor
@@ -309,18 +347,26 @@ def 엔진대조(gguf, 폴더, 출력):
 
 
 def main():
+    global 헤드일꾼
     sys.stdout.reconfigure(encoding="utf-8")
-    인자 = [a for a in sys.argv[1:] if not a.startswith("--")]
-    gguf = 인자[0]
-    값 = lambda 이름: sys.argv[sys.argv.index(이름) + 1]               # noqa: E731
-    if "--엔진" in sys.argv:
-        폴더 = 값("--엔진")
-        엔진대조(gguf, 폴더, [a for a in 인자[1:] if a != 폴더][0])
+    옵, 남, a = {}, [], sys.argv[1:]
+    k = 0
+    while k < len(a):
+        if a[k] in ("--수학", "--엔진", "--일꾼", "--헤드일꾼"):          # 값을 받는 옵션
+            옵[a[k]] = a[k + 1]
+            k += 2
+        elif a[k].startswith("--"):
+            옵[a[k]] = True
+            k += 1
+        else:
+            남.append(a[k])
+            k += 1
+    gguf, 출력 = 남[0], 남[1]
+    헤드일꾼 = int(옵.get("--헤드일꾼", 1))
+    if "--엔진" in 옵:
+        엔진대조(gguf, 옵["--엔진"], 출력)
         return
-    폴더 = 값("--수학")
-    일꾼 = int(값("--일꾼")) if "--일꾼" in sys.argv else 1
-    출력 = [a for a in 인자[1:] if a not in (폴더, str(일꾼))][0]
-    수학대조(gguf, 폴더, 출력, "--채팅" in sys.argv, 일꾼)
+    수학대조(gguf, 옵["--수학"], 출력, "--채팅" in 옵, int(옵.get("--일꾼", 1)))
 
 
 if __name__ == "__main__":
