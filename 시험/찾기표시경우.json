@@ -1,5 +1,5 @@
 {
- "출처": "2026-10-30 조사(E:/geulpu-work/compat — fetch_trend.py 가 받은 Hugging Face 트렌딩 상위 200 GGUF 저장소, t1030_rows.json 의 판정 block). expect: accepted(받는 파일 있음) · check(크기 규칙으로 모름) · arch(미지원 구조) · quant(받는 형식 없음) · quant(UD-only, unverified) · split-only · no-arch · clip-arch · nonllm(텍스트 LLM 아님). 조사 때 gemma4-31B-unverified 였던 둘은 0.24.0 에서 accepted 로 바꿨다(Gemma 4 31B 를 원격 서버의 H100 에서 확인 — 2026-11-11). archs: 서버 --구조들 의 archs(시험/찾기표시.py --엔진 이 엔진과 견준다) added: 조사 뒤에 더한 저장소 — 0.24.0 의 Gemma 3 여섯(2026-11-10 의 Hugging Face 메타데이터. 4B · 12B · 27B · 같은 크기의 미세조정과 1B · 270M(Q8_0 파일만 실행) — 모두 accepted) 0.24.0 의 24-5 — 조사 때 gemma4-PLE(E2B · E4B — 엔진이 받지 않던 변형)였던 일곱은 accepted 여섯 · quant(UD-only, unverified) 하나로 바꿨다(E2B · E4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, unsloth 의 Q4_K_M 둘로 확인. 그 밖의 저장소는 같은 크기 · 파일 이름의 규칙으로). added 에 unsloth/gemma-4-E2B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.24.0 의 24-5 — 조사 때 gemma4-MoE(26B-A4B — 엔진이 받지 않던 변형)였던 넷은 accepted 둘 · quant(UD-only, unverified) 둘로 바꿨다(26B-A4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, lmstudio-community 의 Q4_K_M 으로 확인). added 에 lmstudio-community/gemma-4-26B-A4B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터).",
+ "출처": "2026-10-30 조사(E:/geulpu-work/compat — fetch_trend.py 가 받은 Hugging Face 트렌딩 상위 200 GGUF 저장소, t1030_rows.json 의 판정 block). expect: accepted(받는 파일 있음) · check(크기 규칙으로 모름) · arch(미지원 구조) · quant(받는 형식 없음) · quant(UD-only, unverified) · split-only · no-arch · clip-arch · nonllm(텍스트 LLM 아님). 조사 때 gemma4-31B-unverified 였던 둘은 0.24.0 에서 accepted 로 바꿨다(Gemma 4 31B 를 원격 서버의 H100 에서 확인 — 2026-11-11). archs: 서버 --구조들 의 archs(시험/찾기표시.py --엔진 이 엔진과 견준다) added: 조사 뒤에 더한 저장소 — 0.24.0 의 Gemma 3 여섯(2026-11-10 의 Hugging Face 메타데이터. 4B · 12B · 27B · 같은 크기의 미세조정과 1B · 270M(Q8_0 파일만 실행) — 모두 accepted) 0.24.0 의 24-5 — 조사 때 gemma4-PLE(E2B · E4B — 엔진이 받지 않던 변형)였던 일곱은 accepted 여섯 · quant(UD-only, unverified) 하나로 바꿨다(E2B · E4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, unsloth 의 Q4_K_M 둘로 확인. 그 밖의 저장소는 같은 크기 · 파일 이름의 규칙으로). added 에 unsloth/gemma-4-E2B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.24.0 의 24-5 — 조사 때 gemma4-MoE(26B-A4B — 엔진이 받지 않던 변형)였던 넷은 accepted 둘 · quant(UD-only, unverified) 둘로 바꿨다(26B-A4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, lmstudio-community 의 Q4_K_M 으로 확인). added 에 lmstudio-community/gemma-4-26B-A4B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.26.0 26-4 — 엔진이 qwen4exp(Qwen4 · Qwen3.8-Flash-Next 의 구조)를 받게 되어, 조사 때 arch 였던 그 구조의 저장소 18 개를 지금의 판정으로 바꿨다(분할 파일만 → split-only · 받는 형식의 파일 없음 → quant · 크기 규칙으로 모름 → check).",
  "archs": [
   {
    "name": "qwen2",
@@ -102,6 +102,15 @@
    "quants": [
     "Q8_0",
     "K"
+   ]
+  },
+  {
+   "name": "qwen4exp",
+   "vulkan_reason": "Qwen4는 아직 CUDA(NVIDIA GPU)에서만 실행합니다.",
+   "exact_only": true,
+   "quants": [
+    "K",
+    "W16"
    ]
   }
  ],
@@ -325,7 +334,7 @@
     "mtp-Qwen3.8-Flash-Next-Q8_0.gguf",
     "mtp-q2_0.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "unsloth/flint-GGUF",
@@ -492,7 +501,7 @@
     "Qwen3.8-Flash-Next-Uncensored-Q8_0-MTP-00005-of-00005.gguf",
     "mmproj-Qwen3.8-Flash-Next-Uncensored-F16.gguf"
    ],
-   "expect": "arch"
+   "expect": "check"
   },
   {
    "id": "huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF",
@@ -574,7 +583,7 @@
     "Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf",
     "mmproj-Qwen3.8-Flash-Next-BF16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF",
@@ -766,7 +775,7 @@
     "IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00002-of-00002.gguf",
     "mmproj-Qwen3.8-Flash-Next-BF16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "huihui-ai/Huihui-DeepSeek-V4.1-Flash-1017-abliterated-GGUF",
@@ -1037,7 +1046,7 @@
     "mmproj-F16.gguf",
     "mtp-Qwen3.8-Flash-Next-draft.gguf"
    ],
-   "expect": "arch"
+   "expect": "quant"
   },
   {
    "id": "DavidAU/Qwen3.8-Flash-Next-Abliterated-Uncensored-Turbo-Brilliance-50x-Reasoning-Instruct-GSQ-RCO-GGUF",
@@ -1052,7 +1061,7 @@
     "Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S-00002-of-00002.gguf",
     "mmproj-Qwen3.8-Flash-Next-BF16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "LiquidAI/LFM3-VL-2B-GGUF",
@@ -1417,7 +1426,7 @@
     "mmproj-F16.gguf",
     "mtp-Qwen3.8-Flash-Next-Q8_0.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "alesha-pro/Qwen3.8-Flash-Next-abliterated-GSQ-RCO-Strata-GGUF",
@@ -1489,7 +1498,7 @@
     "unsloth-UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00005-of-00006.gguf",
     "unsloth-UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00006-of-00006.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "gradium/phonon-40m-en",
@@ -1695,7 +1704,7 @@
     "Qwen3.8-Flash-Next-Gyro-Coder-L-TQ3_0.gguf",
     "Qwen3.8-Flash-Next-Gyro-Coder-TQ2_0.gguf"
    ],
-   "expect": "arch"
+   "expect": "quant"
   },
   {
    "id": "LiquidAI/LFM3-Audio-2B-GGUF",
@@ -1799,7 +1808,7 @@
     "mtp-Qwen3.8-Flash-Next-Q8_0.gguf",
     "mtp-q2_0.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "yuxinlu1/gemma-4-12B-agentic-fable5-composer2.5-v2-3.5x-tau2-GGUF",
@@ -1984,7 +1993,7 @@
     "Swift-1.5-Qwen3.8-Flash-Next-Heretic-V2-IQ4_NL-00007-of-00008.gguf",
     "Swift-1.5-Qwen3.8-Flash-Next-Heretic-V2-IQ4_NL-00008-of-00008.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "unsloth/Mistral-Large-4-1T-A52B-GGUF",
@@ -3326,7 +3335,7 @@
     "imatrix-swiftfn-v1mix.gguf",
     "mmproj-Swift-Qwen3.8-Flash-Next-BF16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "agentionai/Qwen3.8-Flash-Next-Gyro-abliterated-Huihui-GGUF",
@@ -3343,7 +3352,7 @@
     "mmproj-F16.gguf",
     "mtp-Qwen3.8-Flash-Next-draft.gguf"
    ],
-   "expect": "arch"
+   "expect": "quant"
   },
   {
    "id": "openbmb/MiniCPM-V-4.7-35B-A3B-gguf",
@@ -3519,7 +3528,7 @@
    "files": [
     "RVN-Qwen3.8-Flash-Next-IQ3_S-merged.gguf"
    ],
-   "expect": "arch"
+   "expect": "quant"
   },
   {
    "id": "OS-Software/Ternary-Bonsai-2-27B-Uncensored-Heretic-v2-GGUF",
@@ -4104,7 +4113,7 @@
     "mmproj-Groot-65B-A6B-261023-BF16.gguf",
     "mtp-Groot-65B-A6B-261023-BF16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "Abiray/Qwen3.8-Flash-Next-Orca-Abliterated-GSQ-RCO-Coder-GGUF",
@@ -4119,7 +4128,7 @@
     "IQ1_M/Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00002-of-00002.gguf",
     "mmproj-Qwen3.8-Flash-Next-BF16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "boro64/Ternary-Nemotron-3.5-Lightning-30B-A3B-GGUF",
@@ -5268,7 +5277,7 @@
     "unsloth-UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00003-of-00004.gguf",
     "unsloth-UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF",
@@ -5482,7 +5491,7 @@
     "ThinkingCap-Qwen3.8-Flash-Next-Q8_0-00008-of-00008.gguf",
     "mmproj-ThinkingCap-Qwen3.8-Flash-Next-f16.gguf"
    ],
-   "expect": "arch"
+   "expect": "split-only"
   },
   {
    "id": "LyJonathan/MiniMax-M3.1-Flash-GGUF",
