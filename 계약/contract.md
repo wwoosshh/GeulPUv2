@@ -595,6 +595,60 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
    10⁻¹¹ against the math reference on a synthetic file) with their order fixed. CPU reference: [`시험/참조inkling2.py`](../시험/참조inkling2.py)
    (`블록섞기` · `반복제어` · `짧은합성곱` · `L2클립` · `로그스케일` · `상대편향표` · `SITU` in `계약/정수계약.py`, and the bias and sink of
    `어텐션`), math reference: [`시험/inkling2수학.py`](../시험/inkling2수학.py), synthetic file: [`시험/합성inkling2.py`](../시험/합성inkling2.py).
+16. **Qwen4** (0.26.0 26-1 — architecture `qwen4exp`: Qwen4-35B-A3B, [`문서/0.26.0.md`](../문서/0.26.0.md)): the Qwen3.5 · 3.6 MoE of 9 · 10 · 11
+   with hyper-connections, QSA (sparse attention) and n-gram embeddings added. Width D, n_h = `hyper_connection.count` (4) residual streams, rank
+   r = `hyper_connection.low_rank`. Matrix products follow section 1 (BF16 · F16 · F32 matrices — the indexer projections among them — as 16-bit
+   blocks of 1.3), RMSNorm follows 1, σ follows 9, SiLU is the s of 3, and eps is `attention.layer_norm_rms_epsilon`.
+   1. **Streams**: the residual is n_h streams x_s (n_h · D values per row — stream s holds [s · D, (s + 1) · D)). All start as the embedding
+      (the file's value).
+   2. **Mix** (prefix = `blk.l.hc_attn` · `blk.l.hc_ffn` · `output_hc`): n_s = RMSNorm(x_s; the s-th D values of `prefix_norm`) (1 per stream — the
+      weight is the GGUF value, which the converter folded to 1 + w), z = `prefix_down_inject` · n (section 1 — the first r rows are down, the
+      last n_h rows inject; separate `prefix_down` · `prefix_inject` matrices give the same two), lo = SiLU(z_down · (1/n_h)) (one multiplication —
+      exact for n_h = 4), g = σ(`prefix_up` · lo), p = g₀ ⊙ n₀ (one multiplication) then in stream order p ← fma(g_s, n_s, p), block input =
+      p · (1/n_h) (one multiplication).
+   3. **Inject**: w_s = 2 · σ(z_inject,s · (1/n_h)) (multiplication · σ · multiplication — 2 and 1/4 are exact); the block output y is added per
+      stream as x_s ← fma(w_s, y, x_s).
+   4. **Layer**: (the addition of 8 · 9 in the n-gram layer) → mix(`hc_attn`) → token mixer (10 in GDN layers; 9 with the QSA of 5 · 6 · 7 below in
+      full-attention layers) → inject → mix(`hc_ffn`) → MoE (11) → inject. There is no separate RMSNorm (`attn_norm` · `post_attention_norm`).
+      GDN splits the merged matrices `attn_qkv_gate` = [qkv | z] and `ssm_beta_alpha` = [β | α] (section 1 works per output column, so a merged
+      matrix gives the same columns as separate ones), and the output gate of 10.6 is σ(z) (σ of 9) instead of SiLU(z). MTP layers (the last
+      `nextn_predict_layers` layers) are not computed.
+   5. **QSA — block keys** (full-attention layers — block size b = the layer's `attention.compress_ratios` value, 4): raw key k = `indexer.k_proj`
+      · h (section 1 — one head of size h_i = `attention.indexer.key_length`). For each complete block c (tokens b · c … b · c + b − 1): a = k₀ + k₁
+      (one addition), then in token order a ← a + k_j, k̄ = a · (1/b) (one multiplication — exact for b = 4), k̂_c = RoPE(RMSNorm(k̄;
+      `indexer.k_norm`)) (the head norm of 6, the RoPE of 2 at position b · c — the first `rope.dimension_count` dimensions only). The last,
+      incomplete block gets no key.
+   6. **QSA — scores and selection**: indexer queries q = RoPE(RMSNorm(`indexer.q_proj` · h; `indexer.q_norm`)) (6 · 2 per head, H_i =
+      `attention.indexer.head_count` heads). Score of row (position p) and block c: for each head j, q_j and k̂_c are converted to the two digits of
+      section 2 (16-bit blocks — one exponent per 32 values) and scored with formula 1 of the stage 9 contract (exact integer sum per 32-block →
+      one rounding, × 2^(E_q − 13) · 2^(E_k − 13) — multiplication · fma in ascending block order) giving s_j; r_j = s_j if s_j > 0 else +0,
+      r = r₀ + r₁ + … (additions in head order), score = r · fp32(1/√h_i) (one multiplication). Selection: of the n_c = ⌊(p + 1)/b⌋ complete
+      blocks, the first K/b by descending score (K = `attention.indexer.top_k`, 2,048 — equal scores take the smaller index first, the rule of
+      11.3; all of them when n_c ≤ K/b), plus the tokens of the incomplete block [b · n_c, p]. With at most K + b − 1 (2,051) tokens up to
+      position p, every key is selected (the same as plain attention).
+   7. **QSA — attention**: in the attention of sections 2 · 3, an unselected key of a row is treated like a key outside the window of 12.2 — it
+      is left out of the score, maximum, sum and weighted sum; tiles and groups in which the row selected no key are skipped, and the first tile ·
+      first group with a selected key gives the row's initial value. Tiles and groups stay split by key position (a decode kernel that reads only
+      the selected blocks gives the same bits when it merges in this order).
+   8. **n-gram embedding — rows** (the layers of `ple.layers`): the context of row p is c₀ = token_p, c_j = token_(p−j) (j = 1 … n − 1,
+      n = `ple.ngram_size`) — going back, an EOS (`ple.eos_token_id`) and everything before it read as EOS (the row's own EOS does not cut its
+      context), and positions before the sequence start read as EOS too. For each order m = 2 … n, h_m = (c₀ · u₀) XOR … XOR (c_(m−1) · u_(m−1))
+      (unsigned 64-bit products — u = `ple.layer_multipliers`; the file's values keep the products below 2⁶³), and head i = (m − 2) ·
+      `ple.heads_per_ngram` + g takes row h_m mod `ple.head_vocab_sizes`_i + `ple.head_offsets`_i. e = those rows of `per_layer_token_embd` in
+      head order (the file's values — q · d for Q5_0 · Q8_0, exact).
+   9. **n-gram embedding — gate and convolution**: key = per-stream RMSNorm(`ple_key` · e; `ple_norm_key`), value = `ple_value` · e (section 1),
+      query = per-stream RMSNorm(x; `ple_norm_query`). The score of stream s is z_s = key_s · query_s (the thread partial sums of the RMSNorm of 1 —
+      one rounding per multiplication and addition, halving merges) · fp32(1/√D) (1 ÷ sqrt(fp32(D)) — one multiplication), a = sqrt(max(|z|,
+      fp32(10⁻⁶))), u = a if z > 0, −a if z < 0, +0 if z = ±0, gate = σ(u), v_s = gate_s · value (one multiplication). r = per-stream RMSNorm(v;
+      `ple_norm_conv`), then a convolution per channel (K = `ple.conv_kernel` taps, n positions apart — `ple_conv1d` [channel][tap], tap 0 the
+      oldest token): y = w₀ · r_(t−(K−1)·n) (one multiplication), then for j = 1 … K − 1 in order y ← fma(w_j, r_(t−(K−1−j)·n), y) (rows before t
+      come from the sequence's state — zero at the start), and x_s ← x_s + (v_s + SiLU(y_s)) (two additions — the parenthesis first).
+   10. **End**: mix(`output_hc` — no inject) → logits = `output` · x (section 1). There is no separate `output_norm`.
+   This is transformers' `models/qwen4_exp` · `models/qwen4_moe` (main 4d70fa3) and llama.cpp's `src/models/qwen4exp.cpp` (b13146 — KL 10⁻⁹
+   against the math reference on a synthetic file) with their order fixed. CPU reference: [`시험/참조qwen4.py`](../시험/참조qwen4.py) (`흐름정규화` ·
+   `흐름섞기` · `흐름주입무게` · `흐름더하기` · `블록평균` · `QSA점수` · `QSA고르기` · `엔그램행` · `PLE게이트` · `팽창합성곱` in
+   `계약/정수계약.py`, and the selection of `어텐션`), math reference: [`시험/qwen4수학.py`](../시험/qwen4수학.py), synthetic file:
+   [`시험/합성qwen4.py`](../시험/합성qwen4.py).
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 
@@ -814,6 +868,7 @@ steps of `--layer-lens`.
 | Gemma 4 E2B · E4B — 0.24.0, stage 24-5 ([`시험/계약자체.py`](../시험/계약자체.py) · [`시험/참조gemma4.py`](../시험/참조gemma4.py) · [`시험/gemma4수학.py`](../시험/gemma4수학.py)) | the bits of the constants c_h, c_p (n = 256) and sqrt(fp32(1,536)) (the values of llama.cpp's fp32 expressions); the per-layer input (PLE) against a computation copied from the contract text; the contract's formula equals llama.cpp's folded one (double precision); the layer a KV-sharing layer reads (the layer patterns of the E2B and E4B); the math reference (gemma-4-E2B-it and E4B-it Q4_K_M) against llama.cpp — next-token distributions on chat answers and on text; the CPU reference (E2B) against the math reference |
 | Gemma 4 26B-A4B — 0.24.0, stage 24-5 ([`시험/계약자체.py`](../시험/계약자체.py) · [`시험/참조gemma4.py`](../시험/참조gemma4.py) · [`시험/gemma4수학.py`](../시험/gemma4수학.py)) | the bits of the constant c_r (width 2,816 — the value of llama.cpp's fp32 expression and the correctly rounded 1/√width); the router input's weights and the per-expert scale of the weights against a computation copied from the contract text; the math reference (gemma-4-26B-A4B-it Q4_K_M) against llama.cpp — next-token distributions on chat answers and on text; the CPU reference against the math reference, and the experts picked in each layer |
 | Inkling 2 — 0.25.0, stage 25-1 ([`시험/계약자체.py`](../시험/계약자체.py) · [`시험/참조inkling2.py`](../시험/참조inkling2.py) · [`시험/inkling2수학.py`](../시험/inkling2수학.py) · [`시험/합성inkling2.py`](../시험/합성inkling2.py)) | the constants 1 ÷ sqrt(fp32(n)) (n = 5, 9, 2,304) are the correctly rounded 1/√n; the log and τ against the contract's sentence and the exact ln (within 2 ulp, exactly 1 below the floor); L2-norm clipping, the relative-position-bias table, the short convolution (static, dynamic, continuing the state), the block attention residual, the loop control and SITU against the contract's sentence per element (bits); the attention's bias and sink (without them the earlier contract unchanged, a tiny sink bit-identical to no sink, within 2⁻⁹ of fp64). On a synthetic file (random weights) the math reference equals llama.cpp b12662 (KL 10⁻¹¹) and the contract is at KL 10⁻⁵ from the math reference |
+| Qwen4 — 0.26.0, stage 26-1 ([`시험/계약자체.py`](../시험/계약자체.py) · [`시험/참조qwen4.py`](../시험/참조qwen4.py) · [`시험/qwen4수학.py`](../시험/qwen4수학.py) · [`시험/합성qwen4.py`](../시험/합성qwen4.py)) | the stream norm, mix, inject weight and addition, the block mean, the indexer score, the PLE gate and the dilated convolution against the contract's sentence per element (bits); the QSA selection (every key up to 2,051 tokens, the budget, the order of equal scores); the selected attention (a window mask equals the window, all keys equal no selection, changing unselected keys keeps the bits); the n-gram rows against transformers' formula and in chunks. On a synthetic file (random weights) the math reference equals llama.cpp b13146 (KL 10⁻⁹), the contract is at KL 5 × 10⁻⁸ from the math reference, and the chosen experts and QSA blocks all match |
 | Log-probabilities (stage 38 — [`시험/로그확률38.py`](../시험/로그확률38.py) · [`시험/로그확률서버38.py`](../시험/로그확률서버38.py)) | the geul version (many rows at once and one at a time) against the Python reference — target logprob, entropy and top 20 of synthetic and real logit rows; the reference computed from the logit rows the server recorded (generation steps and echo rows) against the response values, and the rows' FNV hashes; the same tokens scored with echo (cache on and off) against the values from generation; concurrent against one at a time; CUDA against Vulkan |
 | Layer lens (#96 — [`시험/렌즈.py`](../시험/렌즈.py) · [`도구/repro_check.py`](../도구/repro_check.py) `--layer-lens`) | the server's per-layer (all L layers) logit hash, target logprob, entropy, top k and rank against the CPU reference (5.3); the last layer against the echo values of the same response; the echo of the lens path (the plan path, also for four rows or fewer) against the echo of the whole answer without the lens; CUDA against Vulkan (exact); refusals (no echo, echo_from at the end, top_k 21, wrong type); inside the CPU reference, the last layer against the final logits |
 | Jacobian lens (#96 phase 2 — [`시험/계약자체.py`](../시험/계약자체.py) · [`시험/렌즈.py`](../시험/렌즈.py) `--jlens` · [`도구/repro_check.py`](../도구/repro_check.py) `--jlens`) | the server's per-layer jacobian_lens (logit hash, 5.2 values, rank) against the CPU reference (5.4 — the same J file), the layer_lens of a response that asked for J against one that did not (bits), the last layer against the logit lens's last layer, CUDA against Vulkan (exact), refusal (wrong type of jacobian); J곱 (item 2 of 5.4) against the contract's sentences carried out element by element — the ordered double sum and the rule-R rounding of the exact rational (subnormal halves, −0, 65504, a cancellation whose result depends on the order, values around the 2⁻¹²⁶ threshold), one row at a time against all rows at once, u = x (bits) when J is the identity; the J file (safetensors): write and read, a file built by hand from the specification, refusal of wrong files; in repro_check, the last layer against the final logits |

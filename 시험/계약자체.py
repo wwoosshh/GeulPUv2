@@ -26,6 +26,9 @@
      하드웨어 출력(시험/bf16텐서경우.json — H100 · RTX 4070 Ti), 행렬곱BF16 의 열 청크 · 다른 행 · 0 채우기
   16. 텐서 코어 어텐션 계약 2.3(GeulPUv2 텐서 코어 어텐션 A1): F16로 대 정확한 유리수 · F16넘침, 텐서곱합(F16 피연산자, 계열 H · A) 대 계약
      문장을 항 하나씩 옮긴 유리수 셈, 어텐션F16 대 계약 문장을 행 하나씩 옮긴 계산(그룹 둘), 한 행을 생성 스텝처럼 따로 셈해도 같은 비트
+  17. Qwen4 의 계약 4.16(0.26.0 26-1): 흐름 정규화 · 섞기 · 주입 무게 · 더하기 · 블록 평균 · 인덱서 점수 · PLE 게이트 · 간격 있는 합성곱 대
+     계약 문장(칸 하나씩), QSA 고르기(2,051 토큰까지는 모든 키 · 예산 · 같은 점수의 차례), 선택한 어텐션(창의 마스크 = 창, 모든 키 = 선택 없음,
+     고르지 않은 키를 바꿔도 같은 비트), n-gram 행 대 transformers 의 식을 옮긴 계산 · 청크로 나눠도 같은 행
 활성값은 블록마다 크기가 다르게(2^−20 … 2^20) 하고, 0 인 블록 · 최댓값이 2 의 거듭제곱인 블록을 섞는다.
 
   python -I -X utf8 시험/계약자체.py
@@ -1538,6 +1541,189 @@ def 시험_F16어텐션(r):
     print(f"(기록) 계약 2.3 — 같은 입력(위치 1,100 의 끝 행 64)에서 계열 H 와 A 가 다른 칸 {차} / {얻은것[(1100, 'H')].size}", flush=True)
 
 
+def _엔그램_tf(토큰, 앞토큰, 곱수, 시작, 크기, eos, 헤드):
+    """transformers 의 Qwen4ExpTextNGramEmbedding.forward(_shift_right_ignore_eos · 곱 · XOR · remainder)를 numpy int64 로 옮긴 것 — 엔그램행 의
+    대조용(같은 정수 식의 다른 구현)."""
+    n = len(곱수)
+    역사 = np.array(list(앞토큰) + list(토큰), np.int64)[None, :]
+    L = 역사.shape[1]
+    위치 = np.arange(L)
+    eos위치 = np.where(역사 == eos, 위치, -1)
+    앞eos = np.concatenate([np.full((1, 1), -1), np.maximum.accumulate(eos위치, 1)[:, :-1]], 1)
+    구간위치 = 위치[None, :] - (앞eos + 1)
+    밀린 = []
+    for 밀기 in range(n):
+        원 = 위치 - 밀기
+        모음 = 역사[:, np.maximum(원, 0)]
+        밀린.append(np.where((구간위치 >= 밀기) & (원[None, :] >= 0), 모음, eos))
+    덩이 = []
+    for m in range(2, n + 1):
+        섞 = 밀린[0] * np.int64(곱수[0])
+        for j in range(1, m):
+            섞 = np.bitwise_xor(섞, 밀린[j] * np.int64(곱수[j]))
+        a, b = (m - 2) * 헤드, (m - 1) * 헤드
+        덩이.append(np.remainder(섞[..., None], np.asarray(크기[a:b], np.int64)[None, None, :]) + np.asarray(시작[a:b], np.int64)[None, None, :])
+    return np.concatenate(덩이, -1)[0, n - 1:]
+
+
+def 시험_qwen4(r):
+    """0.26.0 26-1 — 계약 4.16(Qwen4): 하이퍼커넥션 · QSA · n-gram 임베딩의 함수 대 계약 문장(칸 하나씩), 고르기 · 선택한 어텐션의 성질,
+    n-gram 행 대 transformers 의 식."""
+    흐름, D, R = 4, 64, 5
+    x = (r.standard_normal((R, 흐름 * D)) * r.uniform(0.01, 8, (R, 1))).astype(f32)
+    w = r.uniform(0.5, 1.5, 흐름 * D).astype(f32)
+    n = C.흐름정규화(x, w, 흐름)
+    따로 = np.concatenate([C.rms정규화(x[:, s * D:(s + 1) * D], w[s * D:(s + 1) * D]) for s in range(흐름)], 1)
+    확인("계약 4.16 — 흐름정규화 = 흐름마다 RMSNorm(가중치의 그 흐름 칸)", 다른칸(n, 따로) == 0)
+    g = C.시그모이드((r.standard_normal((R, 흐름 * D)) * 3).astype(f32))
+    m = C.흐름섞기(n, g, 흐름)
+    문장 = np.empty((R, D), f32)
+    for i in range(R):
+        for c in range(D):
+            p = C.곱(g[i, c], n[i, c])
+            for s in range(1, 흐름):
+                p = C.fma32(g[i, s * D + c], n[i, s * D + c], p)
+            문장[i, c] = C.곱(p, f32(0.25))
+    항 = g.astype(np.float64).reshape(R, 흐름, D) * n.astype(np.float64).reshape(R, 흐름, D)
+    상대 = float(np.max(np.abs(m - 항.mean(1)) / (np.abs(항).mean(1) + 1e-30)))      # 부호가 섞인 합 — 항의 크기(|항| 의 평균)에 견준다
+    확인("계약 4.16 — 흐름섞기 대 계약 문장(곱 → 곱해더하기 차례 → × 1/4), fp64 평균과의 차이가 |항| 평균의 2⁻²⁰ 안",
+         다른칸(m, 문장) == 0 and 상대 < 2.0 ** -20, f"{상대:.1e}")
+    z = (r.standard_normal((R, 흐름)) * 6).astype(f32)
+    wi = C.흐름주입무게(z, 흐름)
+    문장 = np.array([[C.곱(C.시그모이드(np.array([C.곱(z[i, s], f32(0.25))], f32))[0], f32(2)) for s in range(흐름)] for i in range(R)], f32)
+    yb = r.standard_normal((R, D)).astype(f32)
+    x2 = C.흐름더하기(x, yb, wi, 흐름)
+    문장2 = np.array([[C.fma32(wi[i, c // D], yb[i, c % D], x[i, c]) for c in range(흐름 * D)] for i in range(R)], f32)
+    확인("계약 4.16 — 흐름주입무게 = 2σ(z/4) · 흐름더하기 = 흐름마다 곱해더하기(w_s, y, x_s) 대 계약 문장, 무게는 (0, 2) 안",
+         다른칸(wi, 문장) == 0 and 다른칸(x2, 문장2) == 0 and bool(((wi > 0) & (wi < 2)).all()))
+    k = (r.standard_normal((11, 128)) * r.uniform(0.1, 9, (11, 1))).astype(f32)
+    kb = C.블록평균(k, 4)
+    문장 = np.stack([C.곱(C.더(C.더(C.더(k[4 * b], k[4 * b + 1]), k[4 * b + 2]), k[4 * b + 3]), f32(0.25)) for b in range(2)])
+    확인("계약 4.16 — 블록평균: 다 찬 블록 둘(11 행 — 덜 찬 블록은 없음), 토큰 차례의 더하기 → × 1/4 대 계약 문장",
+         kb.shape == (2, 128) and 다른칸(kb, 문장) == 0)
+    # 인덱서 점수 — 헤드 4 · 128, 계약 문장(헤드 · 블록 32 마다의 정수 합과 곱 · 곱해더하기) 대 함수, fp64 와의 차이
+    q = (r.standard_normal((6, 4 * 128)) * r.uniform(0.05, 6, (6, 1))).astype(f32)
+    kbs = (r.standard_normal((9, 128)) * r.uniform(0.05, 6, (9, 1))).astype(f32)
+    s = C.QSA점수(q, kbs, 4)
+    Dk, Ek = C.자리로(kbs, 2)
+    nk, Pk = Dk[1] * 256 + Dk[0], C.거듭제곱(Ek)
+    문장 = np.empty((6, 9), f32)
+    for i in range(6):
+        Dq, Eq = C.자리로(q[i:i + 1].reshape(4, 128), 2)
+        nq, Pq = Dq[1] * 256 + Dq[0], C.거듭제곱(Eq)
+        for b in range(9):
+            합 = None
+            for h in range(4):
+                sh = None
+                for j in range(4):
+                    u = f32(float(int(np.dot(nq[h, 32 * j:32 * j + 32], nk[b, 32 * j:32 * j + 32]))))
+                    부분 = C.곱(u, Pq[h, j])
+                    sh = C.곱(부분, Pk[b, j]) if j == 0 else C.fma32(부분, Pk[b, j], sh)
+                rh = sh if sh > 0 else f32(0)
+                합 = rh if 합 is None else C.더(합, rh)
+            문장[i, b] = C.곱(합, C.점수눈금(128))
+    참 = np.maximum(np.einsum("ihd,bd->ibh", q.astype(np.float64).reshape(6, 4, 128), kbs.astype(np.float64)), 0).sum(-1) / math.sqrt(128)
+    상대 = float(np.max(np.abs(s - 참) / (np.abs(참).max() + 1e-30)))
+    확인("계약 4.16 — QSA점수 대 계약 문장(헤드 · 블록 32 마다), fp64 와의 차이 2⁻¹² 안(최댓값 대비)", 다른칸(s, 문장) == 0 and 상대 < 2.0 ** -12,
+         f"차이 {상대:.1e}")
+    # QSA 고르기 — 토큰 2,051 까지는 모든 키, 그 뒤는 예산 2,048 + 덜 찬 블록, 같은 점수는 작은 번호 먼저
+    T = 2101
+    B = T // 4
+    점수 = r.integers(0, 50, (T, B)).astype(f32)                       # 같은 점수가 많게
+    위치 = np.arange(T)
+    고른 = C.QSA고르기(점수, 위치, T)
+    인과 = np.arange(T)[None, :] <= 위치[:, None]
+    좋음 = bool((고른[:2051] == 인과[:2051]).all() and not (고른 & ~인과).any())
+    for p in (2051, 2052, 2060, 2100):
+        c = (p + 1) // 4
+        블록고른 = 고른[p, :4 * c].reshape(c, 4)
+        좋음 &= bool((블록고른.all(1) | ~블록고른.any(1)).all()) and int(블록고른.all(1).sum()) == min(c, 512)
+        좋음 &= bool(고른[p, 4 * c:p + 1].all())
+        안, 밖 = 점수[p, :c][블록고른.all(1)], 점수[p, :c][~블록고른.all(1)]
+        if len(밖):
+            좋음 &= bool(안.min() >= 밖.max())
+            같은 = np.nonzero(점수[p, :c] == 안.min())[0]                  # 문턱의 같은 점수 — 작은 번호가 들었다
+            좋음 &= bool(블록고른.all(1)[같은].tolist() == sorted(블록고른.all(1)[같은].tolist(), reverse=True))
+    확인("계약 4.16 — QSA고르기: 위치 + 1 ≤ 2,051 은 모든 키, 그 뒤는 블록 512 개(점수 위) + 덜 찬 블록, 같은 점수는 작은 번호 먼저, 미래 키 없음", 좋음)
+    # 선택한 어텐션 — 창의 마스크 = 창, 모든 키 = 선택 없음, 고르지 않은 키의 값을 바꿔도 같은 비트(묶음 둘을 넘는 길이)
+    n_ = 1200
+    qa, ka, va = (r.standard_normal((n_, 128)).astype(f32) for _ in range(3))
+    인과 = np.arange(n_)[None, :] <= np.arange(n_)[:, None]
+    창 = 100
+    a1 = C.어텐션(qa, ka, va, 선택=인과 & ((np.arange(n_)[:, None] - np.arange(n_)[None, :]) < 창), 첫행=900)
+    a2 = C.어텐션(qa, ka, va, 창=창, 첫행=900)
+    a3 = C.어텐션(qa, ka, va, 선택=인과, 첫행=1100)
+    a4 = C.어텐션(qa, ka, va, 첫행=1100)
+    sel = 인과 & (r.random((n_, n_)) < 0.3)
+    sel[np.arange(n_), np.arange(n_)] = True
+    ka2, va2 = ka.copy(), va.copy()
+    안씀 = ~sel[1150:].any(0)
+    ka2[안씀], va2[안씀] = ka2[안씀] * 3 + 1, -va2[안씀]
+    a5 = C.어텐션(qa, ka, va, 선택=sel, 첫행=1150)
+    a6 = C.어텐션(qa, ka2, va2, 선택=sel, 첫행=1150)
+    확인("계약 4.16 — 선택한 어텐션: 창의 마스크 = 창(4.12), 모든 키 = 선택 없음, 고르지 않은 키를 바꿔도 같은 비트(길이 1,200 — 묶음 둘)",
+         다른칸(a1, a2) == 0 and 다른칸(a3, a4) == 0 and 다른칸(a5, a6) == 0)
+    # n-gram 행 — transformers 의 식과 같은 정수, 청크로 나눠도 같은 행
+    eos = 7
+    V = 248320
+    한 = (1 << 63) // V // 2
+    곱수 = [2 * int(r.integers(0, 한)) + 1 for _ in range(3)]
+    크기 = [int(v) for v in (10007, 10009, 10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141)]
+    시작 = np.concatenate([[0], np.cumsum(크기)[:-1]]).tolist()
+    좋음 = True
+    for 씨 in range(4):
+        토큰 = r.integers(0, V, 60)
+        토큰[r.integers(0, 60, 6)] = eos
+        if 씨 == 0:
+            토큰[:3] = eos
+        행, 끝 = C.엔그램행(토큰, [eos, eos], 곱수, 시작, 크기, eos, 8)
+        좋음 &= bool((행 == _엔그램_tf(토큰, [eos, eos], 곱수, 시작, 크기, eos, 8)).all())
+        행1, 앞 = C.엔그램행(토큰[:23], [eos, eos], 곱수, 시작, 크기, eos, 8)
+        행2, 끝2 = C.엔그램행(토큰[23:], 앞, 곱수, 시작, 크기, eos, 8)
+        좋음 &= bool((np.concatenate([행1, 행2]) == 행).all()) and 끝2 == 끝
+    확인("계약 4.16 — 엔그램행 = transformers 의 식(EOS 로 끊기 · 곱 · XOR · 나머지 — 64 비트 정수), 청크로 나눠도 같은 행", 좋음)
+    # PLE 게이트 — 계약 문장, z = 0 이면 0.5
+    키 = (r.standard_normal((R, 흐름 * D)) * 2).astype(f32)
+    질의 = (r.standard_normal((R, 흐름 * D)) * 2).astype(f32)
+    질의[0, :D] = 0                                                   # 흐름 0 의 점수 0
+    gt = C.PLE게이트(키, 질의, 흐름)
+    c = C.역제곱근상수(D)
+    문장 = np.empty((R, 흐름), f32)
+    for i in range(R):
+        for s in range(흐름):
+            p = [f32(0)] * 256
+            for cc in range(D):
+                p[cc % 256] = C.더(p[cc % 256], C.곱(키[i, s * D + cc], 질의[i, s * D + cc]))
+            접기 = 128
+            while 접기:
+                for t in range(접기):
+                    p[t] = C.더(p[t], p[t + 접기])
+                접기 //= 2
+            zz = C.곱(p[0], c)
+            a = C.제곱근(np.array([max(abs(float(zz)), float(f32(1e-6)))], f32))[0]
+            u = a if zz > 0 else (-a if zz < 0 else f32(0))
+            문장[i, s] = C.시그모이드(np.array([u], f32))[0]
+    확인("계약 4.16 — PLE게이트 대 계약 문장(가닥 합 · 1/√D · 부호를 지킨 제곱근 · σ), 점수 0 이면 0.5", 다른칸(gt, 문장) == 0 and gt[0, 0] == f32(0.5))
+    # 간격 있는 합성곱 — 계약 문장, 청크 = 한 번에, 간격 1 = 합성곱4(4.10)
+    rr = r.standard_normal((40, 24)).astype(f32)
+    ww = r.standard_normal((24, 4)).astype(f32)
+    y, 상태 = C.팽창합성곱(rr, ww, 3)
+    문장 = np.empty_like(rr)
+    rp = np.concatenate([np.zeros((9, 24), f32), rr])
+    for t in range(40):
+        for ch in range(24):
+            v = C.곱(ww[ch, 0], rp[t, ch])
+            for j in range(1, 4):
+                v = C.fma32(ww[ch, j], rp[t + 3 * j, ch], v)
+            문장[t, ch] = v
+    y1, s1 = C.팽창합성곱(rr[:17], ww, 3)
+    y2, s2 = C.팽창합성곱(rr[17:], ww, 3, s1)
+    y4, _ = C.합성곱4(rr, ww)
+    y5, _ = C.팽창합성곱(rr, ww, 1)
+    확인("계약 4.16 — 팽창합성곱(간격 3) 대 계약 문장, 청크로 나눠도 같은 비트 · 상태, 간격 1 = 합성곱4",
+         다른칸(y, 문장) == 0 and 다른칸(np.concatenate([y1, y2]), y) == 0 and 다른칸(s2, 상태) == 0 and 다른칸(y4, y5) == 0)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     r = np.random.default_rng(27)
@@ -1563,6 +1749,7 @@ def main():
     시험_J파일(r)
     시험_BF16(r)
     시험_F16어텐션(r)
+    시험_qwen4(r)
     print("계약 자체 시험:", "모두 통과" if not 실패 else f"못 미침 {실패}", flush=True)
     return 0 if not 실패 else 1
 
