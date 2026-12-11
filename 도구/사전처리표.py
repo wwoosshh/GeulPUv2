@@ -32,6 +32,11 @@ def 글자들(t):
             while t[i] != '"':
                 if t[i] == "\\":
                     e = t[i + 1]
+                    if e in "uU":                       # C++ 의 유니코드 이름(\uXXXX · \UXXXXXXXX) — b13146 의 RAON(CJK 범위)
+                        k = 4 if e == "u" else 8
+                        s.append(chr(int(t[i + 2:i + 2 + k], 16)))
+                        i += 2 + k
+                        continue
                     s.append({"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"', "'": "'", "0": "\0"}[e])
                     i += 2
                 else:
@@ -95,7 +100,9 @@ for m in re.finditer(r"((?:regex_expr\s*==\s*\"(?:[^\"\\]|\\.)*\"\s*(?:\|\|\s*)?
     for 식 in 글자들(m.group(1)):
         빠른.append((식, m.group(3)))
 빠른번호 = {"gpt2": 1, "llama3": 2, "qwen2": 3, "qwen35": 4, "k2_horizon": 5, "kimi_k2": 6, "afmoe": 7, "newlines": 8}
-assert {f for _, f in 빠른} <= set(빠른번호), sorted({f for _, f in 빠른})
+빠른없음 = {"raon"}    # b13146 — 엔진에 손으로 짠 길이 없다: 그 정규식은 일반 정규식 엔진으로 간다(llama.cpp 와 같은지 시험하지 않았다)
+assert {f for _, f in 빠른} <= set(빠른번호) | 빠른없음, sorted({f for _, f in 빠른})
+빠른 = [(s, f) for s, f in 빠른 if f in 빠른번호]
 
 
 def 글(s):
