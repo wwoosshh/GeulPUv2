@@ -192,7 +192,8 @@ def 모델모양(meta, 텐서):
     return {"구조": 구조, "이름": meta.get("general.name") or "", "크기표": meta.get("general.size_label") or "",
             "파일형식": meta.get("general.file_type"), "라이선스": meta.get("general.license") or "",
             "너비": 키("embedding_length"), "헤드": 키("attention.head_count"), "KV헤드": 키("attention.head_count_kv"),
-            "확장폭": 키("feed_forward_length"), "어휘": 텐서.get("token_embd.weight", (0, [0, 0]))[1][-1],
+            # 0.26.0 26-5 — 밀집 FFN 이 없는 MoE(qwen4exp)는 feed_forward_length 가 없다: 앱(모델보기.gl)처럼 전문가의 FFN 으로
+            "확장폭": 키("feed_forward_length") or 키("expert_feed_forward_length"), "어휘": 텐서.get("token_embd.weight", (0, [0, 0]))[1][-1],
             "eps": float(키("attention.layer_norm_rms_epsilon", 0.0) or 0.0), "형식글": 형식글 or f"?({q형})", "매개변수": 매개,
             "헤드크기": 키("attention.key_length", 0), "RoPE": 키("rope.dimension_count", 0), "위치": 키("context_length", 0),
             "토큰모델": meta.get("tokenizer.ggml.model") or "", "토큰앞": meta.get("tokenizer.ggml.pre") or "",
