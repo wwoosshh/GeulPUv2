@@ -3,9 +3,9 @@
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
 This page lists, in tables, **which environments** (OS and GPU) GeulPU runs on and **which model architectures, weight formats and
-model files** it runs there. It describes release 0.24.0 (2026-11-21). The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
+model files** it runs there. It describes release 1.0.0 (2026-12-14). The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
 each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](../앱/data/models.json)) and the check records
-([문서/0.24.0.md](../문서/0.24.0.md) and others).
+([문서/0.26.0.md](../문서/0.26.0.md), [문서/0.25.0.md](../문서/0.25.0.md), [문서/0.24.0.md](../문서/0.24.0.md) and others).
 
 [Environments](#1-environments--os-and-gpu-backend) · [Architectures](#2-architectures--what-each-model-family-gets) ·
 [Formats](#3-weight-formats--per-environment) · [Model list](#4-model-list--files-the-app-downloads) ·
@@ -27,7 +27,9 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 
 On first start the app checks the GPU and picks CUDA for NVIDIA RTX 30 and newer and for NVIDIA cards with compute capability 7.x whose
 Vulkan driver offers no cooperative matrices, Vulkan otherwise (changeable in the settings). With the same
-model and settings the output is bit-identical across GPUs and backends ([section 7](#7-checked-hardware)).
+model and settings the output is bit-identical across GPUs and backends ([section 7](#7-checked-hardware)) — except that fast mode for
+BF16 files multiplies on BF16 tensor cores on GPUs of compute capability 8.0 or higher (1.0.0 — note 5 in section 2), and its output is
+the same only within a GPU family (Ampere · Ada, and Hopper · Blackwell).
 
 ## 2. Architectures — what each model family gets
 
@@ -36,14 +38,16 @@ the file is executed as it is).
 
 | Architecture | Model families | Weight formats | CUDA | Vulkan | Vulkan 32 KB | Computation modes | 8-bit KV cache · fast attention | Speculative decoding | Prompt cache | Logit lens |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `qwen2` | Qwen2.5 · Qwen2.5-Coder · DeepSeek-R1-Distill-Qwen · A.X 4.0 Light | Q8_0 · Q4_0 · k-quants · IQ4_XS · F16 · BF16 · F32 | ✓ | ✓ | ✓ ¹ | exact · fast | ✓ ² | ✓ | ✓ | ✓ |
-| `qwen3` | Qwen3 | same | ✓ | ✓ | ✓ ¹ | exact · fast | ✓ ² | ✓ | ✓ | ✓ |
-| `llama` | Llama 3.1 · 3.2 · Mistral 7B v0.3 · DeepSeek-R1-Distill-Llama · HyperCLOVAX-SEED · MiniCPM5 · Mi:dm 2.0 · Kanana 1.5 | same | ✓ | ✓ | ✓ ¹ | exact · fast | ✓ ² | ✓ | ✓ | ✓ |
+| `qwen2` | Qwen2.5 · Qwen2.5-Coder · DeepSeek-R1-Distill-Qwen · A.X 4.0 Light | Q8_0 · Q4_0 · k-quants · IQ4_XS · F16 · BF16 · F32 | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
+| `qwen3` | Qwen3 | same | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
+| `llama` | Llama 3.1 · 3.2 · Mistral 7B v0.3 · DeepSeek-R1-Distill-Llama · HyperCLOVAX-SEED · MiniCPM5 · Mi:dm 2.0 · Kanana 1.5 | same | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
 | `qwen35` | Qwen3.5 · Qwen3.8 (full-attention and linear-attention layers mixed) | Q8_0 · k-quants · IQ4_XS · F16 · BF16 · F32 | ✓ | — | — | exact · fast | — | — | — | — |
 | `qwen35moe` | Qwen3.5 · 3.6 MoE | same | ✓ | — | — | exact | — | — | — | — |
 | `gemma4` | Gemma 4 E2B · E4B · 12B · 26B-A4B · 31B | all matrices Q8_0 or all k-quants ⁴ | ✓ | — | — | exact | — | — | — | ✓ |
 | `gemma3` | Gemma 3 270M · 1B · 4B · 12B · 27B (0.24.0 — fine-tunes of those sizes too) | same ³ | ✓ | — | — | exact | — | — | — | — |
 | `deepseek2` | GLM-4.7-Flash · Kanana-2-30B-A3B (0.24.0 — MLA attention + MoE) | k-quants (per-head matrices also Q8_0 · Q5_0 · k-quants) | ✓ | — | — | exact | — | — | — | — |
+| `qwen4exp` | Qwen4-35B-A3B (1.0.0 — hyper-connections, n-gram embeddings and MoE; sparse attention for contexts beyond 2,048 tokens) | k-quants | ✓ | — | — | exact | — | — | — | — |
+| `inkling2_loop` | Inkling-2-Mini (1.0.0 — layer looping, block attention residuals and MoE) | Q8_0 · k-quants ⁶ | ✓ | — | — | exact | — | — | — | — |
 
 1. Vulkan with 32 KB of shared memory takes Q8_0, Q4_0 and k-quant files of models with head size 128 and RoPE over the whole head
    (not F16 · BF16 · F32 or IQ4_XS).
@@ -55,22 +59,30 @@ the file is executed as it is).
    inputs come along as F32 and BF16. 26B-A4B (MoE — 0.24.0) runs from k-quant files only too — the downs whose depth is not a multiple
    of 256 are stored by the file as Q8_0 or Q5_0 (Q5_0 becomes Q8_0 blocks at load — the same values). Q8_0, F16 and BF16 files of
    these three sizes are not supported yet.
+5. Fast mode for files whose matrices are all BF16 multiplies on BF16 tensor cores on NVIDIA GPUs of compute capability 8.0 or higher,
+   and models with head size 128 run attention on tensor cores as well (1.0.0 — items 1.4 and 2.3 of [contract.md](../계약/contract.md)).
+   The output is the same within a GPU family (Ampere · Ada, and Hopper · Blackwell) and differs between families. The setting is
+   "Computation mode — BF16 files (GPUs of compute capability 8.0+)" (Fast by default). Fast mode for F16 · F32 files and on compute
+   capability 7.x and Vulkan devices keeps the integer contract as before.
+6. Inkling 2 runs from files whose large matrices are all Q8_0 and from Q4_K_M files (experts mixing k-quants, Q8_0 and Q5_0 — the
+   attention, embedding and output matrices must be Q8_0). It is not in the app's model list yet; add the file with **Add a GGUF file**.
 
-MoE architectures (`qwen35moe`, `deepseek2`, the 26B-A4B of `gemma4`) keep expert weights that do not fit in graphics memory in RAM (pinned memory). **Tool
+MoE architectures (`qwen35moe`, `deepseek2`, the 26B-A4B of `gemma4`, `qwen4exp`, `inkling2_loop`) keep expert weights that do not fit in graphics memory in RAM (pinned memory). **Tool
 calls** depend on the chat template, not the architecture — the server reads Qwen's `<tool_call>` JSON, Llama 3's JSON, Qwen3.5 and
 Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON written as text (Mi:dm 2.0), functionary's
-`<function=name>` (Kanana 1.5) and GLM's `<arg_key>` form (GLM-4.5 · 4.7 — 0.24.0). Details in [문서/에이전트.md](../문서/에이전트.md).
+`<function=name>` (Kanana 1.5), GLM's `<arg_key>` form (GLM-4.5 · 4.7 — 0.24.0) and Inkling 2's thinking, text and tool-call blocks
+(1.0.0). Details in [문서/에이전트.md](../문서/에이전트.md).
 
 ## 3. Weight formats — per environment
 
 | Format | CUDA | Vulkan (48 KB or more) | Vulkan 32 KB | Architectures |
 |---|---|---|---|---|
-| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `gemma3` |
+| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `gemma3` · `inkling2_loop` |
 | Q4_0 (files whose tensors are all Q4_0) | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` |
 | k-quants — Q4_K_M · Q5_K_M · Q6_K (files mixing Q4_K · Q5_K · Q6_K) | ✓ | ✓ | ✓ ¹ | all |
 | IQ4_XS | ✓ | — | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
 | F16 · BF16 · F32 (unquantized files — converted at load to the precision contract's 16-bit block format) | ✓ | ✓ | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
-| Q5_0 | ✓ | — | — | only `deepseek2`'s per-head matrices (Kanana-2's `attn_k_b`) |
+| Q5_0 | ✓ | — | — | only `deepseek2`'s per-head matrices (Kanana-2's `attn_k_b`) and the expert matrices of `inkling2_loop`'s Q4_K_M file (Q8_0 blocks at load — the same values) |
 | Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 | — | — | — | not yet (planned — stage 24-4 of the 0.24.0 plan, moved to a later release) |
 | Split GGUF (`-00001-of-…`) | merge into one file with llama.cpp's `llama-gguf-split --merge`, then as above | | | |
 
@@ -107,6 +119,7 @@ bits were checked only with a synthetic model of the same shape. File sizes are 
 | Qwen3-0.6B | `qwen3` | 0.6B | Q8_0 · 0.6 GB | ✓ | ✓ | ✓ | ✓ | CUDA · Vulkan · 2026-10-23 | Apache-2.0 | |
 | Qwen3-14B | `qwen3` | 14B | Q4_K_M · 9.0 GB | ✓ | ✓ | ✓ | | untested (bits checked with a synthetic model) | Apache-2.0 | |
 | Qwen3.6-35B-A3B | `qwen35moe` | 35B | Q4_K_M · 20.4 GB | ✓ | — | — | | CUDA · 2026-10-24 | Apache-2.0 | MoE — about 10.5 GB of RAM on a 12 GB GPU |
+| Qwen4-35B-A3B | `qwen4exp` | 35B | Q4_K_M · 36.1 GB | ✓ | — | — | ✓ | CUDA (H100 · Linux — the app through its API, no screen) · 2026-12-12 | Apache-2.0 | MoE · the 14 GB n-gram embedding table stays in graphics memory — a 24 GB GPU is recommended · not run on the app's screen · 1.0.0 |
 | Qwen3.5-9B | `qwen35` | 9B | Q4_K_M · 5.7 GB | ✓ | — | — | | CUDA · 2026-10-25 | Apache-2.0 | |
 | Qwen3.5-4B | `qwen35` | 4B | Q4_K_M · 2.7 GB | ✓ | — | — | | CUDA · 2026-10-25 | Apache-2.0 | |
 | Qwen3.5-0.8B | `qwen35` | 0.8B | Q8_0 · 0.8 GB | ✓ | — | — | | CUDA · 2026-10-24 | Apache-2.0 | |
@@ -149,7 +162,7 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | 8 GB | 7B · 8B · 9B Q4_K_M (Qwen3-8B · Qwen3.5-9B · Qwen2.5-7B · R1-Distill-Qwen-7B · R1-Distill-Llama-8B · Llama-3.1-8B · Mistral-7B · A.X 4.0 Light · Kanana 1.5) · Gemma-4-E4B Q4_K_M · Qwen3-4B Q8_0 | — |
 | 12 GB | 7B · 8B Q8_0 · Mi:dm 2.0 Q4_K_M · Gemma-4-12B Q4_K_M · Gemma-3-12B Q4_K_M · 14B Q4_K_M (with a shorter context) | Qwen3.6-35B-A3B (about 10.5 GB of RAM) · GLM-4.7-Flash (about 10 GB) · Kanana-2-30B-A3B (about 11 GB) · Gemma-4-26B-A4B (about 10 GB) |
 | 16 GB and more | Qwen2.5-14B · Qwen2.5-Coder-14B · R1-Distill-Qwen-14B Q4_K_M | as above, with less RAM |
-| 24 GB and more | Gemma-3-27B Q4_K_M (about 17 GB at a context of 4,096) · Gemma-4-31B Q4_K_M (about 20 GB) — measured on the remote H100 server (they do not fit on this PC) | — |
+| 24 GB and more | Gemma-3-27B Q4_K_M (about 17 GB at a context of 4,096) · Gemma-4-31B Q4_K_M (about 20 GB) — measured on the remote H100 server (they do not fit on this PC) | Qwen4-35B-A3B Q4_K_M (1.0.0 — the 14 GB n-gram embedding table and the weights outside the experts stay in graphics memory, the experts that do not fit go to RAM; it does not fit a 16 GB GPU — checked on the remote H100 server with 16 and 64 experts per layer in graphics memory) |
 
 ## 6. Not yet supported
 
@@ -166,7 +179,8 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | Image and audio input | vision and audio parts of multimodal models | text only |
 
 Formats: Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 (planned — moved from the 0.24.0 plan to a later release). Features: Vulkan for `qwen35`, `qwen35moe`,
-`gemma4`, `gemma3` and `deepseek2`; fast mode for `qwen35moe`, `gemma4`, `gemma3` and `deepseek2`; speculative decoding and the prompt cache for the newer
+`gemma4`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`; fast mode for `qwen35moe`, `gemma4`, `gemma3`, `deepseek2`, `qwen4exp` and
+`inkling2_loop`; speculative decoding and the prompt cache for the newer
 architectures. Speed: `deepseek2` decoding is still slower than llama.cpp's fastest configuration (about 0.6–0.85 times; long prompts are processed
 1.5–1.75 times faster — [문서/MoE전문가캐시.md](../문서/MoE전문가캐시.md)). `gemma3` is slower than llama.cpp as well (decoding at about 0.65–0.9 times,
 prompt processing at about 0.6–1.05 times — [구조/gemma3/기록.md](../구조/gemma3/기록.md)). So are Gemma 4 E2B · E4B (decoding at
@@ -178,12 +192,12 @@ for 512 — same record).
 
 | GPU | Architecture | OS · backend | What was checked |
 |---|---|---|---|
-| RTX 4070 Ti 12 GB | Ada (sm_89) | Windows · CUDA · Vulkan | reference PC — every architecture, format and model file against the CPU reference, bit for bit; the 32 KB shared-memory limit emulated |
+| RTX 4070 Ti 12 GB | Ada (sm_89) | Windows · CUDA · Vulkan | reference PC — every architecture, format and model file up to 0.24 against the CPU reference, bit for bit; the 32 KB shared-memory limit emulated. The output of a single BF16 · F16 tensor-core instruction (`mma`) equals the bit model of family A (Ampere · Ada) — 1.0.0's BF16 fast-mode engine has not been run on this card |
 | RTX 3080 Ti · RTX 5070 | Ampere · Blackwell | Windows · CUDA | the reproducibility check (DeepSeek-R1-Distill-Qwen-7B Q8_0 — 32 math problems, 82,673 steps): outputs and logits bit-identical to the 4070 Ti |
 | Radeon RX 9060 XT | RDNA4 | Windows · Vulkan (two PCs, two drivers) | the same check equal to the CUDA reference in all 82,673 steps (exact mode) |
 | Intel UHD Graphics 770 | integrated GPU | Windows · Vulkan (32 KB shared memory) | five requests · 240 steps of Qwen2.5-1.5B Q4_K_M with logits equal to CUDA (0.12.0) |
-| H100 NVL — MIG 3g.47gb | Hopper (sm_90) | Linux · CUDA (remote server) | 0.12.1's reproducibility test 24/24; 0.24.0's GLM-4.7-Flash, Kanana-2, Gemma 3 4B · 12B and Gemma 4 26B-A4B modules and test outputs byte-identical to the 4070 Ti (for the 26B-A4B, between the 4070 Ti's expert cache and all experts in VRAM here). The Gemma 3 27B and Gemma 4 31B, which do not fit on the 4070 Ti, are verified here (their modules are byte-identical; chat checked with the server). The 0.24.0 release package's reproducibility check gives 32/32 equal to the reference outputs (2026-11-21) |
-| Tesla V100-SXM2 16 GB | Volta (sm_70 — compute capability 7.0) | Linux · CUDA with replacement instructions · Vulkan (Ubuntu 24.04, NVIDIA driver 580); Windows · CUDA with replacement instructions (Windows 11, NVIDIA data-center driver 582.99 — the card runs compute-only (TCC), so Vulkan does not see it) | Windows (the 0.24.1 release package, 2026-12-06): from an empty data folder the app picks CUDA by itself, loads Qwen2.5-7B-Instruct Q4_K_M and chats; after a restart the same request gives the same tokens and logit hashes; the reproducibility check gives 32/32 equal to the reference outputs; the hardware diagnosis passes. The rest on Linux: Vulkan (0.24.0): Qwen2.5-7B-Instruct Q4_K_M and Q8_0 in exact mode — tokens, all logits of 48 steps and logit-lens values bit-identical to the H100 on CUDA; the Linux package installed fresh (add a model, load, chat, CLI). CUDA for compute capability 7.x (after 0.24.0): the same two files give the same 48 logit rows and logit-lens values as the H100; four structure-regression cases (Qwen2.5-7B fast mode with the 8-bit KV cache and fast attention, Llama-3.2-3B Q8_0, MiniCPM5-2B, Qwen3-0.6B Q8_0) equal the RTX 4070 Ti's records; Qwen3.5-9B Q4_K_M (exact and fast mode) and a Qwen3.8-14B fine-tune, architectures that run on CUDA only: the five execution paths agree with each other (not yet compared with another GPU); the app picks CUDA by itself, builds the module, loads in exact and fast mode and passes its hardware diagnosis. Speed on this card with Qwen2.5-7B Q4_K_M, exact mode, against Vulkan on the same card: generation 101 vs 65 tokens/s, a 2,048-token prompt 876 vs 623 tokens/s, eight concurrent requests 166 vs 133 tokens/s; fast mode (CUDA only) 120 tokens/s, 1,813 tokens/s and 245 tokens/s |
+| H100 NVL — MIG 3g.47gb | Hopper (sm_90) | Linux · CUDA (remote server) | 0.12.1's reproducibility test 24/24; 0.24.0's GLM-4.7-Flash, Kanana-2, Gemma 3 4B · 12B and Gemma 4 26B-A4B modules and test outputs byte-identical to the 4070 Ti (for the 26B-A4B, between the 4070 Ti's expert cache and all experts in VRAM here). The Gemma 3 27B and Gemma 4 31B, which do not fit on the 4070 Ti, are verified here (their modules are byte-identical; chat checked with the server). The 0.24.0 release package's reproducibility check gives 32/32 equal to the reference outputs (2026-11-21). 1.0.0: fast mode for BF16 files (contract 1.4 · 2.3) — Qwen3-8B BF16's execution paths agree with each other and all logit rows equal the family-H CPU reference. Qwen4-35B-A3B (all logit rows equal to the CPU reference; the app run through its API with chat and tool calls) and Inkling 2 Q8_0 · Q4_K_M (the five execution paths agree, no mismatch with the CPU reference); the test outputs of twelve models of the other architectures are byte-identical to those from before Qwen4 and Inkling 2 were added |
+| Tesla V100-SXM2 16 GB | Volta (sm_70 — compute capability 7.0) | Linux · CUDA with replacement instructions · Vulkan (Ubuntu 24.04, NVIDIA driver 580); Windows · CUDA with replacement instructions (Windows 11, NVIDIA data-center driver 582.99 — the card runs compute-only (TCC), so Vulkan does not see it) | Windows (the 1.0.0 release package, 2026-12-14): from an empty data folder the app picks CUDA by itself, loads Qwen2.5-7B-Instruct Q4_K_M and chats; after a restart the same request gives the same tokens and logit hashes; the same request run with the 0.24.1 package gives the same tokens and logit hashes in fast mode (8-bit KV cache and fast attention) and in exact mode; the reproducibility check gives 32/32 equal to the reference outputs; the hardware diagnosis passes. Windows (the 0.24.1 release package, 2026-12-06): from an empty data folder the app picks CUDA by itself, loads Qwen2.5-7B-Instruct Q4_K_M and chats; after a restart the same request gives the same tokens and logit hashes; the reproducibility check gives 32/32 equal to the reference outputs; the hardware diagnosis passes. The rest on Linux: Vulkan (0.24.0): Qwen2.5-7B-Instruct Q4_K_M and Q8_0 in exact mode — tokens, all logits of 48 steps and logit-lens values bit-identical to the H100 on CUDA; the Linux package installed fresh (add a model, load, chat, CLI). CUDA for compute capability 7.x (after 0.24.0): the same two files give the same 48 logit rows and logit-lens values as the H100; four structure-regression cases (Qwen2.5-7B fast mode with the 8-bit KV cache and fast attention, Llama-3.2-3B Q8_0, MiniCPM5-2B, Qwen3-0.6B Q8_0) equal the RTX 4070 Ti's records; Qwen3.5-9B Q4_K_M (exact and fast mode) and a Qwen3.8-14B fine-tune, architectures that run on CUDA only: the five execution paths agree with each other (not yet compared with another GPU); the app picks CUDA by itself, builds the module, loads in exact and fast mode and passes its hardware diagnosis. Speed on this card with Qwen2.5-7B Q4_K_M, exact mode, against Vulkan on the same card: generation 101 vs 65 tokens/s, a 2,048-token prompt 876 vs 623 tokens/s, eight concurrent requests 166 vs 133 tokens/s; fast mode (CUDA only) 120 tokens/s, 1,813 tokens/s and 245 tokens/s |
 | RTX 6000 Ada · H100 NVL MIG · A100 MIG 7g.40gb | Ada · Hopper · Ampere | Linux · CUDA — independent test by UPM GING (0.21.0) | reproducibility kit 144/144, reproducibility check 32/32, all of their own suites passed ([repro-kit/independent](../repro-kit/independent/upm-ging-2026-11/README.md)) |
 
 This page is updated in every release that changes the architectures, formats or model list. Changes are listed in

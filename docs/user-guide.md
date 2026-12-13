@@ -267,16 +267,16 @@ the same experiments.
 ### 8. Settings — Settings › App
 
 GPU backend (Auto · CUDA · Vulkan), Vulkan device, concurrent chats (how many chats can answer at once, 1–8) and context length per
-chat, **computation mode** (one for quantized files, one for F16 · BF16 · F32 files), **8-bit KV cache**, **fast attention**, **speculative decoding**, **prompt cache**, model folder, language,
+chat, **computation mode** (one for quantized files, one for F16 · BF16 · F32 files, one for BF16 files on GPUs of compute capability 8.0 or higher), **8-bit KV cache**, **fast attention**, **speculative decoding**, **prompt cache**, model folder, language,
 new-version notice.
 Changes are saved immediately.
 
 Since 0.11.0 the **8-bit KV cache** and **fast attention** are on by default. Settings saved by an earlier version are moved to these
 defaults once, the first time 0.11.0 starts; to go back, set either one to **Off** here (the choice is kept from then on).
 
-**Computation mode** — **Fast** (default — Exact for F16 · BF16 · F32 files) or **Exact**. Applies the next time a model is loaded.
+**Computation mode** — **Fast** (default — Exact for F16 · BF16 · F32 files, but Fast for BF16 files on GPUs of compute capability 8.0 or higher) or **Exact**. Applies the next time a model is loaded.
 The computation mode chip above the chat switches it too and reloads the loaded model in that mode. Every answer carries a tag with the mode it was computed in (Fast · Exact,
-8-bit KV · fast attention).
+8-bit KV · fast attention, BF16 tensor cores with the GPU family).
 - **Fast**: the activations entering the matrix multiplications are 8-bit (the same class as llama.cpp). Prompt processing is 1.3–1.6×
   faster than Exact (CUDA · 7B · 8B), and the change in next-token probabilities is of the same order as llama.cpp's
   ([문서/2단계.md](../문서/2단계.md)).
@@ -287,6 +287,15 @@ The computation mode chip above the chat switches it too and reloads the loaded 
   are mostly tested for research right after training, so accuracy comes first, and on these files Fast drifts further from Exact
   than llama.cpp does (Qwen2.5-1.5B F16: next-token KL 5.9× llama.cpp's). Fast can still be chosen — switching the chip while such
   a file is loaded changes the setting for these files.
+- **BF16 files on GPUs of compute capability 8.0 or higher** (RTX 30 · 40 series, A100, H100 and others — from 1.0.0) follow their own
+  setting, "Computation mode — BF16 files (GPUs of compute capability 8.0+)", **Fast** by default. This Fast mode turns the activations
+  into BF16 and multiplies them with the file's BF16 weights on BF16 tensor cores, and models with head size 128 run attention on tensor
+  cores as well, with an F16 KV cache ([contract.md](../계약/contract.md), items 1.4 and 2.3). Its distance from Exact is of the same
+  order as llama.cpp's, and on an H100 it processes prompts 1.4–1.7× and generates 1.2× as fast as the earlier fast mode
+  ([문서/BF16행렬곱.md](../문서/BF16행렬곱.md), Korean). The output is the same within a GPU family (Ampere · Ada, and Hopper ·
+  Blackwell) and differs between families. A data folder that counted these files in Exact mode under 0.24 counts them in Fast mode
+  after the upgrade to 1.0.0 — set this setting to **Exact** to keep exact results. Runs of BF16 files recorded in 0.24's fast mode no
+  longer replay bit for bit on these GPUs (the debugger and the repro check report it).
 
 **8-bit KV cache** — **On** (default since 0.11.0) or Off. When on, the keys and values of the earlier tokens (the KV cache) are kept as 8-bit
 integers with one scale per 32 values and multiplied in that form (contract F1A′ — [contract.md](../계약/contract.md) section 2.1). The
@@ -599,6 +608,8 @@ format and model file is also in one set of tables on [what GeulPU runs](support
 | gemma4 | Gemma 4 (sliding-window and full-attention layers mixed) — 12B from 0.13.0; E2B · E4B (per-layer inputs), 26B-A4B (MoE) and 31B from 0.24.0 | E2B · E4B · 12B (Q4_K_M) run on this project's PC, and 26B-A4B (Q4_K_M) on a 12 GB card with about 10 GB of RAM for the experts that do not fit in graphics memory; 31B (Q4_K_M) does not fit on that PC (12 GB) and was checked on a remote H100 server. Files whose matrices are all k-quants or all Q8_0 (Q8_0 checked bit for bit on a file with fewer layers; E2B · E4B · 26B-A4B: k-quant files only). CUDA and Exact mode only, without speculative decoding or the prompt cache |
 | gemma3 | Gemma 3 — from 0.24.0, text only (image input is not used) | 270M · 1B (Q8_0 files only) · 4B · 12B (Q4_K_M) run on this project's PC; 27B (Q4_K_M — about 17 GB of graphics memory at a context of 4,096, so a 24 GB GPU is recommended) was checked on a remote H100 server. CUDA and Exact mode only, without speculative decoding or the prompt cache |
 | deepseek2 | GLM-4.7-Flash · Kanana-2-30B-A3B (MLA attention + MoE) — from 0.24.0 | 30B (about 3B per token) Q4_K_M files run on a 12 GB card — experts that do not fit in graphics memory stay in RAM (about 10 · 11 GB); k-quant files (per-head matrices may be Q8_0 · Q5_0). CUDA and Exact mode only, without speculative decoding or the prompt cache. Other deepseek2 models (DeepSeek-V3, R1, Kimi-K2 — expert group selection) are not taken yet |
+| qwen4exp | Qwen4-35B-A3B (hyper-connections, n-gram embeddings and MoE; sparse attention for contexts beyond 2,048 tokens) — from 1.0.0 | 35B (about 3B per token) Q4_K_M (33.6 GB) — the n-gram embedding table (14 GB) stays in graphics memory, so a 24 GB card is recommended; experts that do not fit go to RAM. It does not fit the development PC's GPU (16 GB) and was checked on a remote H100 server with the app run through its API. k-quant files, CUDA and Exact mode only, without speculative decoding or the context store |
+| inkling2_loop | Inkling-2-Mini (layer looping, block attention residuals and MoE) — from 1.0.0 | files whose large matrices are all Q8_0 and Q4_K_M files (attention, embedding and output matrices Q8_0) checked bit for bit on a remote H100 server. Not in the app's model list yet — add the file with **Add a GGUF file**. CUDA and Exact mode only, without speculative decoding or the prompt cache |
 
 The chat template is run from the model file as it is, so fine-tunes may change it (only templates GeulPU's jinja interpreter cannot
 parse are refused — it parsed all 228 templates of the 1,000 most-downloaded GGUF repositories on Hugging Face).
@@ -610,7 +621,7 @@ parse are refused — it parsed all 228 templates of the 1,000 most-downloaded G
   Use Policy — services with more than 700 million monthly users need permission from Meta), the Mistral 7B v0.3, Qwen2.5 (except 3B),
   Qwen3 and MiniCPM5 files are Apache 2.0, Qwen2.5-3B has the Qwen Research License (research and evaluation only — commercial use needs a
   license from Alibaba Cloud), DeepSeek-R1-Distill-Qwen is MIT (R1-Distill-Llama also follows Llama 3.1's license), and HyperCLOVAX-SEED has NAVER's own
-  HyperCLOVA X SEED license; the Qwen3.5, Qwen3.6, Gemma 4, A.X 4.0 Light and Kanana 1.5 files are Apache 2.0, GLM-4.7-Flash and Mi:dm 2.0 are MIT, the Gemma 3 files
+  HyperCLOVA X SEED license; the Qwen3.5, Qwen3.6, Qwen4, Gemma 4, A.X 4.0 Light and Kanana 1.5 files are Apache 2.0, GLM-4.7-Flash and Mi:dm 2.0 are MIT, the Gemma 3 files
   follow Google's Gemma Terms of Use, and Kanana-2 has Kakao's
   Kanana License Agreement (a prohibited-use policy; offering it to third parties through an API or cloud service, selling it as an SI,
   on-premise or on-device solution, and services with more than 10 million monthly users need a separate commercial license; redistribution
@@ -621,8 +632,8 @@ parse are refused — it parsed all 228 templates of the 1,000 most-downloaded G
   files by default.
 - **Depending on the GPU**: Q8_0 · Q4_0 and k-quants (Q4_K_M, …) run on CUDA and on every Vulkan GPU, including those with 32 KB of shared memory
   such as AMD's Windows driver (from 0.12.0 — checked with that limit emulated on an RTX 4070 Ti and on an Intel UHD Graphics 770). F16 · BF16 · F32
-  run on CUDA and on Vulkan GPUs with at least 48 KB of shared memory. IQ4_XS, Qwen3.5, Qwen3.6 MoE, Gemma 4, Gemma 3 and the deepseek2 models
-  (GLM-4.7-Flash, Kanana-2) run only on CUDA (NVIDIA GPUs) for now.
+  run on CUDA and on Vulkan GPUs with at least 48 KB of shared memory. IQ4_XS, Qwen3.5, Qwen3.6 MoE, Gemma 4, Gemma 3, the deepseek2 models
+  (GLM-4.7-Flash, Kanana-2), Qwen4 and Inkling 2 run only on CUDA (NVIDIA GPUs) for now.
 
 ### Which model fits your PC
 
@@ -635,10 +646,10 @@ Files GeulPU has run itself (**Verified by GeulPU** in the app). Sizes use 1024-
 | 8 GB | Qwen3-8B Q4_K_M (4.7 GB) · Qwen3.5-9B Q4_K_M (5.3 GB) · Qwen2.5-7B-Instruct Q4_K_M (4.4 GB) · DeepSeek-R1-Distill-Qwen-7B Q4_K_M (4.4 GB) · DeepSeek-R1-Distill-Llama-8B Q4_K_M (4.6 GB) · Llama-3.1-8B-Instruct Q4_K_M (4.6 GB) · Mistral-7B-Instruct-v0.3 Q4_K_M (4.1 GB) · A.X-4.0-Light Q4_K_M (4.1 GB) · kanana-1.5-8b-instruct Q4_K_M (4.6 GB) · Gemma-4-E4B-it Q4_K_M (4.6 GB) · Qwen3-4B Q8_0 (4.0 GB) |
 | 12 GB | Qwen3-8B Q8_0 (8.1 GB) · Qwen2.5-7B-Instruct Q8_0 · Qwen2.5-Coder-7B-Instruct Q8_0 · DeepSeek-R1-Distill-Qwen-7B Q8_0 (7.5 GB) · Llama-3.1-8B-Instruct Q8_0 (8.0 GB) · Mistral-7B-Instruct-v0.3 Q8_0 (7.2 GB) · Gemma-4-12B-it Q4_K_M (6.6 GB — from 0.13.0, context about 7,300) · Midm-2.0-Base-Instruct Q4_K_M (6.5 GB) · Gemma-3-12B-it Q4_K_M (6.8 GB) · Qwen3.6-35B-A3B Q4_K_M (19.0 GB — about 10.5 GB of RAM for the experts that do not fit in graphics memory) · GLM-4.7-Flash Q4_K_M (17.1 GB — from 0.24.0, about 10 GB of RAM) · Kanana-2-30B-A3B Q4_K_M (17.3 GB — from 0.24.0, about 11 GB of RAM) · Gemma-4-26B-A4B-it Q4_K_M (15.6 GB — from 0.24.0, about 10 GB of RAM) — 14B Q4_K_M also runs with a reduced context |
 | 16 GB or more | Qwen2.5-14B-Instruct Q4_K_M · Qwen2.5-Coder-14B-Instruct Q4_K_M · DeepSeek-R1-Distill-Qwen-14B Q4_K_M (8.4 GB) |
-| 24 GB or more | Gemma-3-27B-it Q4_K_M (15.4 GB) · Gemma-4-31B-it Q4_K_M (17.1 GB) — from 0.24.0, checked on a remote H100 server |
+| 24 GB or more | Gemma-3-27B-it Q4_K_M (15.4 GB) · Gemma-4-31B-it Q4_K_M (17.1 GB) — from 0.24.0, checked on a remote H100 server · Qwen4-35B-A3B Q4_K_M (33.6 GB — from 1.0.0; the 14 GB n-gram embedding table stays in graphics memory, experts that do not fit go to RAM; checked on a remote H100 server) |
 
 Qwen3-14B Q4_K_M and Qwen3.8-27B have only been checked bit for bit on synthetic models of the same shape and have not been run yet.
-Qwen3.5, Gemma 4, Gemma 3 and the deepseek2 models run only on CUDA. The app tells you for every file whether it fits your graphics memory.
+Qwen3.5, Gemma 4, Gemma 3, the deepseek2 models and Qwen4 run only on CUDA. The app tells you for every file whether it fits your graphics memory.
 
 ## How it runs
 
