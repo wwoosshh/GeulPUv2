@@ -6,6 +6,160 @@ with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
 
+## 1.0.0 — Tensor-core fast mode for BF16 files · 64 concurrent requests · Qwen4 · Inkling 2 (2026-12-14)
+
+The first MAJOR version — part 3 of the [versioning rules](docs/versioning.md) (output bits) breaks. On NVIDIA GPUs of compute capability 8.0 or higher (RTX 30 series and later, A100, H100), fast mode for BF16 files now multiplies on BF16 tensor cores and runs attention on tensor cores as well (contract 1.4 · 2.3), so runs of BF16 files recorded in 0.24's fast mode no longer replay bit for bit on those GPUs (the debugger and the repro check report it). The bits of this fast mode differ between GPU families (Ampere · Ada and Hopper · Blackwell) and are equal within one; end-to-end bits were checked on the H100, the RTX 4070 Ti (Ada) down to the output of a single tensor-core instruction, and Ampere (RTX 30 · A100) and Blackwell only through the open bit model MMA-Sim. BF16 files on those GPUs follow the new setting "Computation mode — BF16 files (GPUs of compute capability 8.0+)" (Fast by default) instead of the setting for F16 · BF16 · F32 files, so a data folder that kept those files in Exact mode (0.24's default) runs BF16 files in Fast mode after the upgrade — set the new setting to Exact to keep exact results. Exact mode, quantized files, F16 · F32 files, and compute capability 7.x and Vulkan devices give the same output as 0.24, and nothing was removed from the interfaces, file formats or supported range.
+
+In exchange, fast mode for BF16 files is much faster. On an H100 NVL MIG 3g.47gb slice, Qwen3-8B BF16 runs 1.3–2.6× as fast as vLLM's batch-invariant mode up to 32 concurrent requests (0.92× at 64, and 0.84× and 0.64× for 2,048- and 8,192-token prompts; vLLM's default mode is still faster — GeulPU runs at 0.56–0.90× of it; [문서/vLLM비교.md](문서/vLLM비교.md), Korean). The server takes up to 64 concurrent requests. Two new architectures: Qwen4 (Qwen4-35B-A3B, in the app's model list) and Inkling 2 (Inkling-2-Mini — the engine takes it, but it is not in the app's model list yet).
+
+### Added
+
+- **The request's `reasoning_effort` now reaches the chat template.** OpenAI's `reasoning_effort` (a string) becomes the template variable of
+  the same name and takes precedence over the same key in `chat_template_kwargs` (as in llama.cpp). Templates that do not use it render the
+  same prompt. The template interpreter also accepts `tojson(sort_keys=true)` — templates using it used to fail.
+- **The server takes up to 64 concurrent requests (Qwen2.5 · Qwen3 · Llama · Mistral).** `--slots` now goes up to 64 (other
+  structures stay at 8, and it may not exceed `--chunk`), and one decode step computes up to 64 requests together. On an H100 (MIG
+  slice), 2,000 requests (1,000-token prompt + 200 new tokens) with Qwen3-8B 16-bit weights in fast mode went from 27.0 min (8
+  concurrent) to 14.8 min (64 concurrent). Up to 8 slots, memory and speed are unchanged, and the output bits do not depend on how many
+  requests run together — details in stage 1 of [문서/대용량처리.md](문서/대용량처리.md).
+- **Inkling 2 (GGUF architecture `inkling2_loop` — Inkling-2-Mini) Q8_0 files are supported.** Files whose large matrices are all Q8_0
+  (ggml-org's Inkling-2-Mini-Q8_0) run in exact mode on CUDA — layer looping (6 prelude layers → 12 core layers × 3 → 6 coda layers),
+  block attention residuals, relative position bias and attention sinks, short convolutions, and the 8-of-128-expert MoE (expert cache
+  included). The same input gives bit-identical outputs whatever the number of rows per call, the chunking or where the experts are
+  placed ([contract.md](계약/contract.md), item 4.15). Fast mode, Vulkan, speculative decoding and the prompt cache are not
+  supported yet.
+- **Inkling 2 Q4_K_M files (bartowski's Inkling-2-Mini-Q4_K_M) are supported.** Expert matrices that mix k-quants (Q4_K · Q5_K · Q6_K)
+  with Q8_0 and Q5_0 take the same path as Gemma 4 26B-A4B (Q5_0 becomes Q8_0 at load — the values are equal), and the attention-sink
+  and dynamic-tap projections, which this file keeps in F32, run as 16-bit block matmuls ([contract.md](계약/contract.md),
+  item 1.3). The attention, embedding and output matrices must be Q8_0.
+- **Qwen4's sparse attention (QSA): contexts longer than 2,048 tokens.** In every full-attention layer an indexer scores blocks of four
+  tokens, and each query reads only its top 512 blocks (2,048 tokens) plus the unfinished last block. Block selection and the attention
+  over the chosen blocks are bit-equal to the contract's CPU reference (synthetic file; the real file's first 4 layers on 2,300 tokens).
+  Speed is not tuned yet.
+- **Qwen4-35B-A3B (Q4_K_M, 36.1 GB) is in the app's model list.** Running, chat and tool calls were checked on an H100 through the Linux
+  app (headless, over the API), and the output is the same with part of the experts in RAM. CUDA and Exact mode only for now; the n-gram embedding table stays in graphics memory, so a 24 GB GPU is
+  recommended. The same check found and fixed a defect: the server exited with an error on prompts longer than 256 tokens (the
+  plan-measuring buffers were too small).
+- **The engine accepts Qwen4 (`qwen4exp` — Qwen4-35B-A3B), first step.** Kernels and a structure for hyper-connections (four residual
+  streams), the n-gram embedding and the σ-gated GDN output. Exact mode, CUDA only, k-quant files (Q4_K_M and similar). Bit-equal to the
+  contract's CPU reference on a synthetic file and on the real file (H100); the app's model list comes next.
+
+### Changed
+
+- **Fast mode for BF16 files now computes attention on tensor cores too (contract 2.3 — models with head size 128 and RoPE over 128,
+  NVIDIA GPUs of compute capability 8.0 and higher).** Keys and values are cached in F16 and scores and weighted sums use F16
+  tensor-core products with float32 accumulation — the KL against exact mode is at the previous fast mode's level and at
+  llama.cpp's (Qwen3-8B · Qwen2.5-7B · Llama-3.1-8B, criterion B″ — 0.41–0.46× llama.cpp's in the long window). On an H100,
+  8,192-token prompts are 1.54× faster than the previous fast mode, 2,048-token prompts 1.22×, 64 concurrent requests 1.05–1.09×,
+  and generation is unchanged ([텐서코어어텐션.md](문서/텐서코어어텐션.md)). This fast mode's output bits differ from before (they still match
+  within one GPU family). The context store does not reuse the previous chunks for the same model (the contract name carries
+  `F16A`). Exact mode, 8-bit KV, quantized files, models whose head size is not 128, and compute capability 7.x · Vulkan devices are
+  unchanged.
+- **BF16 files default to fast mode on NVIDIA GPUs of compute capability 8.0 and higher, and fast mode multiplies on BF16 tensor
+  cores (contract 1.4).** Activations are rounded to BF16 and multiplied with the file's BF16 weights on tensor cores — the KL
+  against exact mode is at llama.cpp's level (Qwen3-8B · Qwen2.5-7B · Llama-3.1-8B, criterion B″), and on an H100 prompt processing
+  is 1.4–1.7× and generation 1.2× faster than the previous fast mode ([BF16행렬곱.md](문서/BF16행렬곱.md)). Settings have a new "Computation mode — BF16
+  files" (fast by default; `precision_bf16` in the Python API), and the mode chip, the debugger and repro files show `BF16` with the
+  GPU family. This fast mode's output bits differ between GPU families (Ampere · Ada and Hopper · Blackwell) and match within one.
+  F16 · F32 files, compute capability 7.x (V100 and others), Vulkan devices and quantized files are unchanged. Records of BF16 files
+  made in the previous fast mode cannot be recomputed bit for bit on GPUs of compute capability 8.0 and higher (the debugger and the
+  repro check say so).
+- **Faster prompts for BF16 files in fast mode on the H100 (compute capability 9.0).** Prompt matrix multiplications gained a
+  kernel that uses Hopper's `wgmma` instruction; the engine measures it and uses it only where it is faster. All kernels compute
+  the same operations, so the output bits are unchanged. On the H100 the app builds a separate module with this kernel (its
+  name contains `_sm90a`) the first time it loads a BF16 file. On an H100 (MIG slice), Qwen3-8B BF16 in fast mode went from 6,715
+  to 9,311 tokens/s for a 512-token prompt, from 5,961 to 7,996 for 2,048 tokens, and from 1,273 to 1,436 tokens/s at 64
+  concurrent requests (512-token prompt + 256 new tokens); generation speed is unchanged. Other GPUs are unchanged — details in
+  B3 of [문서/BF16행렬곱.md](문서/BF16행렬곱.md).
+- **The backends that build kernel modules when a model is first loaded are faster and use less memory.** Turning a module
+  into PTX is about 1.24× faster and into SPIR-V about 1.15× (Windows, five modules), and the peak memory for the largest
+  module drops from 3.7 GB to 1.6 GB (PTX) and from 2.8 GB to 1.6 GB (SPIR-V). The kernels are byte-identical.
+- **The backends that build kernel modules when a model is first loaded are faster.** The geul compiler moves to 1.4.1, so turning a
+  module into PTX is about 1.5× faster and into SPIR-V about 1.56× (Windows, five modules). The kernels are unchanged — the PTX has the
+  same instructions and only declares more virtual registers, and the SPIR-V is byte-identical.
+- **The backends that build kernel modules when a model is first loaded are faster.** The geul compiler moves to 1.4.2, so turning a
+  module into PTX is about 1.18× faster and into SPIR-V about 1.17× (Windows, five modules). The kernels are byte-identical.
+- **The pre-tokenizer table now follows llama.cpp b12662.** Six pre-tokenizer names (`tokenizer.ggml.pre`) are new — `inkling2`,
+  `tekken-num3`, `domyn-edge`, `nemotron-3.5-embed`, `soprano` and `zonos3` (`soprano` is SentencePiece-style and stays unsupported). Files
+  with these names open when the engine supports their architecture. The rules of the 95 existing names are unchanged, so current models
+  get the same tokens.
+- **The pre-tokenizer table now follows llama.cpp b13146.** Two pre-tokenizer names (`tokenizer.ggml.pre`) are new — `qwen4` (Qwen4: the
+  Qwen3.5 split with ignore_merges) and `raon`. llama.cpp splits `raon` with a hand-written routine the engine does not have, so the engine's
+  general regex engine splits it (not tested against llama.cpp). The rules of the 101 existing names are unchanged, so current models get the
+  same tokens.
+- **Faster generation with many concurrent requests in fast mode with 16-bit KV (BF16 and others).** The decode-step attention
+  kernel no longer computes the empty share of its 16 tensor-core rows beyond the query heads per KV head (four for Qwen3-8B).
+  Real rows are computed exactly as before, so the output bits are unchanged. On an H100 (MIG slice), Qwen3-8B BF16 in fast mode
+  got a 0.72x attention kernel; a decode step that computes 64 requests went from 28.2 to 25.4 ms at depth 640 and from 47.1 to
+  39.1 ms at depth 2,048. Fast mode with 8-bit KV (the default for Q4_K_M and similar) is unchanged; other GPUs use the same
+  kernel but were not measured — details in "빈 행 건너뛰기" of [문서/대용량처리.md](문서/대용량처리.md).
+- **Faster generation with many concurrent requests in fast mode with 16-bit KV (BF16 and others).** The decode-step attention
+  kernel now waits for keys and values separately, and with eight or more requests (GPUs of compute capability 9 and up) one block
+  loops over several key tiles and loads the next tile while computing the current one. Each tile is computed exactly as before,
+  so the output bits are unchanged. On an H100 (MIG slice), Qwen3-8B BF16 in fast mode got a 0.67–0.68x attention kernel with 64
+  requests; the decode step went from 25.4 to 22.9 ms at depth 640 and from 39.0 to 32.4 ms at depth 2,048. Fast mode with 8-bit
+  KV is unchanged; on GPUs below compute capability 9 only the separate key/value wait changes (not measured) — details in
+  "조각 겹치기" of [문서/대용량처리.md](문서/대용량처리.md).
+- **Faster generation with many concurrent requests on GPUs of compute capability 9.0 and higher, such as the H100.** When a
+  decode step computes 2 or more requests, its attention kernel now runs in a form that fits more blocks per SM. Both forms
+  compute the same operations, so the output bits are unchanged. On an H100 (MIG slice), Qwen3-8B BF16 in fast mode went from 1,236
+  to 1,275 tokens/s at 64 concurrent requests (512-token prompt + 256 new tokens) and from 1,034 to 1,060 at 32 (vLLM batch-invariant
+  982); with few requests it is unchanged. Other GPUs were not measured and keep the previous kernel — details in "어텐션 커널을 행
+  수로 고르기" of [문서/대용량처리.md](문서/대용량처리.md).
+- **Faster generation with many concurrent requests.** At the end of decode-step attention, the kernel that merges the partial
+  results now runs in its smaller-block form when a step has many requests and short contexts. Both forms compute the same
+  operations in the same order, so the output bits are unchanged. On an H100 (MIG slice), Qwen3-8B BF16 in fast mode went from 955
+  to 1,033 tokens/s at 32 concurrent requests (512-token prompt + 256 new tokens; vLLM batch-invariant 982) and from 1,126 to 1,236
+  at 64; with few requests it is unchanged — details in "2단계 앞" of [문서/대용량처리.md](문서/대용량처리.md).
+- **Faster generation with 2–4 concurrent requests.** The engine now measures and picks its kernels separately for 2 requests and for 3–4
+  requests (before, the choice measured at 8 requests served 2–8). On an H100 (MIG slice), Qwen3.8-27B Q4_K_M with 2 concurrent requests went
+  from 51.8 to 62.9 (exact) and from 60.6 to 78.9 (fast) tok/s. One request and 5 or more are unchanged, and so are the output bits. Kernels
+  are measured once more on the first start, so that start takes a few seconds longer — details in section 'S11' of
+  [구조/qwen35/기록.md](구조/qwen35/기록.md).
+- **The research record "memory index in the weights" now has the later results.** The advantage found in the first test, on
+  synthetic data, did not carry over to memories from a public benchmark (PrefEval) or to real conversations. The conclusion and
+  the numbers are in [docs/research/memory-index/results.md](docs/research/memory-index/results.md). The design is not
+  adopted, and there is no plan to try it in GeulPU. The proposal and the evidence note are unchanged apart from a note at the top.
+- **Faster prompt linear layers for BF16 files in fast mode on the H100 (about 10 %).** The Hopper `wgmma` matrix-multiplication
+  kernel now issues the memory reads of its final write-out step (bias and residual) together; before, each read waited for the
+  previous write. The operations and their order are unchanged, so the output bits stay the same. On an H100 (MIG slice), the four
+  Qwen3-8B linear layers take 0.953 ms instead of 1.058 ms at 512 rows and 2.976 ms instead of 3.294 ms at 2,048 rows — details
+  under '선형층 진단' in [BF16행렬곱.md](문서/BF16행렬곱.md).
+- **On the H100 (compute capability 9.0), BF16 fast mode processes prompts in chunks of 1,024 tokens (was 512).** The app passes
+  `--chunk 1024` when it starts the server with this module. The output bits do not depend on the chunk size. On an H100 (MIG
+  slice), a single Qwen3-8B request went from 8,051 to 9,083 tokens/s for an 8,192-token prompt and from 10,457 to 12,271 for 2,048
+  tokens, and 64 concurrent requests (1,000-token prompt + 200 new tokens) from 1,036 to 1,177 tokens/s. While a long prompt is
+  processed, other requests wait longer between generated tokens. Other GPUs and modes are unchanged — see '청크' in
+  [대용량처리.md](문서/대용량처리.md).
+- **Faster Qwen3.5-family generation with several concurrent requests.** Decode steps with 2–8 requests get a new matrix-multiply kernel
+  candidate that reads the weights once and computes every request from them, like the one-request kernel; the engine measures and picks per
+  card (large gains on cards without integer tensor-core instructions, such as the V100). The output bits are unchanged — details in section
+  'S10' of [구조/qwen35/기록.md](구조/qwen35/기록.md).
+- **Faster Qwen3.5-family generation in long conversations (cards with integer tensor-product instructions — compute capability 8.0 and up).**
+  When one token is generated, attention now computes the query heads that share a key/value head together with integer tensor products, reading
+  the keys and values once. The output bits are unchanged. Cards with compute capability 7.x, such as the V100, keep the current kernel — details
+  in section 'S8' of [구조/qwen35/기록.md](구조/qwen35/기록.md).
+- **Faster Qwen3.5 generation — most of all in exact mode.** The two small per-layer matrices (`ssm_beta` · `ssm_alpha`) now use a
+  one-row kernel when one token is generated, and Qwen3.5's exact-mode modules now use the matrix-multiplication improvements the
+  exact modules of other architectures already had. The output bits are unchanged. On a Tesla V100, Qwen3.5-9B Q4_K_M generates
+  76.6 instead of 40.8 (exact) and 81.9 instead of 63.4 (fast) tok/s. Modules for Qwen3.5 MoE, IQ4_XS and mixed 16-bit-block files are unchanged —
+  details in section 'S6' of [구조/qwen35/기록.md](구조/qwen35/기록.md).
+- **Faster Qwen3.5-family prompt processing for long prompts.** Prompt attention spends fewer instructions on the addresses of its key/value copies
+  (all cards). On cards with compute capability 8.0 and up it also loads keys and values a quarter at a time into two alternating buffers, so the
+  next quarter arrives while the previous one is computed. The output bits are unchanged — details in section 'S9' of
+  [구조/qwen35/기록.md](구조/qwen35/기록.md).
+- **Faster generation for Qwen3.5-family files that store their projection matrices as Q8_0.** When one token is generated, those Q8_0
+  matrices (attention qkv · GDN qkv · z · ssm_out) now also use a one-row kernel. The output bits are unchanged. Only such files change — on an H100 (MIG slice)
+  Qwen3.8-27B Q4_K_M now generates 56.0 instead of 35.2 (exact) and 59.3 instead of 40.2 (fast) tok/s; files whose projections are k-quants are unchanged — details in section 'S7' of
+  [구조/qwen35/기록.md](구조/qwen35/기록.md).
+
+### Fixed
+
+- **Requests whose text contains a NUL character (U+0000) are accepted.** A `\u0000` in the request JSON used to be refused with
+  HTTP 400 — text extracted from PDFs often has it, and 19 of 2,210 calls that read 500 papers were refused. NUL now becomes the same
+  token as in llama.cpp and the Hugging Face tokenizers (one byte character for byte-level BPE, `<0x00>` for SentencePiece and
+  Gemma 4), and the chat template's `tojson` and the responses write it as `\u0000`. Requests without NUL get the same tokens as before.
+
 ## 0.24.1 — CUDA on NVIDIA cards with compute capability 7.x (Tesla V100) (2026-12-06)
 
 One feature on the 0.24 line. Under the [versioning rules](docs/versioning.md) it would make a MINOR release; it ships as 0.24.1 so that 0.25.0 stays the Inkling 2 release (still in progress). Outputs of 0.24.0 are unchanged: on cards with compute capability 8.0 or higher the CUDA modules are built byte-identical to 0.24.0's, and the inference servers and the Vulkan path are the same executables as in 0.24.0.

@@ -26,7 +26,7 @@ branch from any token, and compare models and quantizations request by request.
   <img src="docs/img/readme/debugger.png" alt="The GeulPU debugger: a recorded run of 50 requests replayed — every request and branch is bit-identical" width="100%">
 </p>
 
-GeulPU runs GGUF models — Qwen3.6-35B-A3B (MoE), Qwen3.5, Qwen3, Qwen2.5, DeepSeek-R1-Distill, Llama 3, Mistral, Gemma 4 and, from 0.24.0, Gemma 3, GLM-4.7-Flash and Kanana-2
+GeulPU runs GGUF models — Qwen3.6-35B-A3B (MoE), Qwen3.5, Qwen3, Qwen2.5, DeepSeek-R1-Distill, Llama 3, Mistral, Gemma 4, from 0.24.0 Gemma 3, GLM-4.7-Flash and Kanana-2, and from 1.0.0 Qwen4-35B-A3B and Inkling-2-Mini
 ([which models](#supported-models-and-hardware)) — on your own NVIDIA or AMD graphics card, with a chat
 screen in the browser and an OpenAI-compatible API. Its arithmetic is fixed by a written **precision contract**, so every result is
 bit-identical to a CPU reference implementation: the same request gives the same tokens and logits whatever the batch, the slot, the
@@ -179,6 +179,10 @@ Exact mode keeps the contract's two-digit activations and costs 1.19–1.40× ll
 With speculative decoding (on by default), editing code generates 329–356 tokens/s — 3.5× the speed without it and 1.2–1.5× llama.cpp's
 fastest speculative setting — with bit-identical output. Every measurement, with the method and the raw numbers, is in the [user guide](docs/user-guide.md#what-is-different).
 
+From 1.0.0, fast mode for 16-bit (BF16) files multiplies on BF16 tensor cores on NVIDIA GPUs of compute capability 8.0 or higher. On an
+H100 NVL MIG slice, Qwen3-8B BF16 runs 1.3–2.6× as fast as vLLM's batch-invariant mode up to 32 concurrent requests, and is still slower
+than vLLM's default mode (0.56–0.90× — [문서/vLLM비교.md](문서/vLLM비교.md), Korean).
+
 ## Supported models and hardware
 
 GeulPU takes a single GGUF file (merge split files with llama.cpp's `llama-gguf-split --merge`). By architecture (GGUF's
@@ -194,6 +198,8 @@ GeulPU takes a single GGUF file (merge split files with llama.cpp's `llama-gguf-
 | `gemma4` | Gemma 4 12B (from 0.13.0) · E2B · E4B · 26B-A4B (MoE) · 31B (from 0.24.0) | files whose matrices are all k-quants (Q4_K_M, …) or all Q8_0 (E2B · E4B · 26B-A4B: k-quant files only) | CUDA, Exact |
 | `gemma3` | Gemma 3 270M · 1B · 4B · 12B · 27B (from 0.24.0 — text only) | k-quants (Q4_K_M, …) or Q8_0 (270M · 1B: Q8_0 files only) | CUDA, Exact |
 | `deepseek2` | GLM-4.7-Flash · Kanana-2-30B-A3B (from 0.24.0 — MLA attention + MoE, experts that do not fit in graphics memory stay in RAM) | k-quants (Q4_K_M, …; per-head matrices also Q8_0 · Q5_0) | CUDA, Exact |
+| `qwen4exp` | Qwen4-35B-A3B (from 1.0.0 — MoE, sparse attention for contexts beyond 2,048 tokens, experts that do not fit in graphics memory stay in RAM) | k-quants (Q4_K_M, …) | CUDA, Exact |
+| `inkling2_loop` | Inkling-2-Mini (from 1.0.0 — layer looping + MoE; not in the app's model list yet) | Q8_0 · Q4_K_M (attention, embedding and output matrices Q8_0) | CUDA, Exact |
 
 Files GeulPU has run itself (**Verified by GeulPU** in the app — download them there and they are ready), by graphics memory:
 
@@ -204,7 +210,7 @@ Files GeulPU has run itself (**Verified by GeulPU** in the app — download them
 | 8 GB | Qwen3-8B Q4_K_M · Qwen3.5-9B Q4_K_M · Qwen2.5-7B-Instruct Q4_K_M · DeepSeek-R1-Distill-Qwen-7B Q4_K_M · DeepSeek-R1-Distill-Llama-8B Q4_K_M · Llama-3.1-8B-Instruct Q4_K_M · Mistral-7B-Instruct-v0.3 Q4_K_M · A.X-4.0-Light Q4_K_M · kanana-1.5-8b-instruct Q4_K_M · Gemma-4-E4B-it Q4_K_M (from 0.24.0) · Qwen3-4B Q8_0 |
 | 12 GB | Qwen3-8B Q8_0 · Qwen2.5-7B-Instruct Q8_0 · Qwen2.5-Coder-7B-Instruct Q8_0 · DeepSeek-R1-Distill-Qwen-7B Q8_0 · Llama-3.1-8B-Instruct Q8_0 · Mistral-7B-Instruct-v0.3 Q8_0 · Gemma-4-12B-it Q4_K_M (from 0.13.0) · Midm-2.0-Base-Instruct Q4_K_M · Gemma-3-12B-it Q4_K_M (from 0.24.0) · Qwen3.6-35B-A3B Q4_K_M (plus about 10.5 GB of RAM) · GLM-4.7-Flash Q4_K_M (from 0.24.0, plus about 10 GB of RAM) · Kanana-2-30B-A3B Q4_K_M (from 0.24.0, plus about 11 GB of RAM) · Gemma-4-26B-A4B-it Q4_K_M (from 0.24.0, plus about 10 GB of RAM) |
 | 16 GB or more | Qwen2.5-14B-Instruct Q4_K_M · Qwen2.5-Coder-14B-Instruct Q4_K_M · DeepSeek-R1-Distill-Qwen-14B Q4_K_M |
-| 24 GB or more | Gemma-3-27B-it Q4_K_M · Gemma-4-31B-it Q4_K_M (from 0.24.0 — checked on a remote H100 server; they do not fit on the 12 GB development PC) |
+| 24 GB or more | Gemma-3-27B-it Q4_K_M · Gemma-4-31B-it Q4_K_M (from 0.24.0 — checked on a remote H100 server; they do not fit on the 12 GB development PC) · Qwen4-35B-A3B Q4_K_M (from 1.0.0 — the 14 GB n-gram embedding table stays in graphics memory, experts that do not fit go to RAM; checked on a remote H100 server) |
 
 Head sizes 64 · 96 · 128 are accepted, including models that apply RoPE to only part of each head. Fine-tunes of these models run too —
 the server runs each model file's own chat template with a jinja interpreter that matches transformers byte for byte. Qwen2.5 (7B and
@@ -213,7 +219,9 @@ larger) and Qwen3 take up to 131,072 tokens of context with YaRN. Files whose me
 file without it reaches 131,072 tokens through this YaRN. GPUs: NVIDIA RTX 30-series and newer on CUDA, and from 0.24.1 cards with compute capability 7.x
 (Tesla V100 · T4, RTX 20, GTX 16) on CUDA with replacement instructions; other GPUs with Vulkan 1.3
 (verified on an AMD Radeon RX 9060 XT — on GPUs with 32 KB of shared memory, such as AMD's Windows driver, F16 · BF16 · F32 files
-don't run yet). Qwen3.5, Qwen3.6 MoE, Gemma 4, Gemma 3 and the deepseek2 models run on CUDA only for now. Releases are built for Windows x64 and Linux
+don't run yet). Fast mode for BF16 files multiplies on BF16 tensor cores on NVIDIA GPUs of compute capability 8.0 or higher (from
+1.0.0); its output is the same within a GPU family (Ampere · Ada, and Hopper · Blackwell). Qwen3.5, Qwen3.6 MoE, Gemma 4, Gemma 3, the
+deepseek2 models, Qwen4 and Inkling 2 run on CUDA only for now. Releases are built for Windows x64 and Linux
 x86-64 (Linux: CUDA — tested under WSL2 and on native Linux — and Vulkan, checked on a Tesla V100 with 0.24.0). Not yet: other architectures (Phi, GLM-4.5 · 4.6 · 4.7 · 5.x — only GLM-4.7-Flash runs, …), other
 mixture-of-experts models (Mixtral, Qwen3-30B-A3B, DeepSeek-V3, …), image input, Q2_K · Q3_K · IQ formats other than IQ4_XS (which runs on CUDA),
 macOS ([details — sizes, licenses, GPUs](docs/user-guide.md#supported-models); every environment, architecture, format and model file in
