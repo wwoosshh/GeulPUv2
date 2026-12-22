@@ -1,0 +1,400 @@
+{
+  "complete": true,
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "python": "3.12.10",
+  "numpy": "2.5.3",
+  "sources": {
+    "cpu_layer.c": "c14ca7d5c267bae78fd4c11aa85a041c10d6a38c9a164919a462ef1e31678829",
+    "cpu_layer.py": "0545715f69e80d3793ceddae4f501224e41c0aa54bfa55bfab278e01a288de60",
+    "check_cpu_layer.py": "991cfa5b25499d9ff4fd448a97a738f866e302d1e19d6c296bbe8d7e41ff937c",
+    "post.c": "46bbcbbd35868c9d11b66eafa4cc4276da2154ada07dd6cc1580c649721eee7c",
+    "cpu_dot.c": "3f8c970baea7f1b31fce8a18a3006c406e0c9d3da608fc567c0ad3233855d236",
+    "cpu_linear.py": "11b995d202c09dce7ab6bd9fc99a3aac1f058a983dc41f7e987c30feeb0fe690",
+    "parallel_post.py": "99018282e204125565464aece91b3620630c070c2257580f0076aa8331f17a61",
+    "joined_prefill.py": "c52929631557681826733725709f4367c10145e0c4b45fc3af55d7dbb2ee2073",
+    "cached_qwen.py": "1282eb1d07836b63366c030c1b53c2853124f878ffc244e0865b40728e738e3c"
+  },
+  "libraries": {
+    "cpu_layer.dll": "336aaad45406bbbdd1ec0758b1cd73d47f0b0f79142168fd47a409388867b8b8",
+    "post.dll": "9fde5d2fc88845b26d74b1b5ee2ad19aa26d552cd6903eedd1246e361d420d0a",
+    "cpu_dot.dll": "dcbcf41007b2c62eb2a4cc5af4f03b1c40d0adacbd1279618ec1c4fdeaa8c489"
+  },
+  "rule": {
+    "any bit pattern": {
+      "cases": 33162608,
+      "different": 0
+    },
+    "nearly cancelling": {
+      "cases": 33554432,
+      "different": 0
+    },
+    "around 2^-126": {
+      "cases": 33554432,
+      "different": 0
+    },
+    "halfway cases": {
+      "cases": 33554432,
+      "different": 0
+    }
+  },
+  "shapes": {
+    "checks": 240,
+    "different": 0
+  },
+  "layer": {
+    "threads": 4,
+    "different": 0,
+    "rows": [
+      {
+        "operation": "ffn_up",
+        "rows": 16,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "CPU, existing",
+        "median_ms": 9.446399984881282,
+        "min_ms": 9.305100014898926,
+        "max_ms": 9.823200001846999,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 16,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "CPU, vector",
+        "median_ms": 0.3026999766007066,
+        "min_ms": 0.2830000012181699,
+        "max_ms": 0.3649000427685678,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 16,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "accumulation only, existing",
+        "median_ms": 5.702399997971952,
+        "min_ms": 5.569599976297468,
+        "max_ms": 5.846799991559237,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 16,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "accumulation only, vector",
+        "median_ms": 0.2934999647550285,
+        "min_ms": 0.2487000310793519,
+        "max_ms": 0.3355999942868948,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 64,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "CPU, existing",
+        "median_ms": 37.615499983076006,
+        "min_ms": 37.06529998453334,
+        "max_ms": 37.81110001727939,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 64,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "CPU, vector",
+        "median_ms": 0.7702999864704907,
+        "min_ms": 0.6552000413648784,
+        "max_ms": 0.8267000084742904,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 64,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "accumulation only, existing",
+        "median_ms": 22.72180002182722,
+        "min_ms": 22.47279998846352,
+        "max_ms": 22.996300016529858,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 64,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "accumulation only, vector",
+        "median_ms": 0.7686999742873013,
+        "min_ms": 0.7064000237733126,
+        "max_ms": 0.9274000185541809,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 256,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "CPU, existing",
+        "median_ms": 152.45320001849905,
+        "min_ms": 151.44340001279488,
+        "max_ms": 154.00209999643266,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 256,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "CPU, vector",
+        "median_ms": 2.318299957551062,
+        "min_ms": 2.2829000372439623,
+        "max_ms": 2.4237000034190714,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 256,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "accumulation only, existing",
+        "median_ms": 89.58210004493594,
+        "min_ms": 89.07069999258965,
+        "max_ms": 90.16630001133308,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_up",
+        "rows": 256,
+        "outputs": 3072,
+        "depth": 1024,
+        "path": "accumulation only, vector",
+        "median_ms": 2.584400004707277,
+        "min_ms": 2.478899958077818,
+        "max_ms": 2.6598000549711287,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 16,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "CPU, existing",
+        "median_ms": 27.61260000988841,
+        "min_ms": 26.94760001031682,
+        "max_ms": 28.340599965304136,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 16,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "CPU, vector",
+        "median_ms": 0.35609997576102614,
+        "min_ms": 0.2964999875985086,
+        "max_ms": 0.4222000134177506,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 16,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "accumulation only, existing",
+        "median_ms": 5.901800002902746,
+        "min_ms": 5.714499973692,
+        "max_ms": 7.027400017250329,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 16,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "accumulation only, vector",
+        "median_ms": 0.2896999940276146,
+        "min_ms": 0.24999998277053237,
+        "max_ms": 0.3236000193282962,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 64,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "CPU, existing",
+        "median_ms": 109.89550000522286,
+        "min_ms": 107.82670002663508,
+        "max_ms": 114.93440001504496,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 64,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "CPU, vector",
+        "median_ms": 0.861200038343668,
+        "min_ms": 0.6399999838322401,
+        "max_ms": 1.1711999541148543,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 64,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "accumulation only, existing",
+        "median_ms": 23.31279998179525,
+        "min_ms": 22.01519999653101,
+        "max_ms": 27.981899969745427,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 64,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "accumulation only, vector",
+        "median_ms": 0.651800015475601,
+        "min_ms": 0.5450000171549618,
+        "max_ms": 0.7242999854497612,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 256,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "CPU, existing",
+        "median_ms": 437.5584999797866,
+        "min_ms": 435.0793000194244,
+        "max_ms": 443.5458999942057,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 256,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "CPU, vector",
+        "median_ms": 2.730800013523549,
+        "min_ms": 2.3506999714300036,
+        "max_ms": 4.083900013938546,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 256,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "accumulation only, existing",
+        "median_ms": 89.4308999995701,
+        "min_ms": 86.80459996685386,
+        "max_ms": 91.7267999611795,
+        "repeats": 7
+      },
+      {
+        "operation": "ffn_down",
+        "rows": 256,
+        "outputs": 1024,
+        "depth": 3072,
+        "path": "accumulation only, vector",
+        "median_ms": 2.438099996652454,
+        "min_ms": 2.2652000188827515,
+        "max_ms": 2.523800008930266,
+        "repeats": 7
+      }
+    ]
+  },
+  "model": [
+    {
+      "length": 16,
+      "path": "existing",
+      "prompt_seconds": 3.3107553999871016,
+      "linear_seconds": 2.137472999515012,
+      "attention_seconds": 0.5808988001081161,
+      "rest_seconds": 0.5923836003639735,
+      "decode_seconds": [
+        0.7926445000339299,
+        0.816301700018812,
+        0.799384200014174
+      ],
+      "logits_match_record": true
+    },
+    {
+      "length": 64,
+      "path": "existing",
+      "prompt_seconds": 13.527506400016136,
+      "linear_seconds": 8.377907699905336,
+      "attention_seconds": 1.7247137998929247,
+      "rest_seconds": 3.424884900217876,
+      "decode_seconds": [
+        1.7436948000104167,
+        1.7891862000105903,
+        1.7393739999970421
+      ],
+      "logits_match_record": true
+    },
+    {
+      "length": 256,
+      "path": "existing",
+      "prompt_seconds": 68.96906690002652,
+      "linear_seconds": 34.87630869995337,
+      "attention_seconds": 15.431643500109203,
+      "rest_seconds": 18.661114699963946,
+      "decode_seconds": [
+        4.554285899968818,
+        4.671358599967789,
+        4.6263788000214845
+      ],
+      "logits_match_record": true
+    },
+    {
+      "length": 16,
+      "path": "vector",
+      "prompt_seconds": 1.3890159000293352,
+      "linear_seconds": 0.05772309994790703,
+      "attention_seconds": 0.6597226000158116,
+      "rest_seconds": 0.6715702000656165,
+      "decode_seconds": [
+        0.651350200001616,
+        0.6546915000071749,
+        0.635266600002069
+      ],
+      "logits_match_record": true
+    },
+    {
+      "length": 64,
+      "path": "vector",
+      "prompt_seconds": 5.467720700020436,
+      "linear_seconds": 0.1102501000277698,
+      "attention_seconds": 1.8607399998581968,
+      "rest_seconds": 3.4967306001344696,
+      "decode_seconds": [
+        1.5916971999686211,
+        1.6365044999984093,
+        1.617561899998691
+      ],
+      "logits_match_record": true
+    },
+    {
+      "length": 256,
+      "path": "vector",
+      "prompt_seconds": 33.25517960003344,
+      "linear_seconds": 0.3363956000539474,
+      "attention_seconds": 15.13533209997695,
+      "rest_seconds": 17.783451900002547,
+      "decode_seconds": [
+        4.490849800000433,
+        4.440070299955551,
+        4.384598000033293
+      ],
+      "logits_match_record": true
+    }
+  ]
+}
