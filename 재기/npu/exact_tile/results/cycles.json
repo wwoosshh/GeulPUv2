@@ -1,0 +1,73 @@
+{
+  "compiler": "clang version 22.0.0 (https://github.com/Xilinx/llvm-aie 4f5df13df8199bc73bd955e0ef9e966303f8f23a)",
+  "tile": [
+    64,
+    24
+  ],
+  "cores": 32,
+  "clock_hz": 1800000000.0,
+  "cycles": {
+    "products": 551,
+    "scale": 348,
+    "split": 312,
+    "join": 262,
+    "back": 361,
+    "the rest of block()": 200
+  },
+  "block": 2034,
+  "stalls_at_most": 1032,
+  "layers": {
+    "attn q, k, v": {
+      "cycles": 2208.0489309210525,
+      "ms": 0.8635924707602338,
+      "ms_with_all_stalls": 1.2672191374269006,
+      "cpu_ms": null,
+      "cpu_threads": null
+    },
+    "attn_output": {
+      "cycles": 2357.1217296511627,
+      "ms": 0.5028526356589148,
+      "ms_with_all_stalls": 0.7230126356589147,
+      "cpu_ms": null,
+      "cpu_threads": null
+    },
+    "ffn_gate, ffn_up (each)": {
+      "cycles": 2184.0559692382812,
+      "ms": 0.6212425868055556,
+      "ms_with_all_stalls": 0.9147892534722222,
+      "cpu_ms": 1.8986000213772058,
+      "cpu_threads": 6
+    },
+    "ffn_down": {
+      "cycles": 2309.75452484773,
+      "ms": 0.7391214479512735,
+      "ms_with_all_stalls": 1.0693614479512734,
+      "cpu_ms": 2.1133999689482152,
+      "cpu_threads": 6
+    }
+  },
+  "model_256_rows_ms": [
+    93.74544838348294,
+    136.89680838348292
+  ],
+  "call": {
+    "transfer-diagnostic": {
+      "prepare_run": 1.7056729177238885,
+      "rearrange": 2.7699645779648563,
+      "sync": 0.12160625374235678,
+      "run": 4.764541666666667
+    },
+    "retained-device": {
+      "prepare_run": 0.18580416567823047,
+      "rearrange": 2.938449997600401,
+      "sync": 0.13792291611025576,
+      "run": 4.877714583333334
+    },
+    "output-view": {
+      "prepare_run": 0.12058125048848624,
+      "rearrange": 1.7249708331898244,
+      "sync": 0.1121916648116894,
+      "run": 4.829075
+    }
+  }
+}

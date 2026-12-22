@@ -1,0 +1,261 @@
+{
+  "complete": true,
+  "scope": "PC stand-in, no NPU",
+  "cpu": "Intel(R) Core(TM) i7-14700K",
+  "tile": [
+    64,
+    24
+  ],
+  "sources": {
+    "exact_tile.cc": "cd501c1bf2eb7e07a2129607a8e684b47583071fa713e481902e231900a764ca",
+    "exact_lane.h": "c349c578c578c27bd2d53a16936c80bc4cbd4b8eb6d0ca35d5fa6f8f106c83f2",
+    "aie_on_pc.h": "ed6293c5e8438b0497a0d92f7aedb1c616ba797823bbf7b6a575e9013f1a7735",
+    "tile_on_pc.cc": "5cb8a04e59d24d1fa80635d0326ab43b030ad687f70fd4b1aa07d3a99b946797",
+    "check_tile.py": "e3b3b1b279ba1ddff0b3576d34845a6a293bb4c01240fca12b0d8dd24f45edf3"
+  },
+  "adder": {
+    "npu": 256,
+    "ieee": 210
+  },
+  "lanes": {
+    "cases": 240000000,
+    "different": 0
+  },
+  "cpu_ms": {
+    "ffn_up": {
+      "1": {
+        "median": 7.418950001010671,
+        "min": 7.24950002040714
+      },
+      "2": {
+        "median": 4.0872500103432685,
+        "min": 3.9325999678112566
+      },
+      "4": {
+        "median": 2.390649984590709,
+        "min": 2.251200028695166
+      },
+      "6": {
+        "median": 1.8986000213772058,
+        "min": 1.7804999952204525
+      },
+      "8": {
+        "median": 2.0021499949507415,
+        "min": 1.5205999952740967
+      },
+      "12": {
+        "median": 2.058600017335266,
+        "min": 1.7466999706812203
+      },
+      "16": {
+        "median": 1.9730500061996281,
+        "min": 1.8061000155285
+      }
+    },
+    "ffn_down": {
+      "1": {
+        "median": 7.322250021388754,
+        "min": 6.885800044983625
+      },
+      "2": {
+        "median": 4.15300001623109,
+        "min": 3.9748999988660216
+      },
+      "4": {
+        "median": 2.7085000183433294,
+        "min": 2.389600034803152
+      },
+      "6": {
+        "median": 2.1133999689482152,
+        "min": 1.8086000345647335
+      },
+      "8": {
+        "median": 2.3542999988421798,
+        "min": 1.6204999992623925
+      },
+      "12": {
+        "median": 2.2022000048309565,
+        "min": 1.8927999772131443
+      },
+      "16": {
+        "median": 2.1875000093132257,
+        "min": 1.674500002991408
+      }
+    }
+  },
+  "extremes": {
+    "integers": {
+      "npu_adder": {
+        "steps": 69746688,
+        "different": 0,
+        "lanes_redone": 3153098,
+        "groups_redone": 934858,
+        "blocks_redone": 45408,
+        "blocks": 45408
+      },
+      "ieee_adder": {
+        "steps": 69746688,
+        "different": 0,
+        "lanes_redone": 3153098,
+        "groups_redone": 934858,
+        "blocks_redone": 45408,
+        "blocks": 45408
+      }
+    },
+    "exponents": {
+      "npu_adder": {
+        "steps": 76824576,
+        "different": 0,
+        "lanes_redone": 51549191,
+        "groups_redone": 1187898,
+        "blocks_redone": 49513,
+        "blocks": 50016
+      },
+      "ieee_adder": {
+        "steps": 76824576,
+        "different": 0,
+        "lanes_redone": 51549191,
+        "groups_redone": 1187898,
+        "blocks_redone": 49513,
+        "blocks": 50016
+      }
+    },
+    "cancelling": {
+      "npu_adder": {
+        "steps": 73580544,
+        "different": 0,
+        "lanes_redone": 1146256,
+        "groups_redone": 520453,
+        "blocks_redone": 46129,
+        "blocks": 47904
+      },
+      "ieee_adder": {
+        "steps": 73580544,
+        "different": 0,
+        "lanes_redone": 1146256,
+        "groups_redone": 520453,
+        "blocks_redone": 46129,
+        "blocks": 47904
+      }
+    },
+    "powers": {
+      "npu_adder": {
+        "steps": 71516160,
+        "different": 0,
+        "lanes_redone": 1564301,
+        "groups_redone": 687014,
+        "blocks_redone": 46060,
+        "blocks": 46560
+      },
+      "ieee_adder": {
+        "steps": 71516160,
+        "different": 0,
+        "lanes_redone": 1564301,
+        "groups_redone": 687014,
+        "blocks_redone": 46060,
+        "blocks": 46560
+      }
+    },
+    "near powers": {
+      "npu_adder": {
+        "steps": 66650112,
+        "different": 0,
+        "lanes_redone": 4744739,
+        "groups_redone": 870516,
+        "blocks_redone": 42940,
+        "blocks": 43392
+      },
+      "ieee_adder": {
+        "steps": 66650112,
+        "different": 0,
+        "lanes_redone": 4744739,
+        "groups_redone": 870516,
+        "blocks_redone": 42940,
+        "blocks": 43392
+      }
+    },
+    "small": {
+      "npu_adder": {
+        "steps": 72253440,
+        "different": 0,
+        "lanes_redone": 1518888,
+        "groups_redone": 391201,
+        "blocks_redone": 45510,
+        "blocks": 47040
+      },
+      "ieee_adder": {
+        "steps": 72253440,
+        "different": 0,
+        "lanes_redone": 1518888,
+        "groups_redone": 391201,
+        "blocks_redone": 45510,
+        "blocks": 47040
+      }
+    },
+    "empty blocks": {
+      "npu_adder": {
+        "steps": 100564992,
+        "different": 0,
+        "lanes_redone": 68069317,
+        "groups_redone": 1551940,
+        "blocks_redone": 64795,
+        "blocks": 65472
+      },
+      "ieee_adder": {
+        "steps": 100564992,
+        "different": 0,
+        "lanes_redone": 68069317,
+        "groups_redone": 1551940,
+        "blocks_redone": 64795,
+        "blocks": 65472
+      }
+    }
+  },
+  "model": {
+    "tokens": 64,
+    "layers": 141,
+    "logits_match_record": true,
+    "shapes": {
+      "1024 -> 4096": {
+        "steps": 234881024,
+        "different": 0,
+        "lanes_redone": 21867,
+        "groups_redone": 21296,
+        "blocks_redone": 15672,
+        "blocks": 153216
+      },
+      "2048 -> 1024": {
+        "steps": 117440512,
+        "different": 0,
+        "lanes_redone": 22758,
+        "groups_redone": 21145,
+        "blocks_redone": 13406,
+        "blocks": 77056
+      },
+      "1024 -> 3072": {
+        "steps": 352321536,
+        "different": 0,
+        "lanes_redone": 28590,
+        "groups_redone": 27693,
+        "blocks_redone": 20036,
+        "blocks": 229376
+      },
+      "3072 -> 1024": {
+        "steps": 176160768,
+        "different": 0,
+        "lanes_redone": 26249,
+        "groups_redone": 23941,
+        "blocks_redone": 18672,
+        "blocks": 115584
+      },
+      "1024 -> 151936": {
+        "steps": 4861952,
+        "different": 0,
+        "lanes_redone": 108,
+        "groups_redone": 108,
+        "blocks_redone": 108,
+        "blocks": 202592
+      }
+    }
+  }
+}
