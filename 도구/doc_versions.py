@@ -138,6 +138,10 @@ def check_navigation():
         tables.append(rows[1:])
     if not tables[0] or tables[0] != tables[1]:
         errors.append("Check the model and backend tables in both READMEs.")
+    # GeulPU guide prints this file verbatim (시험/명령줄점검.py), including its version note.
+    lines = len(read("docs/cli.md").strip().splitlines())
+    if lines > 200:
+        errors.append(f"docs/cli.md has {lines} lines. Keep the packaged CLI guide within 200 lines.")
     return errors
 
 

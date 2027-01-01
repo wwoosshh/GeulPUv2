@@ -1,6 +1,6 @@
 # GeulPU CLI — a one-page guide for agents
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.22.0 2026-11-08 ac3915c6a565832a -->
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.22.0 2026-11-08 89917ae194e8b0cc -->
 <p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.22.0 (2026-11-08)</sub></p>
 
 GeulPU lets you replay a request, branch at a token and compare runs. Keep the model, input tokens, settings and seed
@@ -10,38 +10,28 @@ fixed. Use Exact mode across devices. Fast BF16 tensor-core results in v1.0.0 ca
 
 ## Start
 
-- Install: `pipx install geulpu` or `pip install geulpu` (Windows, Linux). That gives the `geulpu` command: where this guide writes
-  `GeulPU <command> [--<param> <value> ...]`, type `geulpu <command> ...` (the release package has `GeulPU.exe` or `./GeulPU` itself).
-- The GeulPU app must be running (the GUI, or `GeulPU --no-open`). The CLI calls that app; it never starts one. Default address
-  127.0.0.1:44544 — another port with `--app-port <port>` or `GEULPU_PORT`. For a few seconds after it starts, the app checks the GPU;
-  a `model load` sent then answers 503 — run it again once `GeulPU system state --select device.checked` gives true.
-- `GeulPU ops` lists every command with its parameters (JSON). `GeulPU help <command>` explains one, with a usage line. A command has
-  three names: English (`run branch`), Korean (`실행 분기`) and the operation id (`run.branch`).
-- Add `--session <your-name>` (or set `GEULPU_SESSION`) so the user's screen shows your calls under your name.
+- Run `pipx install geulpu` or `pip install geulpu` and use `geulpu` in these examples. Release builds use `GeulPU.exe` (Windows) or `./GeulPU` (Linux).
+- Start the GUI or run `GeulPU --no-open`. The CLI connects to 127.0.0.1:44544 by default. Set the port with `--app-port` or `GEULPU_PORT`.
+- If `model load` returns 503 during the GPU check, retry when `GeulPU system state --select device.checked` returns true.
+- Use `GeulPU ops` for all commands and parameters as JSON, or `GeulPU help <command>` for one. Try `run branch`, `실행 분기` or `run.branch`.
+- Set `--session <your-name>` or `GEULPU_SESSION` to identify your calls in the app.
 
 ## Calling
 
-- Parameters are the registry's names: `--max_tokens 8`, `--temperature 0.8`. Values are typed: integers and numbers as written,
-  booleans `true`/`false` (a flag alone is true), strings as given, arrays and objects as JSON (`--messages '[...]'`).
-- Dotted names build inner objects: `--geulpu.logit_hash --geulpu.top_logprobs 2` sends `{"geulpu": {"logit_hash": true, "top_logprobs": 2}}`.
-- `--json <body>` or `--json @body.json` sends a whole body instead (not together with other parameters). The body goes to the app as
-  it is — the registry lists the common fields, `--json` can carry any field the server accepts. Shell quoting of JSON is
-  error-prone — write the body to a file and use `@`.
-- `--dry-run` prints the request without sending it. `--out <file>` saves any answer (also `ops`, `help`, `guide`; with `--wait`, the
-  finished job's JSON) to a file.
-- `--select <path>[,<path>...]` prints only those values of the JSON answer: one dotted path (`min_margin.step`, `choices.0.text` —
-  arrays by index) gives that value, several give an object of path → value, a missing path gives null. It also picks from
-  `--dry-run`, `ops`, `help` and a waited job (`--select job.state`); error answers come whole.
+- Pass numbers and strings directly (`--max_tokens 8 --temperature 0.8`), booleans as `true` or `false` (a flag alone means true),
+  and arrays or objects as JSON (`--messages '[...]'`).
+- Dotted names nest fields. `--geulpu.logit_hash --geulpu.top_logprobs 2` sends `{"geulpu": {"logit_hash": true, "top_logprobs": 2}}`.
+- To send any fields the server accepts, replace all body parameters with `--json <body>` or `--json @body.json`. A file avoids shell quoting.
+- Preview with `--dry-run`. Save any response with `--out <file>`, including `ops`, `help`, `guide` or the final job JSON with `--wait`.
+- `--select choices.0.text` returns one value. Comma-separated paths return a path-to-value object. Missing paths give null.
+  Selection also works with `--dry-run`, `ops`, `help` and `--wait --select job.state`. Errors always appear in full.
 
 ## Results, errors, exit codes
 
-- Every answer is UTF-8 JSON on stdout and comes whole — the CLI does not stream (read it as UTF-8: app messages can be Korean).
-  Exit codes: 0 ok · 1 the operation failed · 2 usage error · 3 the app is not reachable.
-- Errors: `{"error": {"message", "status", "op", "next", "exit"}}`. `message` comes from the app and is often Korean; `next` (English)
-  says what to do. A common one: `geulpu.top_logprobs` needs `logprobs` in the same request.
-- Long jobs answer `{"ok": true, "job": N}`. Add `--wait` to wait for the end: the answer is then `{"job": {...}}` — the job is inside,
-  so read `job.state` (done · failed · cancelled), `job.summary` and `job.reason`; the exit code is 0 only for done. Only one job runs
-  at a time (409 otherwise). The app's console and jobs screen follow that job, so the user sees its progress while you wait.
+- API calls print a complete UTF-8 JSON response to stdout. Exit codes are 0 for success, 1 for failure, 2 for usage errors and 3 for an unreachable app.
+- Read `error.message` (often Korean), `status`, `op`, `next` (English advice) and `exit`. For example, `geulpu.top_logprobs` requires `logprobs`.
+- Long jobs return `{"ok": true, "job": N}`. Only one runs at a time (409 if busy). Track progress in the app's console or jobs screen.
+- Add `--wait` to read `job.state`, `job.summary` and `job.reason` in the final JSON. Only `done` exits with 0. Other states include `failed` and `cancelled`.
 
 ## Models
 
