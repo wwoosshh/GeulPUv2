@@ -1,7 +1,7 @@
 # Contributing to GeulPU
 
-<!-- geulpu-doc v0.12.1 2026-10-25 v0.7.0 2026-10-20 50b90aee497d1c97 -->
-<p><sub>Doc version <b>v0.12.1</b> · 2026-10-25 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 e09b0e9eac8fe70a -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 Thank you for your interest in GeulPU. The project has a single maintainer, so clear reports and small, well-checked changes help
 the most. Issues and pull requests are welcome in **English or Korean**.
@@ -50,8 +50,10 @@ server and packaging the app.
 
 ## Checks
 
-CI runs the quick check on every pull request and after every merge into `main`, on Windows and Ubuntu, without a GPU or model files
-(about 5 minutes; longer when kernels change). Run it locally before you open a pull request:
+Windows and Ubuntu check documentation on every pull request and merge. Changes confined to guides or README artwork
+skip compilation. The packaged CLI guide, contracts and executable inputs still trigger the build. CI reuses a successful
+PR result when the base and tested Git tree match. A manual workflow run always performs the full check.
+Run the [quick check](docs/development.md#checks) locally with the following command.
 
 ```bash
 python -X utf8 시험/빠른점검.py --글 ../geul-lang-v2

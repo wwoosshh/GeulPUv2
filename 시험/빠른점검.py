@@ -779,6 +779,7 @@ def main():
     p.add_argument("--넘침갱신", action="store_true", help="시험/SASS넘침.txt 를 지금 넘치는 커널로 다시 쓴다")
     p.add_argument("--계약없이", action="store_true", help="계약 자체 시험(numpy)을 건너뛴다 — 운영체제와 무관한 CPU 시험이라 다른 곳에서 돌린 것으로 갈음할 때")
     p.add_argument("--모듈없이", action="store_true", help="모듈 · SASS 를 건너뛴다 — 커널 · 생성기 · 글 고정 커밋이 앞 커밋과 같을 때(CI)")
+    p.add_argument("--조기종료", action="store_true", help="앞선 검사에서 실패하면 비용이 큰 모듈 · SASS 단계를 돌리지 않는다(CI)")
     p.add_argument("--기준커밋", default="", help="그 커밋과 견주어 바뀐 모듈만 PTX · SPIR-V · SASS 까지 본다(뒷단이 같을 때 — CI)")
     p.add_argument("--어휘", default="", help="llama.cpp 의 어휘 시험 파일 폴더(시험/어휘받기.py) — 주면 토크나이저를 견준다")
     a = p.parse_args()
@@ -838,19 +839,21 @@ def main():
             라마로그확률(출력)
             라마고르기(출력)
             라마사슬(출력)
+            가져오기검사(출력)
             건너뛴 = set()
             if a.모듈없이:
                 print("모듈 · SASS: 건너뜀(--모듈없이 — 커널 · 생성기 · 글 고정 커밋이 그대로)", flush=True)
                 요약.append("건너뜀  [모듈 · SASS] --모듈없이")
+            elif a.조기종료 and 실패:
+                요약.append("건너뜀  [모듈 · SASS] 앞선 검사 실패")
             else:
                 건너뛴 = 모듈점검.모듈(글, 출력, a.병렬, a.해시갱신, 알림, a.기준커밋)
-            가져오기검사(출력)
-            if a.모듈없이:
-                pass
-            elif a.ptxas:
-                모듈점검.SASS(출력, a.ptxas, a.병렬, a.넘침갱신, 알림, 건너뛴)
-            else:
-                print("SASS: ptxas 를 주지 않아 건너뜀(--ptxas)", flush=True)
+                if a.조기종료 and 실패:
+                    요약.append("건너뜀  [SASS] 모듈 검사 실패")
+                elif a.ptxas:
+                    모듈점검.SASS(출력, a.ptxas, a.병렬, a.넘침갱신, 알림, 건너뛴)
+                else:
+                    print("SASS: ptxas 를 주지 않아 건너뜀(--ptxas)", flush=True)
     open(os.path.join(출력, "요약.txt"), "w", encoding="utf-8").write("\n".join(요약) + "\n")
     print(f"빠른 점검: {'모두 통과' if not 실패 else '못 미침 ' + str(실패)} ({time.time() - t0:.0f} 초)", flush=True)
     return 0 if not 실패 else 1
