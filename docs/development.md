@@ -1,6 +1,6 @@
 # Development
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 0dc9637a975d6b3f -->
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 9d59c1a6c3b5df6e -->
 <p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 **[한국어](../문서/개발.md)** · [README](../README.md) · [contributing](../CONTRIBUTING.md) · [user guide](user-guide.md) · [glossary](glossary.md)
@@ -104,8 +104,13 @@ This page is for building GeulPU from source and finding your way around the cod
 
 [![Quick check](https://github.com/wwoosshh/GeulPUv2/actions/workflows/ci.yml/badge.svg)](https://github.com/wwoosshh/GeulPUv2/actions/workflows/ci.yml)
 
-- **Quick check on every push** — GitHub Actions, a Windows and an Ubuntu runner, no GPU and no model files, 2–3 minutes (about 20 when it
-  regenerates the modules) ([`시험/빠른점검.py`](../시험/빠른점검.py); the same command runs locally: `python -X utf8 시험/빠른점검.py --글 ../geul-lang-v2`). The geul
+- **Scope** — Both Windows and Ubuntu check document versions and README navigation. [CI selection](../시험/ci_scope.py)
+  skips compilation for ordinary guides and documentation images. The CLI guide, contract and experiment inputs still run the build.
+  A successful run on the same PR and base can serve as the baseline for later edits. On merge, CI reuses the result only
+  if the tested tree matches exactly. Missing evidence falls back to the base diff. A manual run checks everything.
+- **Quick check** — A build normally takes 2–3 minutes without a GPU or model files. Regenerating modules takes about 20 minutes.
+  CI stops before module generation if earlier tests fail. Run [the script](../시험/빠른점검.py) locally with
+  `python -X utf8 시험/빠른점검.py --글 ../geul-lang-v2`. The geul
   compiler is a CPU program, so everything up to PTX and SPIR-V can be produced without a GPU: the check builds the geul compiler at
   the pinned geul release and, with it, both backends ([`백엔드/`](../백엔드/)), the generator and every engine program, regenerates every kernel module listed in
   [`시험/모듈해시.txt`](../시험/모듈해시.txt) (per architecture, shape, format and mode) from scratch and compares source, PTX and SPIR-V byte

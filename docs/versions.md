@@ -41,7 +41,7 @@ The baseline is the app version at the last content edit. First seen refers to t
 |:--|:--|:--|:--|:--|
 | [CHANGELOG.md](../CHANGELOG.md) | v1.0.0 | 2026-12-14 | v0.7.0 · 2026-10-20 | 현재 · Current |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | v0.7.0 | 2026-10-20 | v0.7.0 · 2026-10-20 | 이전 · Older |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | v0.12.1 | 2026-10-25 | v0.7.0 · 2026-10-20 | 이전 · Older |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | v1.0.0+dev | 2027-01-01 | v0.7.0 · 2026-10-20 | 개발 · Dev |
 | [PRIVACY.md](../PRIVACY.md) | v0.15.0 | 2026-10-30 | v0.15.0 · 2026-10-30 | 이전 · Older |
 | [README.en.md](../README.en.md) | v0.7.0 | 2026-10-20 | v0.5.0 · 2026-10-18 | 이전 · Older |
 | [SECURITY.md](../SECURITY.md) | v0.10.0 | 2026-10-22 | v0.7.0 · 2026-10-20 | 이전 · Older |
