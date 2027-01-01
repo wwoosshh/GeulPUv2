@@ -397,9 +397,8 @@ const DICT = {
   "Hugging Face가 이 저장소의 구조를 투영기(mmproj) 파일로 읽었습니다. 모델 파일은 받기 전에 앞부분을 받아 실행되는지 확인합니다.": "Hugging Face read this repository's architecture from a projector (mmproj) file. GeulPU fetches the start of the model file to check that it runs before downloading.",
   "흔한 Gemma 4 크기(E2B · E4B · 12B · 26B-A4B · 31B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.": "Not a common Gemma 4 size (E2B · E4B · 12B · 26B-A4B · 31B). GeulPU fetches the start of the file to check that it runs before downloading.",
   "Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일(Q4_K_M 등)만 실행됩니다. 이 저장소에는 그런 파일이 없습니다.": "Gemma 4 E2B, E4B and 26B-A4B run from k-quant files (Q4_K_M and the like) only. This repository has none.",
+  "Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.": "For mixed Gemma 3 270M and 1B files, each matrix format is checked before download.",
   "Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일만 받습니다": "Gemma 4 E2B, E4B and 26B-A4B: k-quant files only",
-  "Gemma 3 270M · 1B는 Q8_0 파일만 실행됩니다. 이 저장소에는 Q8_0 파일이 없습니다.": "Gemma 3 270M and 1B run from Q8_0 files only. This repository has no Q8_0 file.",
-  "Gemma 3 270M · 1B는 Q8_0 파일만 받습니다": "Gemma 3 270M and 1B: Q8_0 files only",
   "흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.": "Not a common Gemma 3 size (270M · 1B · 4B · 12B · 27B). GeulPU fetches the start of the file to check that it runs before downloading.",
   "분할 파일만 있음": "Split files only",
   "여러 조각으로 나뉜 파일만 있습니다. llama.cpp의 llama-gguf-split --merge로 합친 파일만 받습니다.": "Only files split into several parts. GeulPU takes a single file merged with llama.cpp's llama-gguf-split --merge.",
@@ -2638,6 +2637,8 @@ function labelById(id) {
 // 가중치 형식으로 채운다
 function quantOf(m) {
   const s = (m && m.shape) || {};
+  // 혼합 파일은 Q8_0 모듈에 k-양자화 판을 덧붙인다. 파일 이름표는 GGUF 에 적힌 형식을 쓴다.
+  if (s.quant === 'Q8_0' && /^Q[456]_K/.test(s.file_type)) return s.file_type;
   const moe = s.experts > 0;                  // 0.12.0 12-3g-4 — MoE 의 모양 형식은 층(공유 전문가)의 것이라 목록 · 파일 이름의 이름을 먼저
   if (!moe && s.quant && !['K', 'KI', 'W16'].includes(s.quant)) return s.quant;
   const c = catalogOf(m);
@@ -4921,18 +4922,18 @@ const Q3OK = [[0.55e9, 0.8e9], [1.6e9, 2.1e9], [3.9e9, 4.5e9], [7.9e9, 8.4e9], [
 const L3OK = [[3.1e9, 3.3e9], [7.1e9, 7.4e9], [7.9e9, 8.1e9], [70.4e9, 70.7e9]];
 const inRange = (p, rs) => rs.some(([lo, hi]) => p >= lo && p <= hi);
 // 0.24.0 — Gemma 3: 270M · 1B · 4B · 12B · 27B(같은 크기의 미세조정도)가 실행된다(구조/gemma3/엔진.gl 의 설정읽기 — 헤드 256, 27B 는 128).
-// 270M · 1B 는 너비(640 · 1,152)가 256 의 배수가 아니어서 k-양자화 파일이 Q5_0 · Q8_0 을 섞어 쓴다(형식이 섞인 파일) → Q8_0 파일만 실행된다
+// 270M · 1B 는 너비(640 · 1,152)가 256 의 배수가 아니어서 k-양자화 파일이 Q5_0 · Q8_0 을 섞어 쓴다(형식이 섞인 파일) — Q5_1 등이 섞였는지는 받기 전 확인으로
 const G3OK = [[3.7e9, 4.4e9], [11.5e9, 12.5e9], [26.5e9, 27.6e9]];
-const G3Q8 = [[0.25e9, 0.29e9], [0.95e9, 1.05e9]];
-const fdQ8Only = m => fdArch(m) === 'gemma3' && inRange((m && m.gguf && m.gguf.total) || 0, G3Q8);
+const G3SMALL = [[0.25e9, 0.29e9], [0.95e9, 1.05e9]];
+const fdSmallG3 = m => fdArch(m) === 'gemma3' && inRange((m && m.gguf && m.gguf.total) || 0, G3SMALL);
 // 0.24.0 — Gemma 4 E2B · E4B(층마다의 입력 · KV 공유가 있는 작은 변형 — 매개변수 4.63B · 7.52B, 같은 크기의 미세조정도)는 k-양자화 파일만
 // 실행된다(구조/gemma4/가중치.gl 의 젬마설정공통 — 이 변형의 Q8_0 · F16 · BF16 파일은 엔진이 아직 받지 않는다)
 const G4E = [[4.5e9, 4.8e9], [7.4e9, 7.65e9]];
 // 0.24.0 의 24-5 — 26B-A4B(MoE — 25.2B, 같은 크기의 미세조정도)도 k-양자화 파일만(구조/gemma4/가중치.gl 의 젬마MoE설정)
 const G4MOE = [[20e9, 28e9]];
 const fdKOnly = m => fdArch(m) === 'gemma4' && inRange((m && m.gguf && m.gguf.total) || 0, G4E.concat(G4MOE));
-// 그 저장소에서 이 형식의 파일이 실행되는가 — 구조가 받는 형식(quantOkFor) 가운데, Gemma 3 의 두 크기는 Q8_0 만 · Gemma 4 E2B · E4B · 26B-A4B 는 k-양자화만
-const fdQuantOk = (q, m) => quantOkFor(q, fdArch(m)) && (!fdQ8Only(m) || q === 'Q8_0') && (!fdKOnly(m) || /^Q[456]_K/.test(q));
+// 그 저장소에서 이 형식의 파일이 실행되는가 — 구조가 받는 형식(quantOkFor) 가운데, Gemma 4 E2B · E4B · 26B-A4B 는 k-양자화만
+const fdQuantOk = (q, m) => quantOkFor(q, fdArch(m)) && (!fdKOnly(m) || /^Q[456]_K/.test(q));
 // 대화용이 아닌 모델(이미지 생성의 텍스트 인코더 · 임베딩 · 순위 매기기 · 음성) — 같은 구조라도 채팅에 쓰지 못한다(꼬리표 · 용도 · 이름으로)
 const NONCHAT = ['text-to-image', 'image-to-image', 'feature-extraction', 'sentence-similarity', 'text-classification', 'text-ranking',
   'text-to-speech', 'automatic-speech-recognition', 'text-to-audio', 'audio-to-audio'];
@@ -4966,7 +4967,7 @@ function fdSupport(m) {
   if (a === 'gemma4' && p) {
     if (p < 10e9 && !fdKOnly(m)) return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 4 크기(E2B · E4B · 12B · 26B-A4B · 31B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
-  // 0.24.0 — Gemma 3 270M · 1B 는 아래에서 Q8_0 파일만, 흔한 크기가 아닌 것(같은 구조를 쓰는 다른 모델)은 받기 전 확인으로
+  // 0.24.0 — Gemma 3 흔한 크기가 아닌 것(같은 구조를 쓰는 다른 모델)은 받기 전 확인으로
   // 파일 이름 — 받는 형식의 파일이 하나는 있어야 한다(분할 파일 · IQ2 · Q3_K · 독자 형식만 있는 저장소는 받을 것이 없다)
   if (files.length) {
     const whole = files.filter(f => !fdSplit(f));
@@ -4975,14 +4976,14 @@ function fdSupport(m) {
     if (!known.length) return { k: 'check', t: T('확인 필요'), why: T('파일 이름에 형식(Q4_K_M · Q8_0 등)이 없어 받을 수 있는지 모릅니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
     const okf = known.filter(f => fdQuantOk(quantFromName(f), m));
     if (!okf.length) {
-      if (fdQ8Only(m)) return { k: 'quant', t: T('받는 형식의 파일 없음'), why: T('Gemma 3 270M · 1B는 Q8_0 파일만 실행됩니다. 이 저장소에는 Q8_0 파일이 없습니다.') };
       if (fdKOnly(m)) return { k: 'quant', t: T('받는 형식의 파일 없음'), why: T('Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일(Q4_K_M 등)만 실행됩니다. 이 저장소에는 그런 파일이 없습니다.') };
       const seen = [...new Set(known.map(f => quantFromName(f)))].slice(0, 5).join(' · ');
       return { k: 'quant', t: T('받는 형식의 파일 없음'), why: T`이 저장소의 파일 형식(${seen})은 아직 미지원입니다.` };
     }
+    if (fdSmallG3(m) && okf.every(f => quantFamily(quantFromName(f)) === 'K')) return { k: 'check', t: T('확인 필요'), why: T('Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.') };
     if (!okf.some(f => !fdUD(f))) return { k: 'check', t: T('확인 필요'), why: T('unsloth의 UD 파일은 이름의 형식 안에 다른 형식이 섞여 있을 수 있어, 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
-  if (a === 'gemma3' && !(inRange(p, G3OK) || fdQ8Only(m))) {
+  if (a === 'gemma3' && !(inRange(p, G3OK) || fdSmallG3(m))) {
     return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
   if (a === 'llama') {
@@ -5410,7 +5411,7 @@ function fdFileRow(repo, f, sup, best, m) {
   else if (sup.k === 'variant') why = sup.t;
   else if (split) why = T('여러 조각으로 나뉜 파일 — 합친 파일만 받습니다');
   else if (q && !quantOkFor(q, a)) why = T`${q} 형식은 아직 미지원`;
-  else if (q && !fdQuantOk(q, m)) why = fdKOnly(m) ? T('Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일만 받습니다') : T('Gemma 3 270M · 1B는 Q8_0 파일만 받습니다');
+  else if (q && !fdQuantOk(q, m)) why = T('Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일만 받습니다');
   else if (!q) why = T('양자화 형식을 알 수 없는 파일');
   else if (!c && !(f.lfs && f.lfs.oid)) why = T('SHA-256 정보가 없는 파일');
   const k = repo + '/' + f.path;

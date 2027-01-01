@@ -1,5 +1,8 @@
 # llama.cpp 재현 키트 — llama.cpp 의 실행을 내 GPU 에서 다시 계산하기
 
+<!-- geulpu-doc v0.22.0 2026-11-07 v0.22.0 2026-11-07 0aadbab02539c6d0 -->
+<p><sub>문서 기준 <b>v0.22.0</b> · 2026-11-07 · <a href="../../docs/versions.md">버전 현황</a> · 최초 등록 v0.22.0 (2026-11-07)</sub></p>
+
 [English](README.md)
 
 GeulPU 는 **고치지 않은 llama-server** 가 만든 실행을 자기 GPU 커널로 다시 계산해, 생성한 토큰마다와 스텝마다의 상위 20 로그확률을

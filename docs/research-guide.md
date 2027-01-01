@@ -1,5 +1,8 @@
 # GeulPU research guide
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.5.0 2026-10-18 b3cfc292c8a4d0dc -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+
 **[한국어](../연구자안내.md)** · [README](../README.md) · [user guide](user-guide.md) · [contract §5.2](../계약/contract.md) · [research log](https://github.com/wwoosshh/GeulPU/blob/main/docs/research-log.md) · [debugger guide](debugger-guide.md)
 
 GeulPU records every chat answer as a **run** of an experiment. The **run screen** splits an answer into tokens to show at which step
@@ -52,6 +55,10 @@ real difference. That makes questions like these cleanly answerable:
 - Does someone else's result reproduce bit for bit on my PC?
 
 ## 1. Setup
+
+**For reproduction across GPUs**, choose Exact mode before the first run. In v1.0.0, fast BF16 tensor-core results
+can differ between Ampere/Ada and Hopper/Blackwell. Record the model SHA-256, input tokens, seed, computation mode
+and engine version. For layer inspection, check the logit lens column in [model support](support.md).
 
 1. Install **GeulPU 0.23.0 or later** ([Install in the user guide](user-guide.md#install)). The run screen and the step and layer screen
    arrived in 0.23.0.

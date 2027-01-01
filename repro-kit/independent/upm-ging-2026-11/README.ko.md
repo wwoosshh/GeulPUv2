@@ -1,5 +1,8 @@
 # GeulPU 0.21.0 의 독립 검증 — 마드리드 공과대학교 GING 그룹 (2026년 11월)
 
+<!-- geulpu-doc v0.21.0 2026-11-06 v0.21.0 2026-11-06 8d31e2009d412cbc -->
+<p><sub>문서 기준 <b>v0.21.0</b> · 2026-11-06 · <a href="../../../docs/versions.md">버전 현황</a> · 최초 등록 v0.21.0 (2026-11-06)</sub></p>
+
 마드리드 공과대학교(Universidad Politécnica de Madrid) DIT 의 GING 그룹(Next Generation Internet Group —
 [ging.github.io](https://ging.github.io)) 연구자들이 2026년 11월 5–6일에 NVIDIA GPU 셋에서 GeulPU 0.21.0 을 시험했다. 이 키트와 함께,
 AI 에이전트가 돌린 그들 자신의 시험 모음을 썼고, 결과를 여기에 실으라고 보내 왔다(2026년 11월 6일 메일). 이 폴더는 받은 것을

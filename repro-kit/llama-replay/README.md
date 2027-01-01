@@ -1,5 +1,8 @@
 # llama.cpp replay kit — recompute llama.cpp's runs on your GPU
 
+<!-- geulpu-doc v0.22.0 2026-11-07 v0.22.0 2026-11-07 c3521fa7f43409a7 -->
+<p><sub>Doc version <b>v0.22.0</b> · 2026-11-07 · <a href="../../docs/versions.md">Version index</a> · First seen v0.22.0 (2026-11-07)</sub></p>
+
 [한국어](README.ko.md)
 
 GeulPU can recompute a run that an **unmodified llama-server** produced, with its own GPU kernels, and compare every generated token

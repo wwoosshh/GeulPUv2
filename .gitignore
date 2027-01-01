@@ -2,6 +2,7 @@
 모델/
 빌드/
 도구/*
+!도구/doc_versions.py
 !도구/repro_check.py
 !도구/debugger.py
 !도구/쌍기준.py

@@ -1,5 +1,8 @@
 # Python API — drive GeulPU from Python
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.21.0 2026-11-05 400fc8d5fdbe1cd2 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.21.0 (2026-11-05)</sub></p>
+
 *Korean version: [문서/파이썬API.md](../문서/파이썬API.md).*
 
 `import geulpu` gives a small client for the GeulPU app: start a private app or connect to one that is running, load a GGUF
@@ -32,13 +35,15 @@ with geulpu.start() as g:                                   # a private GeulPU w
 
 | Call | What it does |
 |---|---|
-| `geulpu.start(data=None, port=None, *, exe=None, timeout=180, wait_device=True)` | Launches a GeulPU app without a window and waits until it answers and has checked the GPU. `data` is its data folder (default `~/GeulPU-api` — keep it apart from the folder of the app you use, `~/GeulPU`; two apps must not share one), `port` its port (default: a free one), `exe` the executable (default: the one in the package). Its console output goes to `geulpu-console.log` in the data folder. |
-| `geulpu.connect(url=None)` | A client for a running app — `url` defaults to `$GEULPU_URL`, else `http://127.0.0.1:44544`. Start one with `geulpu --no-open`. |
+| `geulpu.start(data=None, port=None, *, exe=None, timeout=180, wait_device=True, request_timeout=3600.0)` | Launches a GeulPU app without a window and waits until it answers and has checked the GPU. `data` is its data folder (default `~/GeulPU-api` — keep it apart from the folder of the app you use, `~/GeulPU`; two apps must not share one), `port` its port (default: a free one), `exe` the executable (default: the one in the package). Its console output goes to `geulpu-console.log` in the data folder. |
+| `geulpu.connect(url=None, timeout=3600.0)` | A client for a running app — `url` defaults to `$GEULPU_URL`, else `http://127.0.0.1:44544`. Start one with `geulpu --no-open`. |
 | `g.close()` | Puts back the app settings this client changed. For an app launched by `start()` it also stops the server and the app (and the app's job object or SIGTERM ends the server process). A `with` block and the end of the Python process call it. |
 
 ## Loading a model
 
-`g.load(model, *, precision=None, kv8=None, fast_attention=None, speculative=None, context=None, slots=None, layer=None)`
+Timeouts are in seconds. `start()` uses `timeout` for startup and `request_timeout` for subsequent HTTP requests. The timeout in `load()` controls the wait for model loading. The app accepts 1–8 slots. For comparisons across GPU families use `precision="exact"` and inspect `g.info()["server"]` for the active settings.
+
+`g.load(model, *, precision=None, kv8=None, fast_attention=None, speculative=None, context=None, slots=None, layer=None, timeout=1800.0)`
 
 - `model` is a `.gguf` path (added to the app's list when needed), a model id from `g.models()`, or 8 or more hex digits of the
   file's SHA-256. The call waits until the app has the file's SHA-256 (it asks for it when the app does not compute it on its

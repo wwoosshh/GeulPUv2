@@ -1,5 +1,8 @@
 # Security policy
 
+<!-- geulpu-doc v0.10.0 2026-10-22 v0.7.0 2026-10-20 04cc9a3dd7ccc73d -->
+<p><sub>Doc version <b>v0.10.0</b> · 2026-10-22 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+
 ## Supported versions
 
 Security fixes go into the latest release. Please check that the problem still happens on it before reporting.

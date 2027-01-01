@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="82" viewBox="0 0 264 82" role="img" aria-label="Model support · GPUs, formats and VRAM">
+  <rect x="2" y="2" width="260" height="78" rx="13" fill="#111c21" stroke="#314249"/>
+  <rect x="16" y="21" width="40" height="40" rx="11" fill="#183932"/>
+  <path transform="translate(24 29)" d="M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5" fill="none" stroke="#56e3ba" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Segoe UI,Apple SD Gothic Neo,Malgun Gothic,Noto Sans CJK KR,sans-serif">
+    <text x="69" y="37" font-weight="700" font-size="16" fill="#f5faf8">Model support</text>
+    <text x="69" y="57" font-size="12.5" fill="#b8c9ce">GPUs, formats and VRAM</text>
+  </g>
+  <path d="M235 27h9v9m0-9-10 10" fill="none" stroke="#8fa6ac" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

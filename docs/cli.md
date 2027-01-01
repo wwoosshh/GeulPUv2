@@ -1,8 +1,12 @@
 # GeulPU CLI — a one-page guide for agents
 
-GeulPU is a local LLM engine that computes the same bits every time: the same request gives the same tokens and the same logits on
-every run. That makes a model's behaviour something you can take apart step by step — find where it hesitated, branch from there with
-the original random numbers, read what each layer predicted, and record it all as an experiment someone else can re-run.
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.22.0 2026-11-08 ac3915c6a565832a -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.22.0 (2026-11-08)</sub></p>
+
+GeulPU lets you replay a request, branch at a token and compare runs. Keep the model, input tokens, settings and seed
+fixed. Use Exact mode across devices. Fast BF16 tensor-core results in v1.0.0 can differ between GPU families.
+
+[한국어](../문서/명령줄.md) · [Model support](support.md) · [Reproducibility test](same-bits.md)
 
 ## Start
 

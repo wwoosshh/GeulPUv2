@@ -1,5 +1,8 @@
 # GeulPU
 
+<!-- geulpu-doc v1.0.0 2026-12-14 v0.5.1 2026-10-19 6abc849f4cf6a564 -->
+<p><sub>Doc version <b>v1.0.0</b> · 2026-12-14 · <a href="https://github.com/wwoosshh/GeulPUv2/blob/main/docs/versions.md">Version index</a> · First seen v0.5.1 (2026-10-19)</sub></p>
+
 **Run language models on your own GPU — and get the same bits every time.**
 
 GeulPU is a local LLM engine and debugger for GGUF models — Qwen3.6-35B-A3B (MoE), Qwen3.5, Qwen3, Qwen2.5 / Coder, DeepSeek-R1-Distill,

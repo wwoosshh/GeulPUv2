@@ -1,5 +1,8 @@
 # Code of conduct
 
+<!-- geulpu-doc v0.7.0 2026-10-20 v0.7.0 2026-10-20 c2ffde28801aa96b -->
+<p><sub>Doc version <b>v0.7.0</b> · 2026-10-20 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+
 GeulPU has adopted the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) as its
 code of conduct. It applies to everyone who takes part in the project — in issues, pull requests, discussions and any other project
 space — and to anyone representing the project elsewhere.

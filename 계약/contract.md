@@ -1,5 +1,8 @@
 # The contract — what is lost, and only where
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.5.0 2026-10-18 340e65168ecc7d12 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
 Every computation in GeulPU writes its precision into the source. The GPU is left no discretion — not the rounding mode, not the
@@ -49,6 +52,10 @@ The activation grid is 2⁻¹⁴ of the block maximum — 128 times finer than l
 **Q5_0** (0.24.0 24-2 — Kanana-2's `attn_k_b`): a block of 32 = fp16 scale d · 32 high bits (4 bytes) · 16 bytes of nibbles,
 q_j = (nibble | high bit · 16) − 16 ∈ [−16, 15] (unpacked like llama.cpp's dequantize_row_q5_0) — the Q8_0 formula of steps 1 – 4 as it is.
 The engine converts the blocks to Q8_0 when it loads them (q fits in int8, so the values are the same).
+
+**Q5_1** (development build, mixed Gemma 3 files) stores fp16 scale d and minimum m, four bytes of high bits and
+16 bytes of nibbles per 32 weights. Combine the bits in Q5_0 order to obtain q in [0, 31]. Each weight is d · q + m.
+Use the u and w of Q5_K in section 1.1. Accumulate y ← fma(u, d, y), then y ← fma(w, m, y) for each block in order.
 
 ### 1.1 k-quants (stage 26)
 
@@ -529,9 +536,8 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       0x3D9E01B3. It is the one product of sections 2 and 3 (llama.cpp multiplies q by the same value).
    5. **Absent**: the layer scale (item 12.5), PLE and KV sharing.
    The layers are x ← x + RMSNorm(attention(RMSNorm(x; `attn_norm`)); `post_attention_norm`), x ← x + RMSNorm(GeGLU(RMSNorm(x; `ffn_norm`));
-   `post_ffw_norm`). This is llama.cpp's `src/models/gemma3.cpp` (b12224) with its order fixed (the 270M and 1B, whose widths 640 and
-   1,152 are not multiples of 256, are accepted as Q8_0 files only — their Q4_K_M files are mixed: the matrices that do not fit
-   256-element k-quant blocks are stored as Q5_0 and Q8_0). CPU reference:
+   `post_ffw_norm`). This follows llama.cpp's `src/models/gemma3.cpp` (b12224) with a fixed order. Mixed 270M and 1B files use
+   Q5_0, Q5_1 or Q8_0 from section 1 for q, k, v, gate and up, and Q4_K, Q5_K or Q6_K from section 1.1 for o and down. CPU reference
    [`시험/참조gemma4.py`](../시험/참조gemma4.py), math reference: [`시험/gemma4수학.py`](../시험/gemma4수학.py) — both also read the
    `gemma3` architecture.
 15. **Inkling 2** (0.25.0 25-1 — architectures `inkling2_loop` · `inkling2`: Inkling-2-Mini, [`문서/0.25.0.md`](../문서/0.25.0.md)): each layer is a

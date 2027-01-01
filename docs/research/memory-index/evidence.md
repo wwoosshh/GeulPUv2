@@ -1,5 +1,8 @@
 # Memory index in the weights: evidence from the first test
 
+<!-- geulpu-doc v0.24.0 2026-11-22 v0.23.0 2026-11-13 1221c4e119feab80 -->
+<p><sub>Doc version <b>v0.24.0</b> · 2026-11-22 · <a href="../../versions.md">Version index</a> · First seen v0.23.0 (2026-11-13)</sub></p>
+
 Draft 1 · 2026-11-13 · Sunghyeun Woo
 
 Archived on Zenodo: [10.5281/zenodo.24184984](https://doi.org/10.5281/zenodo.24184984) (draft 1) · all versions [10.5281/zenodo.24184983](https://doi.org/10.5281/zenodo.24184983)

@@ -1256,6 +1256,13 @@ def 풀기K(t, raw, N, K):
     GeulPUv2 1.0.0 1-6c — 타입 23 IQ4_XS(슈퍼블록 256 = 136 바이트: 반실수 d, scales_h 16비트, scales_l 4 바이트, 니블 128 바이트):
     아래블록 j(32 칸)의 6비트 척도 ls_j = (scales_l[j/2] 의 니블 j%2) | (scales_h 의 비트 2j · 2j+1) << 4, a_j = d · (ls_j − 32)
     (반실수 × 6비트 정수 — 짧은실수로 정확), 칸 i < 16 은 qs[16j + i] 의 아래 니블, 16 + i 는 위 니블의 번호 → q = 코드북[번호] (int8)."""
+    if t == 7:                                                  # Q5_1 — Q5_K 의 사슬에서 b = −m
+        bl = np.asarray(raw, np.uint8).reshape(N, K // 32, 24)
+        dm = bl[:, :, :4].copy().view("<f2").astype(f32)
+        bits = bl[:, :, 4:8].copy().view("<u4").astype(np.int64)
+        q = np.concatenate((bl[:, :, 8:] & 15, bl[:, :, 8:] >> 4), axis=2)
+        q = q | (((bits >> np.arange(32)) & 1) << 4)
+        return "Q5_1", q.astype(np.int8).reshape(N, K), dm[:, :, 0], -dm[:, :, 1]
     KS = K // 256
     if t == 23:
         bl = np.asarray(raw).reshape(N, KS, 136)

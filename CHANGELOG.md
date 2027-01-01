@@ -1,5 +1,8 @@
 # Changelog
 
+<!-- geulpu-doc v1.0.0 2026-12-14 v0.7.0 2026-10-20 e0ae923958e26656 -->
+<p><sub>Doc version <b>v1.0.0</b> · 2026-12-14 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 

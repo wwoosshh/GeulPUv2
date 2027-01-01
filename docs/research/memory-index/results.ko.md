@@ -1,5 +1,8 @@
 # 가중치에 둔 기억 색인: 그 뒤의 결과
 
+<!-- geulpu-doc v0.24.0 2026-11-22 v0.24.0 2026-11-22 31b2ca424e7fa771 -->
+<p><sub>문서 기준 <b>v0.24.0</b> · 2026-11-22 · <a href="../../versions.md">버전 현황</a> · 최초 등록 v0.24.0 (2026-11-22)</sub></p>
+
 2026-11-22 · 우성현 (Sunghyeun Woo)
 
 영문 원문: [results.md](results.md) · 제안: [proposal.ko.md](proposal.ko.md) · 첫 시험의 근거: [evidence.ko.md](evidence.ko.md)

@@ -1,5 +1,8 @@
 # Glossary — reading GeulPU's Korean code and documents
 
+<!-- geulpu-doc v0.10.1 2026-10-22 v0.5.0 2026-10-18 e42f176325fa6027 -->
+<p><sub>Doc version <b>v0.10.1</b> · 2026-10-22 · <a href="versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+
 GeulPU is written in **geul (글)**, a Korean programming language whose keywords, types and identifiers are Korean words, and its
 documents are written in Korean. This page gives the English meaning of the terms you will meet, so that the code, the commit
 history and the Korean documents (`문서/`) can be followed without reading Korean fluently. Since 2026-10-20 the documents use

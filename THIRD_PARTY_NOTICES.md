@@ -1,5 +1,8 @@
 # Third-party notices
 
+<!-- geulpu-doc v0.21.0 2026-11-06 v0.11.0 2026-10-23 67153d267d2aea40 -->
+<p><sub>Doc version <b>v0.21.0</b> · 2026-11-06 · <a href="docs/versions.md">Version index</a> · First seen v0.11.0 (2026-10-23)</sub></p>
+
 ## llama.cpp
 
 The following files are generated from llama.cpp (https://github.com/ggml-org/llama.cpp) sources:

@@ -1,5 +1,8 @@
 # Contributing to GeulPU
 
+<!-- geulpu-doc v0.12.1 2026-10-25 v0.7.0 2026-10-20 50b90aee497d1c97 -->
+<p><sub>Doc version <b>v0.12.1</b> · 2026-10-25 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+
 Thank you for your interest in GeulPU. The project has a single maintainer, so clear reports and small, well-checked changes help
 the most. Issues and pull requests are welcome in **English or Korean**.
 
