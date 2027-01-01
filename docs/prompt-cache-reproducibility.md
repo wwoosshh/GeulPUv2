@@ -1,5 +1,8 @@
 # Prompt-cache reproducibility
 
+<!-- geulpu-doc v0.12.1 2026-10-25 v0.12.1 2026-10-25 4b14e010ffecc82b -->
+<p><sub>Doc version <b>v0.12.1</b> · 2026-10-25 · <a href="versions.md">Version index</a> · First seen v0.12.1 (2026-10-25)</sub></p>
+
 *Korean version: [문서/프롬프트캐시재현성.md](../문서/프롬프트캐시재현성.md).*
 
 Does reusing a cached prompt prefix change what the server generates? Aditi Patodiya's study *Same Request, Different Answer:

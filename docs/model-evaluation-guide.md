@@ -1,5 +1,8 @@
 # GeulPU model evaluation guide — make, check and fix GGUF files
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.18.0 2026-11-02 f6f03d0b3b97b6c7 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.18.0 (2026-11-02)</sub></p>
+
 **[한국어](../모델평가안내.md)** · [README](../README.md) · [User guide](user-guide.md) · [Debugger guide](debugger-guide.md) · [Research guide](research-guide.md) · [Plan and measurements (Korean)](../문서/모델평가.md)
 
 **Model evaluation** (**Models › Evaluation** in the sidebar — from 0.23.0; before, the flask button on the left rail) is a test bench for GGUF files. Make a GGUF from a fine-tuned model (a Hugging
@@ -39,6 +42,11 @@ data and settings a rerun gives bit-identical results, so a before/after compari
   check and Compare with the original model read it.
 
 ## 2. One round — a fine-tuned model to GGUF
+
+**To isolate the effect of quantization**, run the reference and candidates in Exact mode. Starting in v1.0.0,
+eligible BF16 files default to tensor cores on supported GPUs, which can introduce another difference.
+Check each GGUF after conversion. A Q5_K_M label can include Q5_1 matrices in small Gemma 3 files.
+See [file compatibility](support.md).
 
 ![The Model evaluation page — the workspace list on the left (facts-r16-e6 · facts-r16-e6-replay), and on the right facts-r16-e6's reference model, current state and versions](img/eval/01-workspace-en.png)
 

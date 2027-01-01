@@ -1,5 +1,8 @@
 # llama.cpp replay check — verify a llama-server run bit for bit
 
+<!-- geulpu-doc v0.22.0 2026-11-07 v0.22.0 2026-11-07 a71204e8958ffcf5 -->
+<p><sub>Doc version <b>v0.22.0</b> · 2026-11-07 · <a href="versions.md">Version index</a> · First seen v0.22.0 (2026-11-07)</sub></p>
+
 *(From GeulPU 0.22.0. The full record — every stage with its criteria and results — is [문서/라마재현.md](../문서/라마재현.md), in Korean.)*
 
 GeulPU can take a run that an **unmodified llama-server** produced and recompute it with its own GPU kernels, which follow llama.cpp's

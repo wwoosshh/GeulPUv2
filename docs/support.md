@@ -1,9 +1,12 @@
 # What GeulPU runs — environments, architectures, formats and models
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.23.0 2026-11-10 42c556ea4f12cec4 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
 This page lists, in tables, **which environments** (OS and GPU) GeulPU runs on and **which model architectures, weight formats and
-model files** it runs there. It describes release 1.0.0 (2026-12-14). The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
+model files** it runs there. The tables describe v1.0.0. Later changes are marked **development build**. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
 each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](../앱/data/models.json)) and the check records
 ([문서/0.26.0.md](../문서/0.26.0.md), [문서/0.25.0.md](../문서/0.25.0.md), [문서/0.24.0.md](../문서/0.24.0.md) and others).
 
@@ -53,8 +56,8 @@ the file is executed as it is).
    (not F16 · BF16 · F32 or IQ4_XS).
 2. The 8-bit KV cache and fast attention need a k-quant or IQ4_XS file of a model with head size 128 and query width equal to the
    hidden width (`qwen3`'s fast attention is F2B, with an exponent per block).
-3. Gemma 3 270M and 1B run from Q8_0 files only — their widths are not multiples of 256, so the files with k-quant names (Q4_K_M
-   and so on) contain Q5_0 and Q8_0 matrices as well.
+3. Use Q8_0 for Gemma 3 270M and 1B in v1.0.0. The **development build** also passed V100 tests with Q4_K_M, Q5_K_M and Q6_K at both sizes.
+   These files use Q5_0, Q5_1 or Q8_0 for q, k, v, gate and up, Q4_K, Q5_K or Q6_K for o and down, and Q8_0 for embeddings and output. [Test log](../문서/모델지원작업.md)
 4. Gemma 4 E2B and E4B (per-layer inputs and KV sharing — 0.24.0) run from k-quant files only — the matrices of the per-layer
    inputs come along as F32 and BF16. 26B-A4B (MoE — 0.24.0) runs from k-quant files only too — the downs whose depth is not a multiple
    of 256 are stored by the file as Q8_0 or Q5_0 (Q5_0 becomes Q8_0 blocks at load — the same values). Q8_0, F16 and BF16 files of
@@ -82,11 +85,14 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 | k-quants — Q4_K_M · Q5_K_M · Q6_K (files mixing Q4_K · Q5_K · Q6_K) | ✓ | ✓ | ✓ ¹ | all |
 | IQ4_XS | ✓ | — | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
 | F16 · BF16 · F32 (unquantized files — converted at load to the precision contract's 16-bit block format) | ✓ | ✓ | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
-| Q5_0 | ✓ | — | — | only `deepseek2`'s per-head matrices (Kanana-2's `attn_k_b`) and the expert matrices of `inkling2_loop`'s Q4_K_M file (Q8_0 blocks at load — the same values) |
-| Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 | — | — | — | not yet (planned — stage 24-4 of the 0.24.0 plan, moved to a later release) |
+| Q5_0 | ✓ | — | — | Some `deepseek2` per-head matrices, `gemma4` 26B-A4B down projections and `inkling2_loop` experts. Also mixed Gemma 3 in the development build. |
+| Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 | — | — | — | Unsupported in v1.0.0. The development build accepts Q5_1 in the mixed files in section 2, note 3. |
 | Split GGUF (`-00001-of-…`) | merge into one file with llama.cpp's `llama-gguf-split --merge`, then as above | | | |
 
-What a file whose matrices use different formats may mix is in [문서/형식섞임.md](../문서/형식섞임.md). The app's **Find models** shows,
+**Development build.** Gemma 3 now advertises its existing W16 path (F16, BF16 and F32) in model search.
+The 270M BF16 file passed the header check. The CUDA generation tests in note 3 cover the mixed K files.
+
+Examples of files with mixed tensor formats appear in [문서/형식섞임.md](../문서/형식섞임.md). The app's **Find models** shows,
 for each Hugging Face GGUF repository, which files run by these tables and whether they fit this PC's graphics memory.
 
 ## 4. Model list — files the app downloads
@@ -131,8 +137,8 @@ bits were checked only with a synthetic model of the same shape. File sizes are 
 | Gemma-3-4B-it | `gemma3` | 4B | Q4_K_M · 2.5 GB | ✓ | — | — | — | CUDA · 2026-11-10 | Gemma Terms of Use | text only · 0.24.0 |
 | Gemma-3-12B-it | `gemma3` | 12B | Q4_K_M · 7.3 GB | ✓ | — | — | — | CUDA · 2026-11-10 | Gemma Terms of Use | text only · 0.24.0 |
 | Gemma-3-27B-it | `gemma3` | 27B | Q4_K_M · 16.5 GB | ✓ | — | — | — | CUDA (H100 · Linux — with the server) · 2026-11-11 | Gemma Terms of Use | text only · a 24 GB GPU is recommended · not run in the app's screens · 0.24.0 |
-| Gemma-3-1B-it | `gemma3` | 1B | Q8_0 · 1.1 GB | ✓ | — | — | — | CUDA · 2026-11-10 | Gemma Terms of Use | Q8_0 files only · 0.24.0 |
-| Gemma-3-270M-it | `gemma3` | 270M | Q8_0 · 0.3 GB | ✓ | — | — | — | CUDA · 2026-11-10 | Gemma Terms of Use | Q8_0 files only · 0.24.0 |
+| Gemma-3-1B-it | `gemma3` | 1B | Q8_0 · 1.1 GB | ✓ | — | — | — | CUDA · 2026-11-10 | Gemma Terms of Use | Catalog file · 0.24.0 |
+| Gemma-3-270M-it | `gemma3` | 270M | Q8_0 · 0.3 GB | ✓ | — | — | — | CUDA · 2026-11-10 | Gemma Terms of Use | Catalog file · 0.24.0 |
 | GLM-4.7-Flash | `deepseek2` | 30B | Q4_K_M · 18.3 GB | ✓ | — | — | ✓ | CUDA · 2026-11-10 | MIT | MoE — about 10 GB of RAM on a 12 GB GPU · 0.24.0 |
 | Llama-3.1-8B-Instruct | `llama` | 8B | Q4_K_M · 4.9 GB | ✓ | ✓ | ✓ | | CUDA · Vulkan · 2026-10-16 | Llama 3.1 Community License | |
 | Llama-3.1-8B-Instruct | `llama` | 8B | Q8_0 · 8.5 GB | ✓ | ✓ | ✓ | | CUDA · Vulkan · 2026-10-16 | Llama 3.1 Community License | |
@@ -175,7 +181,7 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | `qwen3moe` · `mixtral` · `phi3` and others | Qwen3-30B-A3B · Qwen3-235B-A22B · Mixtral · Phi | no such architecture yet |
 | `raon1` | Raon-1 mini (Krafton) | planned — stage 24-3 of the 0.24.0 plan, moved to a later release |
 | `gemma4` variants · `exaone4` | the Q8_0 · F16 · BF16 files of Gemma 4 E2B · E4B · 26B-A4B, EXAONE 4.0 · 4.5 | planned — the rest of stage 24-5 of the 0.24.0 plan, moved to a later release |
-| some `gemma3` files | the files of the Gemma 3 270M and 1B with k-quant names | the Q4_K_M and similar files mix in Q5_0 and Q8_0 matrices — use the Q8_0 file |
+| Some `gemma3` files | Mixed 270M and 1B files | Use Q8_0 in v1.0.0. The development build supports the combinations in section 2, note 3. Files containing IQ4_NL remain unsupported. |
 | Image and audio input | vision and audio parts of multimodal models | text only |
 
 Formats: Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 (planned — moved from the 0.24.0 plan to a later release). Features: Vulkan for `qwen35`, `qwen35moe`,

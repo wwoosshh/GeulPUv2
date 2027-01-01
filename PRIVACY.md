@@ -1,5 +1,8 @@
 # Privacy policy
 
+<!-- geulpu-doc v0.15.0 2026-10-30 v0.15.0 2026-10-30 d3263076b4964693 -->
+<p><sub>Doc version <b>v0.15.0</b> · 2026-10-30 · <a href="docs/versions.md">Version index</a> · First seen v0.15.0 (2026-10-30)</sub></p>
+
 *한국어는 아래에 있습니다.*
 
 GeulPU runs on your own computer. It has no accounts, no usage statistics and no crash reporting. This page lists everything it

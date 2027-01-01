@@ -1,5 +1,8 @@
 # File-pair reproducibility
 
+<!-- geulpu-doc v0.11.1 2026-10-24 v0.11.1 2026-10-24 a5bc5f2d34ccd8ab -->
+<p><sub>Doc version <b>v0.11.1</b> · 2026-10-24 · <a href="versions.md">Version index</a> · First seen v0.11.1 (2026-10-24)</sub></p>
+
 *Korean version: [문서/파일쌍.md](../문서/파일쌍.md).*
 
 A benchmark item of the GeulPU app (from 0.11.1). It runs GGUF files that quantize the same model in different ways in **exact mode**

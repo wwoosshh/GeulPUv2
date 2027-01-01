@@ -1,5 +1,8 @@
 # Experiments
 
+<!-- geulpu-doc v0.22.0 2026-11-09 v0.22.0 2026-11-08 9af8592a3ec6aa96 -->
+<p><sub>Doc version <b>v0.22.0</b> · 2026-11-09 · <a href="../docs/versions.md">Version index</a> · First seen v0.22.0 (2026-11-08)</sub></p>
+
 Each folder here is one experiment run with GeulPU: the research question, the criteria written before any run, the models (by SHA-256
 and source), the runs, and the records a re-run needs. GeulPU computes the same bits every time, so an experiment recorded here can be
 run again and must give the same tokens and logits.

@@ -1,5 +1,8 @@
 # GeulPU user guide
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 4f249483e8eba7b5 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+
 **[한국어](../사용안내.md)** · [README](../README.md) · [what GeulPU runs](support.md) · [debugger guide](debugger-guide.md) · [research guide](research-guide.md) ·
 [model evaluation guide](model-evaluation-guide.md) · [development](development.md) · [glossary](glossary.md)
 
@@ -18,7 +21,7 @@ makes it different, with the measurements. The [README](../README.md) has the ov
 |---|---|
 | OS | Windows 10 or 11 (64-bit), or from 0.13.0 Linux x86-64 with glibc 2.34 or later ([On Linux](#on-linux)) |
 | GPU | NVIDIA RTX 30 series or newer runs on CUDA (from 0.24.1 also cards with compute capability 7.x — see below); other GPUs (AMD Radeon, …) run on Vulkan 1.3 (Windows and Linux) |
-| Graphics memory | From 6 GB (small models). 7B / 8B need 8 GB (Q4_K_M) or 12 GB (Q8_0); 14B needs 12 GB or more ([table below](#which-model-fits-your-pc)) |
+| Graphics memory | See the table below for small models on 4 GB cards. 7B / 8B need 8 GB (Q4_K_M) or 12 GB (Q8_0); 14B needs 12 GB or more ([table below](#which-model-fits-your-pc)) |
 | Disk | About 5 MB for the app plus 2–9 GB per model |
 | Internet | Only to find and download models and to check for new versions |
 
@@ -606,7 +609,7 @@ format and model file is also in one set of tables on [what GeulPU runs](support
 | qwen35 | Qwen3.5 (full-attention and linear-attention layers mixed) · Qwen3.8-27B | 0.8B (Q8_0) · 4B · 9B (Q4_K_M) run on this project's PC. From 0.13.0: Fast mode, and Qwen3.8-27B (the ggml-org and lmstudio Q4_K_M files, which mix formats from matrix to matrix — too large for this PC, checked bit for bit with synthetic files of the same shape). CUDA only, without speculative decoding or the context store |
 | qwen35moe | Qwen3.5 · 3.6 MoE (Qwen3.5 layers with mixture-of-experts FFNs) | Qwen3.6-35B-A3B (Q4_K_M) runs on a 12 GB card — experts that do not fit in graphics memory stay in RAM (about 10.5 GB); CUDA and Exact mode for now |
 | gemma4 | Gemma 4 (sliding-window and full-attention layers mixed) — 12B from 0.13.0; E2B · E4B (per-layer inputs), 26B-A4B (MoE) and 31B from 0.24.0 | E2B · E4B · 12B (Q4_K_M) run on this project's PC, and 26B-A4B (Q4_K_M) on a 12 GB card with about 10 GB of RAM for the experts that do not fit in graphics memory; 31B (Q4_K_M) does not fit on that PC (12 GB) and was checked on a remote H100 server. Files whose matrices are all k-quants or all Q8_0 (Q8_0 checked bit for bit on a file with fewer layers; E2B · E4B · 26B-A4B: k-quant files only). CUDA and Exact mode only, without speculative decoding or the prompt cache |
-| gemma3 | Gemma 3 — from 0.24.0, text only (image input is not used) | 270M · 1B (Q8_0 files only) · 4B · 12B (Q4_K_M) run on this project's PC; 27B (Q4_K_M — about 17 GB of graphics memory at a context of 4,096, so a 24 GB GPU is recommended) was checked on a remote H100 server. CUDA and Exact mode only, without speculative decoding or the prompt cache |
+| gemma3 | Gemma 3 — from 0.24.0, text only (image input is not used) | 270M · 1B (use Q8_0 in v1.0.0, see [development build support](support.md) for Q4_K_M, Q5_K_M and Q6_K) · 4B · 12B (Q4_K_M) run on this project's PC; 27B (Q4_K_M — about 17 GB of graphics memory at a context of 4,096, so a 24 GB GPU is recommended) was checked on a remote H100 server. CUDA and Exact mode only, without speculative decoding or the prompt cache |
 | deepseek2 | GLM-4.7-Flash · Kanana-2-30B-A3B (MLA attention + MoE) — from 0.24.0 | 30B (about 3B per token) Q4_K_M files run on a 12 GB card — experts that do not fit in graphics memory stay in RAM (about 10 · 11 GB); k-quant files (per-head matrices may be Q8_0 · Q5_0). CUDA and Exact mode only, without speculative decoding or the prompt cache. Other deepseek2 models (DeepSeek-V3, R1, Kimi-K2 — expert group selection) are not taken yet |
 | qwen4exp | Qwen4-35B-A3B (hyper-connections, n-gram embeddings and MoE; sparse attention for contexts beyond 2,048 tokens) — from 1.0.0 | 35B (about 3B per token) Q4_K_M (33.6 GB) — the n-gram embedding table (14 GB) stays in graphics memory, so a 24 GB card is recommended; experts that do not fit go to RAM. It does not fit the development PC's GPU (16 GB) and was checked on a remote H100 server with the app run through its API. k-quant files, CUDA and Exact mode only, without speculative decoding or the context store |
 | inkling2_loop | Inkling-2-Mini (layer looping, block attention residuals and MoE) — from 1.0.0 | files whose large matrices are all Q8_0 and Q4_K_M files (attention, embedding and output matrices Q8_0) checked bit for bit on a remote H100 server. Not in the app's model list yet — add the file with **Add a GGUF file**. CUDA and Exact mode only, without speculative decoding or the prompt cache |
@@ -626,9 +629,9 @@ parse are refused — it parsed all 228 templates of the 1,000 most-downloaded G
   Kanana License Agreement (a prohibited-use policy; offering it to third parties through an API or cloud service, selling it as an SI,
   on-premise or on-device solution, and services with more than 10 million monthly users need a separate commercial license; redistribution
   must show "Powered by Kanana") — also shown in the app's model descriptions.
-- **Not yet**: other architectures (Phi, GLM-4.5 · 4.6 · 4.7 · 5.x — of the GLMs only GLM-4.7-Flash runs, …), the Q8_0 · F16 · BF16 files of Gemma 4 E2B · E4B · 26B-A4B and Gemma 4's Q4_0 files, the files of Gemma 3 270M · 1B with k-quant names (use their Q8_0 files), Mistral
+- **Not yet**: other architectures (Phi, GLM-4.5 · 4.6 · 4.7 · 5.x — of the GLMs only GLM-4.7-Flash runs, …), the Q8_0 · F16 · BF16 files of Gemma 4 E2B · E4B · 26B-A4B and Gemma 4's Q4_0 files, Mistral
   NeMo · Small (not run yet — their tekken tokenizer is accepted from 0.12.0), small models with head size 64 (Qwen2.5-0.5B, Llama 3.2 1B),
-  other MoE models (Mixtral, Qwen3-30B-A3B, DeepSeek-V3, …), image input, Q2_K · Q3_K · IQ formats other than IQ4_XS · Q5_0. Find models hides such
+  other MoE models (Mixtral, Qwen3-30B-A3B, DeepSeek-V3, …), image input, Q2_K · Q3_K · IQ formats other than IQ4_XS and files entirely in Q5_0. Find models hides such
   files by default.
 - **Depending on the GPU**: Q8_0 · Q4_0 and k-quants (Q4_K_M, …) run on CUDA and on every Vulkan GPU, including those with 32 KB of shared memory
   such as AMD's Windows driver (from 0.12.0 — checked with that limit emulated on an RTX 4070 Ti and on an Intel UHD Graphics 770). F16 · BF16 · F32

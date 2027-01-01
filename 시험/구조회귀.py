@@ -92,6 +92,19 @@ EXE = ".exe" if os.name == "nt" else ""
     # Gemma 3 270M 의 실제 파일(291 MB) — 너비 640(256 의 배수가 아닌 Q8_0), 윈도 512, KV 헤드 하나
     ("gemma3-270m-Q8", "구조회귀/gemma-3-270m-it-Q8_0.gguf", "gemma3Q8_640x4x1x2048x262144",
      "gemma3큰 Q8_0 640 4 1 2048 262144"),
+    # qkv · gate/up Q5_0 · Q5_1 · Q8_0, o · down 은 k-양자화.
+    ("gemma3-270m-Q5_K_M", "구조회귀/gemma-3-270m-it-Q5_K_M.gguf", "gemma3Q8_640x4x1x2048x262144_K51",
+     "gemma3큰 Q8_0 640 4 1 2048 262144 --K낱말"),
+    ("gemma3-1b-Q5_K_M", "구조회귀/gemma-3-1b-it-Q5_K_M.gguf", "gemma3Q8_1152x4x1x6912x262144_K51",
+     "gemma3큰 Q8_0 1152 4 1 6912 262144 --K낱말"),
+    ("gemma3-1b-Q6_K", "구조회귀/gemma-3-1b-it-Q6_K.gguf", "gemma3Q8_1152x4x1x6912x262144_K",
+     "gemma3큰 Q8_0 1152 4 1 6912 262144 --K낱말"),
+    ("gemma3-270m-Q4_K_M", "구조회귀/gemma-3-270m-it-Q4_K_M.gguf", "gemma3Q8_640x4x1x2048x262144_K",
+     "gemma3큰 Q8_0 640 4 1 2048 262144 --K낱말"),
+    ("gemma3-270m-Q6_K", "구조회귀/gemma-3-270m-it-Q6_K.gguf", "gemma3Q8_640x4x1x2048x262144_K",
+     "gemma3큰 Q8_0 640 4 1 2048 262144 --K낱말"),
+    ("gemma3-1b-Q4_K_M", "구조회귀/gemma-3-1b-it-Q4_K_M.gguf", "gemma3Q8_1152x4x1x6912x262144_K",
+     "gemma3큰 Q8_0 1152 4 1 6912 262144 --K낱말"),
     # 0.24.0 — 헤드 128 의 실행 경로(27B 와 같은 헤드 크기): 4B 의 층 0 … 5 를 헤드 128 로 읽는 파일(시험/작은젬마.py --헤드 128 — 헤드 16 · KV 8)
     ("gemma3-작은-h128", "구조회귀/작은gemma3K_h128.gguf", "gemma3K_2560x16x8x10240x262208_h128",
      "gemma3큰 K 2560 16 8 10240 262208 --헤드 128"),

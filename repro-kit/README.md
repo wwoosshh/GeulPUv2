@@ -1,5 +1,8 @@
 # GeulPU reproducibility kit (GeulPU 0.23.0)
 
+<!-- geulpu-doc v0.23.0 2026-11-09 v0.21.0 2026-11-05 0cf9c41a05e912bd -->
+<p><sub>Doc version <b>v0.23.0</b> · 2026-11-09 · <a href="../docs/versions.md">Version index</a> · First seen v0.21.0 (2026-11-05)</sub></p>
+
 This kit checks whether your machine gives **the same bits** as our reference PC when it runs GeulPU 0.23.0. It loads three
 models under two settings, sends 12 fixed chat requests one at a time and then all at once, and compares three things with the
 reference values in `expected.json`: the prompt tokens, the generated tokens and a hash of every step's logits (the full logit

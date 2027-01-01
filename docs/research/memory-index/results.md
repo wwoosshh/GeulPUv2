@@ -1,5 +1,8 @@
 # Memory index in the weights: later results
 
+<!-- geulpu-doc v0.24.0 2026-11-22 v0.24.0 2026-11-22 9ed0d731a68c81fe -->
+<p><sub>Doc version <b>v0.24.0</b> · 2026-11-22 · <a href="../../versions.md">Version index</a> · First seen v0.24.0 (2026-11-22)</sub></p>
+
 2026-11-22 · Sunghyeun Woo
 
 Korean version: [results.ko.md](results.ko.md) · The proposal: [proposal.md](proposal.md) · Evidence from the first test: [evidence.md](evidence.md)

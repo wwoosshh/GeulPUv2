@@ -1,5 +1,8 @@
 # Same bits? — the same request alone and inside a batch
 
+<!-- geulpu-doc v0.15.0 2026-10-30 v0.15.0 2026-10-30 1493bea53ab95081 -->
+<p><sub>Doc version <b>v0.15.0</b> · 2026-10-30 · <a href="versions.md">Version index</a> · First seen v0.15.0 (2026-10-30)</sub></p>
+
 *Korean version: [문서/같은비트.md](../문서/같은비트.md).*
 
 [`도구/same_bits.py`](../도구/same_bits.py) sends one request to an OpenAI-compatible server — temperature 0, a fixed seed,

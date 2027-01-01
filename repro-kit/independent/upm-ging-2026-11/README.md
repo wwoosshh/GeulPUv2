@@ -1,5 +1,8 @@
 # Independent test of GeulPU 0.21.0 — GING, Universidad Politécnica de Madrid (November 2026)
 
+<!-- geulpu-doc v0.21.0 2026-11-06 v0.21.0 2026-11-06 80dbf22a37dfa0d8 -->
+<p><sub>Doc version <b>v0.21.0</b> · 2026-11-06 · <a href="../../../docs/versions.md">Version index</a> · First seen v0.21.0 (2026-11-06)</sub></p>
+
 Researchers of the GING group (Next Generation Internet Group, DIT, Universidad Politécnica de Madrid —
 [ging.github.io](https://ging.github.io)) tested GeulPU 0.21.0 on three NVIDIA GPUs on 5–6 November 2026, with this kit and with
 test suites of their own driven by an AI agent, and sent us the result for publication here (email, 6 November 2026). This folder

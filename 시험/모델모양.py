@@ -133,6 +133,51 @@ def 엔진경우들():
     ]
 
 
+def 젬마3혼합시험(서버, 자료):
+    """GPU 없이 실제 크기의 GGUF 머리를 확인한다. 형식이 다른 마지막 층도 읽어야 한다."""
+    수 = 0
+    for 너비, 확장, 층수 in [(640, 2048, 18), (1152, 6912, 26)]:
+        메타 = [("general.architecture", "gemma3"), ("tokenizer.ggml.model", "llama")]
+        메타 += [("gemma3." + k, v) for k, v in {
+            "block_count": 층수, "embedding_length": 너비, "feed_forward_length": 확장, "context_length": 32768,
+            "attention.head_count": 4, "attention.head_count_kv": 1, "attention.key_length": 256, "attention.value_length": 256,
+            "attention.sliding_window": 512, "attention.layer_norm_rms_epsilon": 1e-6,
+        }.items()]
+        for 꼴, q, o, 마지막, 통과 in [("Q4_K_M", 6, 12, 14, True), ("Q6_K", 8, 14, 14, True),
+                                     ("Q8_0", 8, 8, 8, True), ("down-Q8", 6, 12, 8, False),
+                                     ("down-IQ4_XS", 8, 14, 23, False), ("Q5_K_M", 7, 13, 14, True),
+                                     ("IQ4_NL", 20, 13, 14, False), ("낱말-BF16", 6, 12, 14, False)]:
+            텐서 = [("token_embd.weight", [너비, 262144], 30 if 꼴 == "낱말-BF16" else 8), ("output_norm.weight", [너비], 0)]
+            for l in range(층수):
+                앞 = f"blk.{l}."
+                for 이름, K, N, f in [
+                    ("attn_q", 너비, 1024, q), ("attn_k", 너비, 256, q), ("attn_v", 너비, 256, 8),
+                    ("attn_output", 1024, 너비, o), ("ffn_gate", 너비, 확장, q), ("ffn_up", 너비, 확장, q),
+                    ("ffn_down", 확장, 너비, 마지막 if l == 층수 - 1 else o),
+                ]:
+                    텐서.append((앞 + 이름 + ".weight", [K, N], f))
+                for 이름 in ("attn_norm", "ffn_norm", "post_attention_norm", "post_ffw_norm", "attn_q_norm", "attn_k_norm"):
+                    텐서.append((앞 + 이름 + ".weight", [256 if 이름 in ("attn_q_norm", "attn_k_norm") else 너비], 0))
+            경로 = os.path.join(자료, "gemma3.gguf")
+            with open(경로, "wb") as f:
+                f.write(머리텐서(메타, 텐서))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            맞음 = r.returncode == (0 if 통과 else 1)
+            if not 통과:
+                이름 = "token_embd" if 꼴 == "낱말-BF16" else f"blk.{층수 - 1}.ffn_down" if 꼴.startswith("down-") else "blk.0.attn_q"
+                맞음 = 맞음 and (이름 + ".weight").encode() in r.stderr and 꼴.split("-")[-1].encode() in r.stderr
+            if 맞음 and 통과:
+                m = json.loads(r.stdout)
+                꼬리 = {"Q8_0": "", "Q5_K_M": "_K51"}.get(꼴, "_K")
+                맞음 = (m["module"] == f"gemma3Q8_{너비}x4x1x{확장}x262144" + 꼬리
+                      and m["gen_opts"] == (["--K낱말"] if 꼬리 else []) and m["gen"][1] == "Q8_0")
+            if not 맞음:
+                raise SystemExit(f"Gemma 3 {너비} {꼴} 판정 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf-8', 'replace')}")
+            수 += 1
+    print(f"통과  Gemma 3 270M · 1B — 혼합 · Q8_0 · 미지원 형식 {수} 가지")
+    return 수
+
+
 def 엔진시험(exe, 자료, 서버):
     """앱 · 서버를 임시 폴더(앱 + bin\\server-cuda.exe)에 두고 엔진의 길 — 서버가 뜨지 못하면 건너뜀"""
     shutil.rmtree(자료, ignore_errors=True)
@@ -168,6 +213,7 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
+        혼합수 = 젬마3혼합시험(서버, 자료)
         맞음 = "qwen2" in 이름들 and "qwen35" in 이름들
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
@@ -183,7 +229,7 @@ def 엔진시험(exe, 자료, 서버):
     finally:
         p.terminate()
         p.wait(30)
-    print(f"모델 모양(엔진): 모두 통과 ({len(표) + 1} 가지)" if not 틀림 else f"모델 모양(엔진): 틀림 {len(틀림)} — {'; '.join(틀림)}")
+    print(f"모델 모양(엔진): 모두 통과 ({len(표) + 1 + 혼합수} 가지)" if not 틀림 else f"모델 모양(엔진): 틀림 {len(틀림)} — {'; '.join(틀림)}")
     sys.exit(1 if 틀림 else 0)
 
 

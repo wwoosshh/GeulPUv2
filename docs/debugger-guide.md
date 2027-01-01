@@ -1,5 +1,8 @@
 # GeulPU debugger — a guide
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.6.0 2026-10-20 0765ff7711eaa641 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.6.0 (2026-10-20)</sub></p>
+
 **[한국어](../디버거안내.md)** · [README](../README.md) · [user guide](user-guide.md) · [research guide](research-guide.md) · [plan and verdicts — 문서/디버거.md](../문서/디버거.md) (Korean)
 
 GeulPU's **debugger** works on **runs** — many requests, such as an agent session or a test set — rather than on a single answer. It
@@ -241,7 +244,8 @@ Recording adds 0.35 % to request time. Checking without a GPU computes the 7B mo
 ## 10. Caveats and FAQ
 
 - **For the same bits** you need the same model file (sha256) · computation mode · 8-bit KV cache setting · fast attention setting ·
-  YaRN factor, and in fast mode the same backend (the list replay checks).
+  YaRN factor, and in fast mode the same backend. In v1.0.0, fast BF16 tensor-core runs also require the same GPU family.
+  To move between Ampere/Ada and Hopper/Blackwell, choose Exact mode before recording.
   Context length · slots · prompt cache · speculative decoding · concurrent requests do not matter. If the GeulPU version · server build ·
   module differ, replay tells you first — a build with changed kernels may change the bits, and replay shows that right away.
 - **Replay · scoring · branches stop while recording** — their requests would go into the run log being recorded too. Stop recording

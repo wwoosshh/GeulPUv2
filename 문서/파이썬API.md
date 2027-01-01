@@ -1,5 +1,8 @@
 # 파이썬 API — 파이썬에서 GeulPU 를 부리기
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.21.0 2026-11-05 1db1a191c0247bd0 -->
+<p><sub>문서 기준 <b>v1.0.0+dev</b> · 2027-01-01 · <a href="../docs/versions.md">버전 현황</a> · 최초 등록 v0.21.0 (2026-11-05)</sub></p>
+
 *영어판: [docs/python-api.md](../docs/python-api.md).*
 
 `import geulpu` 는 GeulPU 앱을 부르는 작은 클라이언트를 준다. 앱을 따로 띄우거나 떠 있는 앱에 붙어, GGUF 모델을 불러오고, 스텝마다
@@ -31,13 +34,15 @@ with geulpu.start() as g:                                   # 창 없는 GeulPU 
 
 | 부름 | 하는 일 |
 |---|---|
-| `geulpu.start(data=None, port=None, *, exe=None, timeout=180, wait_device=True)` | 창 없이 GeulPU 앱을 띄우고, 답하고 GPU 확인을 마칠 때까지 기다린다. `data` 는 그 자료 폴더(기본 `~/GeulPU-api` — 평소 쓰는 앱의 폴더 `~/GeulPU` 와 따로 둔다. 두 앱이 한 폴더를 함께 쓰면 안 된다), `port` 는 포트(기본: 빈 포트), `exe` 는 실행 파일(기본: 꾸러미 안의 것). 콘솔 출력은 자료 폴더의 `geulpu-console.log` 로 간다. |
-| `geulpu.connect(url=None)` | 떠 있는 앱의 클라이언트 — `url` 의 기본은 `$GEULPU_URL`, 없으면 `http://127.0.0.1:44544`. 앱은 `geulpu --no-open` 으로 띄운다. |
+| `geulpu.start(data=None, port=None, *, exe=None, timeout=180, wait_device=True, request_timeout=3600.0)` | 창 없이 GeulPU 앱을 띄우고, 답하고 GPU 확인을 마칠 때까지 기다린다. `data` 는 그 자료 폴더(기본 `~/GeulPU-api` — 평소 쓰는 앱의 폴더 `~/GeulPU` 와 따로 둔다. 두 앱이 한 폴더를 함께 쓰면 안 된다), `port` 는 포트(기본: 빈 포트), `exe` 는 실행 파일(기본: 꾸러미 안의 것). 콘솔 출력은 자료 폴더의 `geulpu-console.log` 로 간다. |
+| `geulpu.connect(url=None, timeout=3600.0)` | 떠 있는 앱의 클라이언트 — `url` 의 기본은 `$GEULPU_URL`, 없으면 `http://127.0.0.1:44544`. 앱은 `geulpu --no-open` 으로 띄운다. |
 | `g.close()` | 이 클라이언트가 바꾼 앱 설정을 되돌린다. `start()` 가 띄운 앱이면 서버와 앱도 끈다(서버 프로세스는 앱의 일 객체 · SIGTERM 으로 함께 끝난다). `with` 블록의 끝과 파이썬 프로세스의 끝이 이것을 부른다. |
 
 ## 모델 불러오기
 
-`g.load(model, *, precision=None, kv8=None, fast_attention=None, speculative=None, context=None, slots=None, layer=None)`
+시간 제한은 초 단위입니다. `start()`의 `timeout`은 앱 시작 대기, `request_timeout`은 이후 HTTP 요청, `load()`의 `timeout`은 모델 로딩 대기에 쓰입니다. 앱의 동시 요청 설정은 1~8입니다. 다른 GPU 계열에서 같은 결과를 대조할 때는 `precision="exact"`로 불러오고 `g.info()["server"]`에서 실제 계산 방식을 확인하세요.
+
+`g.load(model, *, precision=None, kv8=None, fast_attention=None, speculative=None, context=None, slots=None, layer=None, timeout=1800.0)`
 
 - `model` 은 `.gguf` 경로(필요하면 앱의 목록에 더한다), `g.models()` 의 모델 아이디, 또는 파일 SHA-256 의 앞 8 자 이상. 앱이 파일의
   SHA-256 을 가질 때까지(앱이 스스로 세지 않는 파일이면 세라고 청한다), 서버가 준비될 때까지 기다리고 서버 상태를 돌려준다.

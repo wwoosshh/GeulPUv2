@@ -1,6 +1,28 @@
 # Versioning
 
+<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 ece80fa1c5516002 -->
+<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+
 **[한국어](../문서/버전규칙.md)** · [README](../README.md) · [changelog](../CHANGELOG.md)
+
+## Documentation versions
+
+The [version index](versions.md) shows the last content edit and first appearance at each path.
+Existing pages use the app version at the corresponding commit in the first-parent Git history.
+Older baselines help identify review candidates. See each experiment for the version it measured.
+The `+dev` suffix marks changes after a release.
+
+Stage new pages first. From the repository root, update only pages you changed or reviewed, then commit the index with them.
+
+```sh
+python -I -X utf8 도구/doc_versions.py --update README.md README.ko.md
+python -I -X utf8 도구/doc_versions.py
+```
+
+Use `--release --update FILE` only for pages reviewed against the release. Keep historical baselines.
+Templates, automation instructions, release fragments and unmodified third-party material are excluded.
+
+## Application versions
 
 A GeulPU version is `MAJOR.MINOR.PATCH`, for example `0.7.0`. It is written in one place, [`앱/판.gl`](../앱/판.gl), and a release is
 tagged `v` + that number (the release workflow stops if the two differ). The app, the release zip and the PyPI package `geulpu` always

@@ -1,5 +1,8 @@
 # Research: memory index in the weights
 
+<!-- geulpu-doc v0.24.0 2026-11-22 v0.23.0 2026-11-13 99f0142f81533eb7 -->
+<p><sub>Doc version <b>v0.24.0</b> · 2026-11-22 · <a href="../../versions.md">Version index</a> · First seen v0.23.0 (2026-11-13)</sub></p>
+
 [한국어](README.ko.md)
 
 A study of where an agent keeps the index of its long-term memory. The memory contents stay in files; only the index — which

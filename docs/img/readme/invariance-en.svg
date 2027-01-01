@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="828" height="188" viewBox="0 0 828 188" role="img" aria-label="Single and batched request comparison">
+  <rect width="828" height="188" rx="16" fill="#101b20"/>
+  <g font-family="Segoe UI,Apple SD Gothic Neo,Malgun Gothic,Noto Sans CJK KR,sans-serif" text-anchor="middle">
+    <g fill="none" stroke="#4d807a" stroke-width="2">
+      <path d="M171 94h25q12 0 12-12V60q0-12 12-12h29m-53 46q12 0 12 12v22q0 12 12 12h29"/>
+      <path d="M510 48h31q12 0 12 12v22q0 12 12 12h27m-82 46h31q12 0 12-12v-22q0-12 12-12"/>
+      <path d="m584 87 7 7-7 7" stroke="#5dcfae" stroke-linecap="round"/>
+    </g>
+    <rect x="24" y="51" width="148" height="86" rx="12" fill="#1a3036" stroke="#33555a"/>
+    <text x="98" y="87" font-size="18" font-weight="700" fill="#f5fcfb">Same prompt</text>
+    <text x="98" y="112" font-size="14" fill="#b7cdd1">Seed 42 · Temp 0</text>
+    <g transform="translate(249 16)">
+      <rect width="261" height="64" rx="10" fill="#17272d" stroke="#33464d"/>
+      <text x="18" y="38" text-anchor="start" font-size="17" font-weight="600" fill="#e4f1f2">Single request</text>
+      <rect x="144" y="21" width="9" height="22" rx="3" fill="#4ee1b6"/>
+    </g>
+    <g transform="translate(249 108)">
+      <rect width="261" height="64" rx="10" fill="#17272d" stroke="#33464d"/>
+      <text x="18" y="38" text-anchor="start" font-size="17" font-weight="600" fill="#e4f1f2">Batch of 8</text>
+      <rect x="144" y="21" width="9" height="22" rx="3" fill="#4ee1b6"/><rect x="157" y="21" width="9" height="22" rx="3" fill="#456572"/><rect x="170" y="21" width="9" height="22" rx="3" fill="#456572"/><rect x="183" y="21" width="9" height="22" rx="3" fill="#456572"/><rect x="196" y="21" width="9" height="22" rx="3" fill="#456572"/><rect x="209" y="21" width="9" height="22" rx="3" fill="#456572"/><rect x="222" y="21" width="9" height="22" rx="3" fill="#456572"/><rect x="235" y="21" width="9" height="22" rx="3" fill="#456572"/>
+    </g>
+    <rect x="598" y="29" width="206" height="130" rx="13" fill="#103e33" stroke="#21856d"/>
+    <path d="m690 56 8 8 15-16" stroke-width="4" fill="none" stroke="#55e4b8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="701" y="99" font-size="23" font-weight="700" fill="#88f0ce">10 / 10 match</text>
+    <text x="701" y="128" font-size="15" fill="#c1e4d9">Tokens and logprobs</text>
+  </g>
+</svg>

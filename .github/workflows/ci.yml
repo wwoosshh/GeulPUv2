@@ -61,6 +61,9 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: 문서 기준 버전과 목록 확인
+        working-directory: GeulPUv2
+        run: python -I -X utf8 도구/doc_versions.py
       - name: 파이썬 꾸러미(+ 검사용 ptxas — 모듈을 볼 때만)
         run: |
           python -m pip install -r GeulPUv2/requirements.txt

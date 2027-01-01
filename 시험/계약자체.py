@@ -259,6 +259,23 @@ def 시험_K(r):
         확인(f"임베딩K {이름} — 날 블록에서 값 하나씩", 다른칸(풀린, 하나씩) == 0, f"다른 칸 {다른칸(풀린, 하나씩)} / {N * K}")
 
 
+def 시험_Q5_1():
+    # 32개의 상위 비트와 두 니블 방향, d = 0인 상수 블록, 서로 다른 양/음의 m.
+    raw = np.zeros((2, 3, 24), np.uint8)
+    q = np.arange(192, dtype=np.uint8).reshape(2, 3, 32) * 11 % 32
+    d = np.array([[0, .0625, 1], [.125, 2, .03125]], np.float16)
+    m = np.array([[-1, 1, -5], [-3, 0, 2]], np.float16)
+    raw[:, :, :4] = np.stack([d, m], axis=2).view(np.uint8)
+    raw[:, :, 4:8] = np.packbits(q >> 4, axis=2, bitorder="little")
+    raw[:, :, 8:] = (q[:, :, :16] & 15) | (q[:, :, 16:] << 4)
+    w = C.풀기K(7, raw, 2, 96)
+    확인("Q5_1 정수와 d · m", np.array_equal(w[1], q.reshape(2, 96)) and np.array_equal(w[2], d) and np.array_equal(w[3], -m))
+    x = np.eye(96, dtype=f32)
+    기대 = (q * d.astype(f32)[:, :, None] + m[:, :, None]).reshape(2, 96).T
+    for 곱 in (C.행렬곱K, C.행렬곱K블라스):
+        확인(f"Q5_1 {곱.__name__} — 단위행렬", 다른칸(곱(x, w, np.zeros(2, f32)), 기대) == 0)
+
+
 def _경계자료(r):
     """막 정규수 둘레의 짧은실수 a, b, c (탐침31_셈.py 의 경계 꼴을 줄인 것)."""
     작 = 2.0 ** -126
@@ -1731,6 +1748,7 @@ def main():
     시험_fma32(r)
     시험_행렬곱(r)
     시험_K(r)
+    시험_Q5_1()
     시험_규칙R(r)
     시험_머리정규화(r)
     시험_로그확률(r)
