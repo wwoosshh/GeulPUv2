@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.5.0 2026-10-18 f859d9e8c9931e4c -->
+<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.5.0 2026-10-18 78576ce6e678eb62 -->
 <p align="center"><sub>Doc version <b>v1.0.7+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -106,6 +106,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | GPT-OSS 20B | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
 | ggml-org MXFP4 | ✓ | — |
+| Unsloth Q8_0 | ✓ | — |
 
 We verified all 24 layers, chat and streaming.
 

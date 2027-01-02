@@ -14,7 +14,7 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.7.0 2026-10-20 65af1cd1be8bd1d9 -->
+<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.7.0 2026-10-20 4dd59e080884c23d -->
 <p align="center"><sub>문서 기준 <b>v1.0.7+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
@@ -106,6 +106,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | GPT-OSS 20B | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
 | ggml-org MXFP4 | ✓ | — |
+| Unsloth Q8_0 | ✓ | — |
 
 24층 생성과 대화, 스트리밍을 확인했습니다.
 
