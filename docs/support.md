@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.3 2027-01-02 v0.23.0 2026-11-10 badfe0ef873b1b49 -->
-<p><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.23.0 2026-11-10 085a50c4c8fa5c45 -->
+<p><sub>Doc version <b>v1.0.3+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,12 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Gemma 2 in the development build
+
+These changes came after v1.0.3. CUDA exact mode ran 26 synthetic layers with the 2B Q4_K_M layout on V100.
+We read the Q4_K_M and Q8_0 headers for 2B, 9B and 27B. Generation with the original weights remains unverified.
+The app checks each file's structure and formats before downloading. [Verification log](../문서/모델지원작업.md)
 
 ## 1. Environments — OS and GPU backend
 

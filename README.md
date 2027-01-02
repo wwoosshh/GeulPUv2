@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.3 2027-01-02 v0.5.0 2026-10-18 3ecc70e873826c45 -->
-<p align="center"><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.5.0 2026-10-18 11fb0874674eafa3 -->
+<p align="center"><sub>Doc version <b>v1.0.3+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -95,6 +95,16 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Development build · Gemma 2
+
+| Model · 모델 | GGUF | Verification · 검증 |
+|:--|:--|:--|
+| Gemma 2 2B | Q4_K_M | V100 · 26 synthetic layers · 합성 26층 · CPU ✓ |
+| Gemma 2 2B | Q8_0 | Header only · 머리만 |
+| Gemma 2 9B · 27B | Q4_K_M · Q8_0 | Header only · 머리만 |
+
+[Verification log](문서/모델지원작업.md) · Generation with the original weights remains unverified. These changes are outside v1.0.3.
 
 ### Added in v1.0.3 · CUDA exact mode
 
