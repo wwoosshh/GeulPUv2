@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.1+dev 2027-01-02 v0.7.0 2026-10-20 a25cba1676b7c5aa -->
-<p align="center"><sub>문서 기준 <b>v1.0.1+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.2 2027-01-02 v0.7.0 2026-10-20 74bc49cabd6b0201 -->
+<p align="center"><sub>문서 기준 <b>v1.0.2</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 
 **Windows 10·11 x64**와 **Linux x86-64**(glibc 2.34 이상)에서 GPU로 실행합니다. NVIDIA는 CUDA를, AMD·Intel 등은 Vulkan 1.3을 사용합니다. V100 등 계산 능력 7.x에서는 CUDA 대체 명령을 쓸 수 있습니다. macOS와 CPU 단독 추론은 지원하지 않습니다.
 
-아래 표는 **v1.0.1 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
+아래 표는 **v1.0.2 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
 
 | 모델 | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -76,6 +76,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | Qwen3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Llama 3.1 / 3.2 · Mistral 7B v0.3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Qwen3.5 / 3.8 | Q8_0 · K · IQ4_XS · FP | — | — |
+| Ingot-I / II / III Affine 9B | IQ3_S · IQ3_XXS ↓ | — | — |
 | Qwen3.5 / 3.6 MoE | Q8_0 · K · IQ4_XS · FP | — | — |
 | Qwen3 MoE · 30B-A3B / Coder | K · Q8_0 · IQ4_XS ↓ | — | — |
 | EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
@@ -94,13 +95,15 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
 
-### 개발판 · CUDA 정밀 모드
+### v1.0.2 추가 지원 · CUDA 정밀 모드
 
-이 파일은 개발판에서 사용할 수 있습니다. v1.0.1에는 포함되지 않습니다.
+세 파일의 본체에는 IQ3_S · IQ3_XXS · IQ4_XS · Q6_K · Q8_0이 섞여 있습니다. 각 파일의 32개 층과 반복 대화를 V100에서 검증했습니다.
 
-| Model · 모델 | GGUF | CUDA |
-|:--|:--|:--|
-| [Ingot-II Affine 9B](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814) | Q2_K → IQ3_S · IQ3_XXS · IQ4_XS · Q6_K · Q8_0 → IQ4_XS | V100 |
+| Model · 모델 | Embedding · 입력 | Output · 출력 | CUDA |
+|:--|:--|:--|:--|
+| [Ingot-I Affine 9B](https://huggingface.co/dendriteholdings/Ingot-I-Affine-9B/tree/c025f0e55faaaa2ffbae1ecb5f446c8adc75b1a8) | IQ3_XXS | IQ3_XXS | V100 |
+| [Ingot-II Affine 9B](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814) | Q2_K | IQ4_XS | V100 |
+| [Ingot-III Affine 9B](https://huggingface.co/dendriteholdings/Ingot-III-Affine-9B/tree/14d5bd5f01a53cd22ee80c9c3b775549e939ad90) | IQ3_XXS | IQ3_XXS | V100 |
 
 ### v1.0.1 추가 지원 · CUDA 정밀 모드
 

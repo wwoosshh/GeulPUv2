@@ -1,13 +1,19 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.1 2027-01-02 v0.7.0 2026-10-20 7e1db4e2a0a5e09d -->
-<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.2 2027-01-02 v0.7.0 2026-10-20 9ce2271e44d4bca3 -->
+<p><sub>Doc version <b>v1.0.2</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.2 — Mixed quantization for Ingot-I, II and III Affine 9B (2027-01-02)
+
+### Added
+
+- **Ingot-I, II and III Affine 9B** now run in CUDA exact mode. I and III use IQ3_XXS embeddings and output. II uses Q2_K embeddings and IQ4_XS output. Each passed 32-layer generation and repeated chat on a V100. All 5,959,680 logits per file matched the CPU reference bit for bit.
 
 ## 1.0.1 — EXAONE 4.0, Phi, Qwen3 MoE and mixed GGUF quantization (2027-01-02)
 
