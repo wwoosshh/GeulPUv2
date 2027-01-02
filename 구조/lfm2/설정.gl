@@ -1,0 +1,118 @@
+(* LFM2와 LFM2.5의 일반 텍스트 GGUF. 층 번호를 주기로 나누면 마지막 어텐션 층들이 틀린다.
+   attention.head_count_kv의 각 항목이 0인 층에는 KV 대신 합성곱 이력이 있다. *)
+
+정수 참조 LFM머리들 = 없음.
+정수 참조 LFM누적 = 없음.
+
+[정수 l를 LFM어텐션층]는 -> 참거짓 { 반환 LFM머리들[l] != 0. }
+[정수 l를 LFM캐시번호]는 -> 정수 { 반환 LFM누적[l]. }
+[LFM캐시층수]는 -> 정수 { 반환 LFM누적[층수]. }
+[정수 l를 LFM합성곱번호]는 -> 정수 { 반환 l - LFM누적[l]. }
+
+[GGUF 참조 g를 문자열 이름을 정수 k를 정수 n을 LFM행렬확인]는 {
+    텐서모양확인(g, 이름, k, n).
+    정수 f = K텐서형식(g, 이름).
+    ((K모델 그리고 (아닌 K형식인가(f) 또는 f == GGUF_IQ4_XS)) 또는 (아닌 K모델 그리고 f != GGUF_Q8_0))이면 {
+        파일에_쓰기(표준오류(), "LFM2: %s의 가중치 형식 %lld이 맞지 않다\n", 이름, f). 1로 종료하다.
+    }
+}
+
+[GGUF 참조 g를 설정읽기LFM]는 -> 정수 {
+    층수 = 메타정수(g, "lfm2.block_count").
+    너비 = 메타정수(g, "lfm2.embedding_length").
+    확장폭 = 메타정수(g, "lfm2.feed_forward_length").
+    어휘수 = 메타정수(g, "lfm2.vocab_size").
+    머리수 = 메타정수(g, "lfm2.attention.head_count").
+    모델위치 = 메타정수(g, "lfm2.context_length").
+    로프밑 = 메타실수(g, "lfm2.rope.freq_base").
+    실수 eps = 메타실수(g, "lfm2.attention.layer_norm_rms_epsilon").
+    (층수 < 1 또는 층수 > 1024 또는 너비 < 256 또는 너비 > 65536 또는 너비 % 256 != 0 또는
+     머리수 != 너비 / 64 또는 확장폭 < 256 또는 확장폭 > 262144 또는 확장폭 % 256 != 0 또는
+     어휘수 < 256 또는 어휘수 > 1048576 또는 어휘수 % 64 != 0 또는 모델위치 < 1 또는
+     메타정수(g, "lfm2.shortconv.l_cache") != 3)이면 {
+        파일에_쓰기(표준오류(), "LFM2: 머리 64, 합성곱 폭 3인 일반 텍스트 모델만 받는다\n"). 1로 종료하다.
+    }
+    (아닌 (로프밑 > 1.0 그리고 로프밑 - 로프밑 == 0.0 그리고 eps >= 0.0000099999 그리고 eps <= 0.0000100001)
+     또는 (메타있음(g, "lfm2.rope.scaling.type") 그리고 아닌 문자열_같은가(메타글(g, "lfm2.rope.scaling.type"), "none"))
+     또는 (메타있음(g, "lfm2.rope.dimension_count") 그리고 메타정수(g, "lfm2.rope.dimension_count") != 64)
+     또는 (메타있음(g, "lfm2.attention.key_length") 그리고 메타정수(g, "lfm2.attention.key_length") != 64)
+     또는 (메타있음(g, "lfm2.attention.value_length") 그리고 메타정수(g, "lfm2.attention.value_length") != 64))이면 {
+        파일에_쓰기(표준오류(), "LFM2: RMS eps 10⁻⁵와 64차원 기본 RoPE만 받는다\n"). 1로 종료하다.
+    }
+    문자열 열쇠 = "lfm2.attention.head_count_kv".
+    메타배열(g, 열쇠).
+    (배열개수 != 층수 또는 (배열원소형식 != 4 그리고 배열원소형식 != 5))이면 {
+        파일에_쓰기(표준오류(), "LFM2: 층별 KV 머리 수는 층 수만큼의 32비트 정수 배열이어야 한다\n"). 1로 종료하다.
+    }
+    LFM머리들 != 없음이면 { 해제(LFM머리들). 해제(LFM누적). }
+    LFM머리들 = 할당(층수 * 8).
+    LFM누적 = 초기할당((층수 + 1)을, 8로).
+    KV머리수 = 0.
+    반복 (정수 l는 0부터 층수 전까지) {
+        정수 k = 층메타정수(g, 열쇠, l).
+        LFM머리들[l] = k.
+        LFM누적[l + 1] = LFM누적[l].
+        k != 0이면 {
+            (k < 1 또는 k > 머리수 또는 머리수 % k != 0 또는 머리수 / k > 16 또는 k % 4 != 0
+             또는 (KV머리수 != 0 그리고 KV머리수 != k))이면 {
+                파일에_쓰기(표준오류(), "LFM2: %lld층 KV 머리 수 %lld이 맞지 않다\n", l, k). 1로 종료하다.
+            }
+            KV머리수 = k.
+            LFM누적[l + 1] += 1.
+        }
+    }
+    (KV머리수 == 0 또는 LFM캐시층수() == 층수)이면 {
+        파일에_쓰기(표준오류(), "LFM2: 합성곱과 어텐션 층이 모두 있어야 한다\n"). 1로 종료하다.
+    }
+    qwen3모델 = 거짓. llama모델 = 거짓. eps5모델 = 참. eps6모델 = 거짓.
+    큰모델 = 참. 머리크기 = 64. 돌림 = 64. 질의폭 = 너비. 어텐션머리 = 128.
+    QKV폭 = 너비 + 2 * 머리크기 * KV머리수.
+    얀원래 = 0.
+    가중형식 = K텐서형식(g, "blk.0.ffn_gate.weight").
+    K모델 = K형식인가(가중형식).
+    K아이큐 = 거짓. K형식있음 = K모델. W16있음 = 거짓. W16BF16아님 = 거짓.
+    K낱말형식 = K텐서형식(g, "token_embd.weight").
+    K머리형식 = K낱말형식.
+    LFM행렬확인(g, "token_embd.weight", 너비, 어휘수).
+    실수텐서확인(g, "token_embd_norm.weight", 너비).
+    반복 (정수 l는 0부터 층수 전까지) {
+        실수텐서확인(g, 층이름(l, "attn_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "ffn_norm.weight"), 너비).
+        LFM행렬확인(g, 층이름(l, "ffn_gate.weight"), 너비, 확장폭).
+        LFM행렬확인(g, 층이름(l, "ffn_up.weight"), 너비, 확장폭).
+        LFM행렬확인(g, 층이름(l, "ffn_down.weight"), 확장폭, 너비).
+        K텐서형식(g, 층이름(l, "ffn_gate.weight")) != K텐서형식(g, 층이름(l, "ffn_up.weight"))이면 {
+            파일에_쓰기(표준오류(), "LFM2: %lld층 gate와 up의 형식이 다르다\n", l). 1로 종료하다.
+        }
+        LFM어텐션층(l)이면 {
+            실수텐서확인(g, 층이름(l, "attn_q_norm.weight"), 64).
+            실수텐서확인(g, 층이름(l, "attn_k_norm.weight"), 64).
+            LFM행렬확인(g, 층이름(l, "attn_q.weight"), 너비, 너비).
+            LFM행렬확인(g, 층이름(l, "attn_k.weight"), 너비, 64 * KV머리수).
+            LFM행렬확인(g, 층이름(l, "attn_v.weight"), 너비, 64 * KV머리수).
+            LFM행렬확인(g, 층이름(l, "attn_output.weight"), 너비, 너비).
+            K텐서형식(g, 층이름(l, "attn_q.weight")) != K텐서형식(g, 층이름(l, "attn_k.weight"))이면 {
+                파일에_쓰기(표준오류(), "LFM2: %lld층 Q와 K의 형식이 다르다\n", l). 1로 종료하다.
+            }
+        }
+        아니면 {
+            문자열 이름 = 층이름(l, "shortconv.conv.weight").
+            텐서모양확인(g, 이름, 3, 너비).
+            K텐서형식(g, 이름) != GGUF_F32이면 {
+                파일에_쓰기(표준오류(), "LFM2: %s는 F32이어야 한다\n", 이름). 1로 종료하다.
+            }
+            LFM행렬확인(g, 층이름(l, "shortconv.in_proj.weight"), 너비, 3 * 너비).
+            LFM행렬확인(g, 층이름(l, "shortconv.out_proj.weight"), 너비, 너비).
+        }
+    }
+    정수 개수 = 정수목록_길이(g→텐서형식).
+    개수 != 2 + 8 * 층수 + 3 * LFM캐시층수()이면 {
+        파일에_쓰기(표준오류(), "LFM2: 낱말표를 공유하고 치우침이 없는 모델만 받는다\n"). 1로 종료하다.
+    }
+    반복 (정수 i는 0부터 개수 전까지) {
+        정수목록_값(g→텐서차원2, i) != 1이면 {
+            파일에_쓰기(표준오류(), "LFM2: 전문가 텐서는 받지 않는다\n"). 1로 종료하다.
+        }
+    }
+    반환 0.
+}
