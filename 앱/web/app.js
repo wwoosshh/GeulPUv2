@@ -405,6 +405,7 @@ const DICT = {
   "받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.": "GeulPU checks the attention and output matrix formats before downloading.",
   "받기 전에 각 층의 공유 전문가와 선택 전문가의 행렬 형식을 확인합니다.": "GeulPU checks the shared and routed expert weights in each layer before downloading.",
   "크기 미지원": "Unsupported size",
+  "Spark-X는 4B 파일의 구성을 확인합니다.": "GeulPU checks the layout of Spark-X 4B files.",
   "LFM2.5 MoE는 8B-A1B 파일의 구성을 확인합니다.": "GeulPU checks the layout of LFM2.5 MoE 8B-A1B files.",
   "GPT-OSS는 20B 파일의 구성을 확인합니다.": "GeulPU checks the layout of GPT-OSS 20B files.",
   "Gemma 4 E2B · E4B · 26B-A4B는 K 양자화, Q8_0, Q4_0 QAT와 실수 형식을 확인합니다. 26B-A4B는 IQ4_NL과 MXFP4_MOE도 확인합니다.": "GeulPU checks K quants, Q8_0, Q4_0 QAT and floating-point files for Gemma 4 E2B, E4B and 26B-A4B. It also checks IQ4_NL and MXFP4_MOE for 26B-A4B.",
