@@ -1,13 +1,19 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.3 2027-01-02 v0.7.0 2026-10-20 ab1173fe3774cd76 -->
-<p><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.4 2027-01-02 v0.7.0 2026-10-20 798a4db50dcc3969 -->
+<p><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.4 — Gemma 2 IT 2B and 9B (2027-01-02)
+
+### Added
+
+- **Gemma 2 IT 2B and 9B** now run in CUDA exact mode with Q4_K_M and Q8_0 GGUF files. We verified all 26 layers of 2B and 42 layers of 9B on a 16 GB V100. Three chat prompts gave the same replies on repeated requests. For each of the four files, all 6,144,000 logits matched the CPU reference bit for bit. Checks for 27B cover headers only.
 
 ## 1.0.3 — Saluki 27B mixed quantization (2027-01-02)
 

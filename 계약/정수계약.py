@@ -245,7 +245,7 @@ def 점수눈금(hd):
     return f32(0.125) if hd == 64 else f32(1.0 / np.sqrt(np.float64(hd)))
 
 
-def _조각몫(nq, nk, nv, Pq, Pk, Pv, Rr, 시작, n, 눈금=None, 창=None, 편향=None, 범위=0, 선택=None):
+def _조각몫(nq, nk, nv, Pq, Pk, Pv, Rr, 시작, n, 눈금=None, 창=None, 편향=None, 범위=0, 선택=None, 점수캡=None):
     """행 Rr(위치 — 모두 시작 이상)의 키 조각 [시작, 시작 + 64) 몫 (m, l, o) — 9단계 계약의 1~4(점수 · 최댓값 · 적힌지수 · 합 · e′ 자리 ·
     가중합). 헤드 크기 hd = nq 의 열 수(64 · 128 — 블록 hd/32 개를 b 오름차순으로, 22단계). 8비트 KV(③b-2 — 계약 F1A′)면 nk · nv 가 8비트
     정수이고 Pk · Pv 가 fp32 스케일이라, 그 곱(점수의 곱 · FMA, e′)마다 반올림 하나 — 식과 차례는 같다.
@@ -278,6 +278,8 @@ def _조각몫(nq, nk, nv, Pq, Pk, Pv, Rr, 시작, n, 눈금=None, 창=None, 편
         안 = (거리 >= 0) & (거리 < 범위)
         β = np.where(안, np.asarray(편향, f32)[Rr[:, None], np.clip(거리, 0, 범위 - 1)], f32(0)).astype(f32)
         s = fma32(s, np.broadcast_to(c, s.shape), β)
+    if 점수캡 is not None:                                         # Gemma 2 — 점수 배율 뒤, 가림과 최댓값 앞
+        s = 소프트캡(s, 점수캡)
     s = np.where(valid, s, f32(-3.0e38)).astype(f32)
     # 2. 최댓값 · 지수
     m = s.max(1)
@@ -311,7 +313,7 @@ def _접기(M, L, O, m, l, o):
     return M2, fma32(l, 나, 곱(L, 가)), fma32(o, 나[:, None], 곱(O, 가[:, None]))
 
 
-def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, 편향=None, 범위=0, 싱크=None, 선택=None):
+def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, 편향=None, 범위=0, 싱크=None, 선택=None, 점수캡=None):
     """머리 하나의 어텐션(원인 가림, × 점수눈금(hd) — 머리 64 는 0.125) — 정수 KV 계약의 참조. q · k · v [n][hd] 짧은실수(hd 64 · 128) →
     출력 [n − 첫행][hd] 짧은실수(O / L).
     프롬프트 판(mma)과 생성 판(dp4a) 모두와 비트까지 같아야 한다(9a).
@@ -327,6 +329,9 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
     선택: 0.26.0 26-1 — 행마다 고른 키 [n][n] bool(계약 4.16 — Qwen4 의 QSA). 고르지 않은 키는 창 밖의 키와 같다 — 점수 · 최댓값 · 합 ·
     가중합에서 빠지고, 행이 고른 키가 없는 조각 · 묶음은 건너뛰며, 고른 키가 있는 첫 조각 · 첫 묶음이 그 행의 처음 값이다. 조각 · 묶음은
     키의 위치로 나눈 그대로다(고른 키만 모아 읽는 생성 커널도 이 차례로 접으면 같은 비트)."""
+    if 점수캡 is not None:
+        assert not F2 and not F16어텐션 and 편향 is None and 싱크 is None and 선택 is None and 점수캡 == 50.0, (
+            "Gemma 2 의 점수 소프트캡은 50 이고 편향 · 싱크 · 선택이 없는 정수 어텐션만 받는다")
     if 선택 is not None:
         assert not F2 and not F16어텐션 and 창 is None and 편향 is None and 싱크 is None, "선택(QSA)은 정밀 모드의 어텐션만"
     if F2:                                                          # GeulPUv2 빠른 어텐션 F2(시험용)
@@ -377,7 +382,7 @@ def 어텐션(q, k, v, 조각=64, 묶음=16, 첫행=0, 눈금=None, 창=None, �
             sel = 보임(Rg, 시작, min(시작 + 조각, n))
             if not sel.any():
                 continue
-            m, l, o = _조각몫(nq, nk, nv, Pq, Pk, Pv, Rg[sel], 시작, n, 눈금, 창, 편향, 범위, 선택)
+            m, l, o = _조각몫(nq, nk, nv, Pq, Pk, Pv, Rg[sel], 시작, n, 눈금, 창, 편향, 범위, 선택, 점수캡)
             idx = np.nonzero(sel)[0]
             첫 = 처음g[idx]                                          # 이 행이 보는 첫 조각 — 처음 값
             Mg[idx[첫]], Lg[idx[첫]], Og[idx[첫]] = m[첫], l[첫], o[첫]

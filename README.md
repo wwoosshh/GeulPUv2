@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.3 2027-01-02 v0.5.0 2026-10-18 3ecc70e873826c45 -->
-<p align="center"><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.4 2027-01-02 v0.5.0 2026-10-18 fa45ec47d5ef1f8a -->
+<p align="center"><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ For random sampling, keep the seed fixed too. Changing the model or quantization
 
 Run on a GPU under **Windows 10 or 11 x64** or **Linux x86-64** (glibc 2.34+). Use CUDA on NVIDIA or Vulkan 1.3 on compatible GPUs including AMD and Intel. A CUDA fallback covers compute capability 7.x, including the V100. macOS and CPU-only inference are unsupported.
 
-Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.3**. Vulkan memory figures refer to shared memory per workgroup.
+Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.4**. Vulkan memory figures refer to shared memory per workgroup.
 
 | Model | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -83,6 +83,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
 | Phi-3 Mini 4K / 3.5 Mini / 4 Mini / 4 | Q8_0 · K · IQ · FP ↓ | — | — |
 | Qwen4-35B-A3B | K | — | — |
+| Gemma 2 IT · 2B / 9B | Q4_K_M · Q8_0 | — | — |
 | Gemma 3 · 270M / 1B | Q8_0 · K | — | — |
 | Gemma 3 · 4B / 12B / 27B | Q8_0 · K | — | — |
 | Gemma 4 · 12B / 31B | Q8_0 · K | — | — |
@@ -95,6 +96,16 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Added in v1.0.4 · CUDA exact mode
+
+| Model · 모델 | GGUF | Verification · 검증 |
+|:--|:--|:--|
+| Gemma 2 2B | Q4_K_M · Q8_0 | V100 · 26 layers · 실파일 26층 · CPU ✓ · Chat ✓ |
+| Gemma 2 9B | Q4_K_M · Q8_0 | V100 · 42 layers · 실파일 42층 · CPU ✓ · Chat ✓ |
+| Gemma 2 27B | Q4_K_M · Q8_0 | Header only · 머리만 |
+
+[Verification log](문서/모델지원작업.md) · All four 2B and 9B files passed generation and repeated chat checks. Execution on 27B remains unverified.
 
 ### Added in v1.0.3 · CUDA exact mode
 

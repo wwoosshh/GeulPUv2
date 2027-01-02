@@ -455,7 +455,7 @@
         선형자리로().
         줄(L, "").
         L에 K낱말판들넣기하다.
-        (젬마3판 또는 (젬마판 그리고 Q41down판))이면 { 줄(L, ""). 줄들(L, 최소선형젬마판()). }
+        ((젬마3판 그리고 아닌 젬마2판) 또는 (젬마판 그리고 Q41down판))이면 { 줄(L, ""). 줄들(L, 최소선형젬마판()). }
     }
     IQ1판이면 {
         선형자리로().
@@ -555,6 +555,7 @@
     문자열_같은가(a, "qwen35")이면 { 반환 "qwen35큰". }
     (문자열_같은가(a, "qwen4") 또는 문자열_같은가(a, "qwen4exp"))이면 { 반환 "qwen4큰". }     (* 0.26.0 26-3 *)
     문자열_같은가(a, "gemma4")이면 { 반환 "gemma4큰". }
+    문자열_같은가(a, "gemma2")이면 { 반환 "gemma2큰". }
     문자열_같은가(a, "gemma3")이면 { 반환 "gemma3큰". }
     문자열_같은가(a, "deepseek2")이면 { 반환 "deepseek2큰". }
     (문자열_같은가(a, "inkling2") 또는 문자열_같은가(a, "inkling2_loop"))이면 { 반환 "inkling2큰". }     (* 0.25.0 25-3 *)
@@ -583,11 +584,11 @@
 
 [생성사용법쓰기]는 {
     "사용법: 커널생성 qwen2Q8 | qwen2Q8_7b | qwen2Q4_7b <출력.gl>   (--공유32|--shared32 — 공유 메모리 32 KB 장치의 판, Q8_0 · Q4_0)\n"을 쓰다.
-    "       커널생성 qwen2큰|qwen2 | qwen2e5큰|qwen2e5 | qwen3큰|qwen3 | llama큰|llama | llamae6큰|llamae6 | qwen35큰|qwen35 | gemma4큰|gemma4 | gemma3큰|gemma3 <Q8_0|Q4_0|K|KI|W16> <너비> <머리 수> <KV 머리 수> <확장폭> <낱말 수> <출력.gl>\n"을 쓰다.
+    "       커널생성 qwen2큰|qwen2 | qwen2e5큰|qwen2e5 | qwen3큰|qwen3 | llama큰|llama | llamae6큰|llamae6 | qwen35큰|qwen35 | gemma4큰|gemma4 | gemma3큰|gemma3 | gemma2큰|gemma2 <Q8_0|Q4_0|K|KI|W16> <너비> <머리 수> <KV 머리 수> <확장폭> <낱말 수> <출력.gl>\n"을 쓰다.
     "       커널생성 deepseek2큰|deepseek2 K <너비> <머리 수> <KV 머리 수(1)> <확장폭> <낱말 수> <출력.gl> --MoE K [--W16] [--MLA <q_lora_rank — 없으면 0>] [--eps5] [--MLAK]\n"을 쓰다.
     "       커널생성 inkling2큰|inkling2 <Q8_0|K|W16> <너비> <머리 수> <KV 머리 수> <확장폭> <낱말 수> <출력.gl>   (0.25.0 — Inkling 2 의 정밀 모듈)\n"을 쓰다.
     "       커널생성 qwen4큰|qwen4 <K|W16> <너비> <머리 수> <KV 머리 수> <확장폭> <낱말 수> <출력.gl> --MoE <K|W16>   (0.26.0 — Qwen4 의 정밀 모듈: qwen35큰 + Qwen4 의 판)\n"을 쓰다.
-    "           [--빠른|--fast] [--먼|--exact] [--KV8] [--F2] [--F2B] [--W16 — 16비트 블록 가중치의 판을 더한다] [--MoE Q8_0|K|K8|KI|IQ34|MX51|W8|MXK|IQ3K|IQ34K|IQ23|IQ3XK|IQ2X|W16 — W8은 qwen35큰 K의 F16 또는 BF16 · Q8_0 전문가, IQ34K는 IQ3_S · IQ4_NL과 K, IQ23은 IQ2_S와 IQ3_S · IQ3_XXS · IQ4_XS 전문가, IQ3XK는 IQ3_XXS · IQ4_XS와 IQ3_S · K 전문가, IQ2X는 IQ2_XS · IQ2_XXS 혼합 전문가, IQ34 · MX51은 gemma4큰 Q8_0 … --W16의 혼합 전문가, K8은 gemma4큰 · qwen35큰의 K와 Q8_0 혼합 전문가] [--헤드|--head 64|96|128 — gemma3큰 은 128|256] [--RoPE n]\n"을 쓰다.
+    "           [--빠른|--fast] [--먼|--exact] [--KV8] [--F2] [--F2B] [--W16 — 16비트 블록 가중치의 판을 더한다] [--MoE Q8_0|K|K8|KI|IQ34|MX51|W8|MXK|IQ3K|IQ34K|IQ23|IQ3XK|IQ2X|W16 — W8은 qwen35큰 K의 F16 또는 BF16 · Q8_0 전문가, IQ34K는 IQ3_S · IQ4_NL과 K, IQ23은 IQ2_S와 IQ3_S · IQ3_XXS · IQ4_XS 전문가, IQ3XK는 IQ3_XXS · IQ4_XS와 IQ3_S · K 전문가, IQ2X는 IQ2_XS · IQ2_XXS 혼합 전문가, IQ34 · MX51은 gemma4큰 Q8_0 … --W16의 혼합 전문가, K8은 gemma4큰 · qwen35큰의 K와 Q8_0 혼합 전문가] [--헤드|--head 64|96|128 — gemma2큰 · gemma3큰 은 128|256] [--RoPE n]\n"을 쓰다.
     "           [--공유32|--shared32] [--협력|--coop] [--레인|--lane 16x8|16x16] [--층입력|--ple — gemma4큰 의 층마다의 입력(PLE) 커널] [--분리QKV — qwen35큰의 Q8_0 혼합 어텐션] [--EXAONE4 — 1.2B Q8_0 · K · KI · W16 머리 64 정밀 모듈] [--Q41 — Phi-4의 Q4_1 낱말표 · 투영] [--Q41down — 표준 구조 · gemma4큰의 Q4_1 down] [--IQ1 — 표준 K의 IQ1_S · IQ1_M 층] [--IQ4NL [--IQ4NL낱말] — 표준 K의 IQ4_NL 층 · 낱말표] [--IQ2 [--IQ2XX] — IQ2_S · IQ2_XS와 선택적 IQ2_XXS] [--IQ3S [--IQ3S낱말] [--IQ3X [--IQ3X낱말]] — IQ3_S 층 · 낱말표, qwen35큰 9B의 IQ3_XXS 입출력] [--Q2K [--Q2K낱말] — 표준 K의 Q2_K 층 · 낱말표] [--Kdown [--Q51 [--IQ3down]] — qwen2큰 Q8_0의 K down] [--Q8낱말 — 일반 gemma4큰 K · qwen2e5큰 K · qwen35큰 K 또는 KI의 Q8_0 낱말표] [--시간|--time]\n"을 쓰다.
     "       커널생성 라마재현|llama-replay <출력.gl>   (llama.cpp 실행의 비트 재현의 모듈 — 문서/라마재현.md)\n"을 쓰다.
     "영어 이름은 한글 이름의 별칭이다 — English names are aliases of the Korean ones (#137).\n"을 쓰다.
@@ -605,7 +606,8 @@
     qwen4모듈 = argc >= 9 그리고 문자열_같은가(argv[1], "qwen4큰").                (* 0.26.0 26-3 — qwen35큰 의 모듈 + Qwen4 의 판 + 표시 *)
     qwen35판 = argc >= 9 그리고 (문자열_같은가(argv[1], "qwen35큰") 또는 qwen4모듈).   (* 0.12.0 12-3e-4 — qwen2큰 의 판 + GDN · 헤드 256 의 판 + 표시 *)
     qwen35판이면 { GDN판 = 참. }
-    젬마3판 = argc >= 9 그리고 문자열_같은가(argv[1], "gemma3큰").                 (* 0.24.0 — Gemma 3: gemma4큰 에서 헤드 512 의 판 없이 · v 정규화 없이 · 표시 젬마3표시 *)
+    젬마2판 = argc >= 9 그리고 문자열_같은가(argv[1], "gemma2큰").
+    젬마3판 = 젬마2판 또는 (argc >= 9 그리고 문자열_같은가(argv[1], "gemma3큰")).                 (* 0.24.0 — Gemma 3: gemma4큰 에서 헤드 512 의 판 없이 · v 정규화 없이 · 표시 젬마3표시 *)
     젬마판 = argc >= 9 그리고 (문자열_같은가(argv[1], "gemma4큰") 또는 젬마3판).   (* 0.12.0 12-3h-3 — qwen2큰 의 판 + Gemma 4 의 판 + 표시 *)
     MLA판 = argc >= 9 그리고 문자열_같은가(argv[1], "deepseek2큰").                (* 0.24.0 24-2 — qwen2큰 의 판(헤드 128 의 어텐션은 쓰지 않는다 — 모양 16 · 16) + MoE + MLA 의 판 + 표시 *)
     잉클링모듈 = argc >= 9 그리고 문자열_같은가(argv[1], "inkling2큰").            (* 0.25.0 25-3 — qwen2큰 의 판(eps 10⁻⁶) + Inkling 2 의 판 + 표시 *)
@@ -697,7 +699,7 @@
         }
     }
     (젬마3판 그리고 헤드줌)이면 {                                  (* 0.24.0 — gemma3큰 의 --헤드 는 Gemma 커널의 헤드 크기(256, 27B 는 128). 공통 커널의 헤드는 128 그대로 *)
-        (실머리 != 128 그리고 실머리 != 256)이면 { "gemma3큰 의 --헤드 는 128 · 256\n"을 쓰다. 반환 3. }
+        (실머리 != 128 그리고 실머리 != 256)이면 { "gemma2큰 · gemma3큰 의 --헤드 는 128 · 256\n"을 쓰다. 반환 3. }
         젬마3머리 = 실머리.
         실머리 = 128.
     }
@@ -727,6 +729,9 @@
     (MoE판 그리고 (문자열_같은가(MoE형식, "W8") 또는 문자열_같은가(MoE형식, "MXK") 또는 문자열_같은가(MoE형식, "IQ34K")) 그리고 (아닌 qwen35판 또는 qwen4모듈 또는 아닌 W16판
         또는 (아닌 문자열_같은가(가중형식, "K") 그리고 아닌 문자열_같은가(가중형식, "KI")) 또는 선형자리수 == 1 또는 KV8))이면 {
         "--MoE W8 · MXK · IQ34K는 qwen35큰 K 또는 KI … --W16 정밀 모듈에서만 쓴다\n"을 쓰다. 반환 3.
+    }
+    (젬마2판 그리고 (K낱말판 또는 W16판 또는 (아닌 문자열_같은가(가중형식, "K") 그리고 아닌 문자열_같은가(가중형식, "Q8_0"))))이면 {
+        "gemma2큰 은 K · Q8_0 만 받는다(--헤드 128 · 256).\n"을 쓰다. 반환 3.
     }
     참거짓 젬마W16MoE = 젬마판 그리고 아닌 젬마3판 그리고 MoE판 그리고 문자열_같은가(가중형식, "W16")
         그리고 문자열_같은가(MoE형식, "W16").

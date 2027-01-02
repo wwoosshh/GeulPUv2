@@ -12,7 +12,7 @@
   python -I 시험/모델모양.py <GeulPU.exe> <빈 자료 폴더>
   python -I 시험/모델모양.py <GeulPU.exe> <빈 자료 폴더> --엔진 <서버.exe>
 2026-10-24 구조 개선 — --엔진: 앱 옆의 bin 폴더에 server-cuda.exe 로 서버를 두고(임시 폴더) 엔진의 모델 확인(서버 --모델확인 — 엔진/모델확인.gl)의
-길을 본다: 앱이 규칙을 모르는 구조(gemma2 · 모르는 이름 — 낱말표 텐서 하나만 든 머리)는 엔진의 까닭('… 구조는 받지 않는다 — 받는 구조: …'),
+길을 본다: 필수 메타데이터가 빠진 Gemma 2와 모르는 구조는 엔진의 까닭,
 /api/state 의 engine.archs 에 엔진의 구조들. 서버가 뜨지 못하는 기기(NVIDIA 드라이버가 없는 CI 등)면 건너뜀(종료 0).
 
 마지막 줄 '모델 모양: 모두 통과 (N 가지)'(종료 0) 또는 '… 틀림 N'(종료 1)."""
@@ -128,7 +128,7 @@ def 머리텐서(메타, 텐서들):
 def 엔진경우들():
     낱말 = [("token_embd.weight", [64, 1000], 0)]
     return [
-        ("앱이 모르는 구조 gemma2 는 엔진이 정한다", [("general.architecture", "gemma2")], 낱말, "gemma2 구조는 받지 않는다 — 받는 구조: "),
+        ("Gemma 2의 층수가 빠진 머리는 엔진이 거부한다", [("general.architecture", "gemma2")], 낱말, "GGUF 메타데이터에 gemma2.block_count 가 없다"),
         ("모르는 구조 이름도 엔진의 까닭", [("general.architecture", "no-such-arch")], 낱말, "no-such-arch 구조는 받지 않는다 — 받는 구조: "),
         ("prism.hadamard(회전으로 접은 가중치)는 구조와 상관없이 받지 않는다", [("general.architecture", "gemma2"), ("prism.hadamard.block_size", 64)],
          낱말, "prism.hadamard.block_size — 가중치를 회전으로 접은 GGUF"),
@@ -1491,6 +1491,56 @@ def 젬마4전문가시험(서버, 자료):
     return 수
 
 
+def 젬마2시험(서버, 자료):
+    """Gemma 2 — 실제 세 크기, 서로 다른 V · down 형식, 점수 캡과 마지막 층을 확인한다."""
+    수 = 0
+    for L, D, F, H, h in ((26, 2304, 9216, 8, 256), (42, 3584, 14336, 16, 256), (46, 4608, 36864, 32, 128)):
+        for 경우 in ("K", "Q8_0", "배열", "점수", "출력", "윈도", "정규화", "V누락", "down", "크기", "RoPE", "머리"):
+            형식 = 8 if 경우 == "Q8_0" else 12
+            일부 = 8 if 형식 == 8 else 14
+            설정 = {"block_count": L, "embedding_length": D, "feed_forward_length": F, "context_length": 8192,
+                  "attention.head_count": H, "attention.head_count_kv": H // 2, "attention.key_length": h,
+                  "attention.value_length": h, "attention.sliding_window": 4096, "attention.layer_norm_rms_epsilon": 1e-6,
+                  "attn_logit_softcapping": 50.0, "final_logit_softcapping": 30.0}
+            설정.update({"배열": {"attention.sliding_window_pattern": [1, 0] * (L // 2)},
+                       "윈도": {"attention.sliding_window_pattern": 6}, "크기": {"block_count": L - 1},
+                       "점수": {"attn_logit_softcapping": 30.0}, "출력": {"final_logit_softcapping": 0.0},
+                       "RoPE": {"rope.scaling.factor": 8.0}, "머리": {"attention.value_length_swa": 64}}.get(경우, {}))
+            메타 = [("general.architecture", "gemma2"), ("tokenizer.ggml.model", "llama")]
+            메타.extend(("gemma2." + k, v) for k, v in 설정.items())
+            텐서 = [("token_embd.weight", [D, 256000], 일부), ("output_norm.weight", [D], 0)]
+            for l in range(L):
+                앞 = f"blk.{l}."
+                for 이름, K, N, t in (("attn_q", D, H*h, 형식), ("attn_k", D, H*h//2, 형식), ("attn_v", D, H*h//2, 일부),
+                                    ("attn_output", H*h, D, 형식), ("ffn_gate", D, F, 형식), ("ffn_up", D, F, 형식),
+                                    ("ffn_down", F, D, 8 if 경우 == "down" and l == L-1 else 일부)):
+                    if l == L-1 and 경우 == "V누락" and 이름 == "attn_v":
+                        continue
+                    텐서.append((앞 + 이름 + ".weight", [K, N], t))
+                for 이름 in ("attn_norm", "ffn_norm", "post_attention_norm", "post_ffw_norm"):
+                    텐서.append((앞 + 이름 + ".weight", [D], 0))
+            if 경우 == "정규화":
+                텐서.append((앞 + "attn_q_norm.weight", [h], 0))
+            경로 = os.path.join(자료, "gemma2.gguf")
+            with open(경로, "wb") as f:
+                f.write(머리텐서(메타, 텐서))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            통과 = 경우 in ("K", "Q8_0", "배열")
+            맞음 = r.returncode == (0 if 통과 else 1)
+            if 통과 and 맞음:
+                m = json.loads(r.stdout)
+                꼬리 = "_h128" if h == 128 else ""
+                판 = "Q8" if 형식 == 8 else "K"
+                맞음 = (m["module"] == f"gemma2{판}_{D}x{H}x{H//2}x{F}x256000{꼬리}" and m["exact_only"]
+                      and m["gen"][:2] == ["gemma2큰", "Q8_0" if 형식 == 8 else "K"]
+                      and m["gen_opts"] == (["--헤드", "128"] if 꼬리 else []) and not m["kv8_ok"] and m["vulkan_reason"])
+            if not 맞음:
+                raise SystemExit(f"Gemma 2 {L}층 {경우} 판정 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf-8', 'replace')}")
+            수 += 1
+    print(f"통과  Gemma 2 — 2B · 9B · 27B의 K · Q8_0 및 잘못된 머리 {수} 가지")
+    return 수
+
+
 def 젬마3혼합시험(서버, 자료):
     """GPU 없이 실제 크기의 GGUF 머리를 확인한다. 형식이 다른 마지막 층도 읽어야 한다."""
     수 = 0
@@ -1571,9 +1621,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

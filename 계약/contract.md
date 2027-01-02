@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.1 2027-01-02 v0.5.0 2026-10-18 0e6f0372f6069c5f -->
-<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.4 2027-01-02 v0.5.0 2026-10-18 14c28cbe2ff3e56c -->
+<p><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -673,6 +673,17 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     Project gate and up directly from y, apply SwiGLU and the down projection to obtain d, then return
     y + RMSNorm(d, `post_ffw_norm`). Each residual addition rounds once to fp32. All RMSNorm operations use ε = 10⁻⁵.
     The final RMSNorm uses `output_norm` and the output projection shares the token embeddings. [CPU reference](../시험/참조exaone4.py)
+
+19. **Gemma 2** (v1.0.4, `gemma2`). See Google's [model configurations](https://github.com/google/gemma_pytorch/blob/main/gemma/config.py)
+    and [attention implementation](https://github.com/google/gemma_pytorch/blob/main/gemma/model.py). Embedding scaling, the four
+    normalizations, GeGLU and residual connections follow item 12. RMSNorm uses ε = 10⁻⁶. Q, K and V have no separate normalization.
+
+    - Even layers, starting at zero, use a window of 4,096 tokens. Odd layers use full attention. RoPE rotates the entire head with base 10,000.
+    - The 2B and 9B models use 256 values per head and a score scale of 1/16. The 27B model uses 128 values and fp32(1/√144).
+      Multiply the accumulated dot product by this scale once.
+    - Apply the softcap from item 12 with c = 50 to each scaled score z. Compute y = z × fp32(2/50), then FMA(100, σ(y), −50).
+      Masked keys contribute to neither the maximum nor the sum. Prefill and decoding follow the same order.
+    - The output projection shares the embedding weights. Use c = 30 for the final logits. [CPU reference](../시험/참조gemma4.py)
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 

@@ -915,6 +915,64 @@ def 시험_gemma3(r):
          다른칸(a, C.어텐션(C.곱(q, f32(0.0625)), k, v, 눈금=1.0, 창=130)) == 0 and 다른칸(a, C.어텐션(q, k, v, 눈금=1.0, 창=130)) > 0)
 
 
+def 시험_gemma2():
+    """Gemma 2 — 배율을 적용한 점수에 캡 50, 가림은 그 뒤. 두 번째 키 조각을 행별로 읽어도 같은 비트."""
+    from types import SimpleNamespace
+    import 참조gemma4 as G
+    for L, D, F, H, hd, 눈금 in ((26, 2304, 9216, 8, 256, 1/16), (42, 3584, 14336, 16, 256, 1/16),
+                                (46, 4608, 36864, 32, 128, 1/12)):
+        m = {"block_count": L, "embedding_length": D, "feed_forward_length": F, "attention.head_count": H,
+             "attention.head_count_kv": H // 2, "attention.key_length": hd, "attention.value_length": hd,
+             "attention.layer_norm_rms_epsilon": 1e-6, "attention.sliding_window": 4096, "context_length": 8192,
+             "attn_logit_softcapping": 50., "final_logit_softcapping": 30.}
+        g = SimpleNamespace(meta={"general.architecture": "gemma2", **{"gemma2." + k: v for k, v in m.items()}},
+                            tensors={f"blk.{l}.attn_v.weight": None for l in range(L)})
+        g.tensors["token_embd.weight"] = (14, (D, 256000), 0)
+        s = G.설정(g)
+        확인(f"Gemma 2 {L}층 — 주기 2, 배율, 캡, Q · K · V 정규화 없음",
+             s["윈도층"] == [True, False] * (L // 2) and s["눈금"] == f32(눈금) and s["점수캡"] == 50.0 and
+             s["캡"] == 30.0 and not s["qk정규화"] and not s["v정규화"])
+        for k, v in (("attention.sliding_window_pattern", 6), ("attn_logit_softcapping", 30.), ("final_logit_softcapping", 0.),
+                     ("rope.scaling.factor", 8.), ("attention.value_length", 64), ("attention.value_length_swa", 64)):
+            g.meta["gemma2." + k] = v
+            try:
+                G.설정(g)
+            except AssertionError:
+                pass
+            else:
+                확인(f"Gemma 2 — 잘못된 {k} 거부", False)
+            if k in m:
+                g.meta["gemma2." + k] = m[k]
+            else:
+                del g.meta["gemma2." + k]
+        for t in ("output.weight", f"blk.{L - 1}.attn_k_norm.weight"):
+            g.tensors[t] = (14, (D, 256000), 0)
+            try:
+                G.설정(g)
+            except AssertionError:
+                pass
+            else:
+                확인(f"Gemma 2 — 추가된 {t} 거부", False)
+            del g.tensors[t]
+    # 블록의 정수 곱 32 × 8 × 8, 눈금 1/16. 두 번째 키의 큰 점수가 첫 행의 최댓값에 섞여서는 안 된다.
+    n = np.full((2, 256), 8, np.int64)
+    n[:, 32:] = 0
+    k = n.copy()
+    k[1] *= 2
+    P = np.ones((2, 8), f32)
+    m, _, _ = C._조각몫(n, k, n, P, P, P, np.arange(2), 0, 2, 점수캡=50.)
+    확인("Gemma 2 — 점수 128 · 256 에 캡 50 을 씌운 뒤 가림과 최댓값",
+         다른칸(m, C.소프트캡(np.array([128., 256.], f32), 50.)) == 0)
+    r = np.random.default_rng(502)
+    for hd, 눈금 in ((128, f32(1/12)), (256, f32(1/16))):
+        q, k, v = ((r.standard_normal((69, hd)) * 5).astype(f32) for _ in range(3))
+        for 창 in (None, 5):
+            a = C.어텐션(q, k, v, 눈금=눈금, 창=창, 점수캡=50.)
+            b = C.어텐션(q, k, v, 눈금=눈금, 창=창, 점수캡=50., 첫행=64)
+            c = C.어텐션(q, k, v, 눈금=눈금, 창=창)
+            확인(f"Gemma 2 — 헤드 {hd} 창 {창} 점수 캡과 조각 경계", 다른칸(a[64:], b) == 0 and 다른칸(a, c) > 0)
+
+
 def 시험_gemma4e(r):
     """0.24.0 의 24-5 — 계약 4.12 의 7 ~ 9(Gemma 4 E2B · E4B): 상수의 비트(llama.cpp 의 fp32 식과 같은 값), 층마다의 입력(PLE) 대 계약 문장을
     그대로 옮긴 차례(층 하나씩 RMSNorm 을 D = n 으로 · 곱 하나 · 더하기 하나), 계약의 식(M e₀ 에 eps) = llama.cpp 의 접은 식(M x₀ 에
@@ -1783,6 +1841,7 @@ def main():
     시험_MoE(r)
     시험_gemma4(r)
     시험_gemma3(r)
+    시험_gemma2()
     시험_gemma4e(r)
     시험_gemma4moe(r)
     시험_deepseek2(r)
