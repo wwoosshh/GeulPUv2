@@ -1,13 +1,21 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.6 2027-01-02 v0.7.0 2026-10-20 113a772e82a98a10 -->
-<p><sub>Doc version <b>v1.0.6</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.7 2027-01-02 v0.7.0 2026-10-20 822760d96961f7e9 -->
+<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.7 — LiquidAI LFM3 1.7B (2027-01-02)
+
+- Added the original Q4_K_M and Q8_0 files in CUDA exact mode. All 24 layers ran on a 16 GB V100.
+  Each file matched 3,072,000 CPU reference logits bit for bit. Q8_0 matched a further 2,048,000 across the 256-token window boundary.
+- Ordinary and streaming chat keep reasoning separate from the final answer. A stray closing marker no longer joins adjacent numbers.
+  With thinking disabled, Q4_K_M answered one arithmetic prompt incorrectly. See [results by file](docs/support.md).
+- Existing models keep the same precision contract. Vulkan and fast mode remain unavailable for LFM3.
 
 ## 1.0.6 — IBM Granite 3.3 Instruct (2027-01-02)
 

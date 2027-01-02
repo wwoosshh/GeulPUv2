@@ -1,12 +1,12 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.23.0 2026-11-10 da62aabe48968db9 -->
-<p><sub>Doc version <b>v1.0.6+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.7 2027-01-02 v0.23.0 2026-11-10 812f53c3396c8de9 -->
+<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
 This page lists, in tables, **which environments** (OS and GPU) GeulPU runs on and **which model architectures, weight formats and
-model files** it runs there. These tables cover v1.0.6. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
+model files** it runs there. These tables cover v1.0.7. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
 each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](../앱/data/models.json)) and the check records
 ([문서/0.26.0.md](../문서/0.26.0.md), [문서/0.25.0.md](../문서/0.25.0.md), [문서/0.24.0.md](../문서/0.24.0.md) and others).
 
@@ -16,9 +16,9 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 
 ✓ means supported, — means not yet.
 
-### Development · LiquidAI LFM3 1.7B
+### v1.0.7 · LiquidAI LFM3 1.7B
 
-This model is outside v1.0.6. We tested the [official GGUF](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/tree/cd0c74c575b5c416f3011b5b4c298077f26ca8c2) in CUDA exact mode only.
+We tested the [official GGUF](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/tree/cd0c74c575b5c416f3011b5b4c298077f26ca8c2) in CUDA exact mode only.
 
 | File | 16 GB V100 | CPU reference | Chat |
 |:--|:--|:--|:--|
@@ -97,6 +97,7 @@ the file is executed as it is).
 | `phi3` | Phi-3 Mini 4K · Phi-3.5 Mini · Phi-4 Mini · Phi-4 14B | Verified files below | ✓ | — | — | exact | — | — | — | — |
 | `exaone4` | EXAONE 4.0 1.2B · 32B | Verified files below | ✓ | — | — | exact | — | — | — | — |
 | `gemma4` | Gemma 4 E2B · E4B · 12B · 26B-A4B · 31B | Q8_0 · K · selected BF16 and mixed files ⁴ | ✓ | — | — | exact | — | — | — | ✓ |
+| `lfm3` | LiquidAI LFM3 1.7B | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
 | `granite` | IBM Granite 3.3 Instruct 2B · 8B | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
 | `lfm2` | LFM2 · LFM2.5 (dense text) | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
 | `gemma2` | Gemma 2 IT 2B · 9B | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
@@ -240,7 +241,7 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 
 | Format | CUDA | Vulkan (48 KB or more) | Vulkan 32 KB | Architectures |
 |---|---|---|---|---|
-| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `granite` · `lfm2` · `gemma2` · `gemma3` · `inkling2_loop` · `qwen3moe` · `phi3` · `exaone4` |
+| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `lfm3` · `granite` · `lfm2` · `gemma2` · `gemma3` · `inkling2_loop` · `qwen3moe` · `phi3` · `exaone4` |
 | Q4_0 (files whose tensors are all Q4_0) | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` |
 | k-quants — Q4_K_M · Q5_K_M · Q6_K (files mixing Q4_K · Q5_K · Q6_K) | ✓ | ✓ | ✓ ¹ | all |
 | IQ4_XS | ✓ | — | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe`. Also `qwen3moe` experts in v1.0.1. |
@@ -347,9 +348,9 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | `gemma3` | 1B IQ4_XS | Only a synthetic header has been checked. |
 | Image and audio input | vision and audio parts of multimodal models | text only |
 
-**v1.0.6** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
+**v1.0.7** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
 
-Vulkan remains unavailable in the release for `qwen35`, `qwen35moe`, `gemma4`, `granite`, `lfm2`, `gemma2`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`.
+Vulkan remains unavailable in the release for `qwen35`, `qwen35moe`, `gemma4`, `lfm3`, `granite`, `lfm2`, `gemma2`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`.
 Fast mode remains unavailable for these architectures except `qwen35`. The newer architectures also lack speculative decoding and the prompt cache.
 
 `deepseek2` decoding is still slower than llama.cpp's fastest configuration (about 0.6–0.85 times; long prompts are processed

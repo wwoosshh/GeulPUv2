@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.5.0 2026-10-18 7f668099711ef12d -->
-<p><sub>Doc version <b>v1.0.6+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.7 2027-01-02 v0.5.0 2026-10-18 4a82201a76ef0a80 -->
+<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -715,7 +715,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       where y is the respective projection output.
     - After the final RMSNorm, project with the shared table to obtain 49,159 logits. Multiply them by 1/8 for 2B or 1/16 for 8B.
 
-22. **LiquidAI LFM3 1.7B** (development, dense text architecture `lfm3`). The [independent CPU reference](../시험/참조lfm3.py)
+22. **LiquidAI LFM3 1.7B** (v1.0.7, dense text architecture `lfm3`). The [independent CPU reference](../시험/참조lfm3.py)
     and the [convolution and gate kernels](../커널/생성LFM3.gl) fix this order.
 
     - RMSNorm uses ε = 10⁻⁵. Normalize before and after the attention or convolution branch and before and after the SwiGLU FFN.
