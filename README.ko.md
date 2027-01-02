@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.2+dev 2027-01-02 v0.7.0 2026-10-20 dde3e6de9265fca5 -->
-<p align="center"><sub>문서 기준 <b>v1.0.2+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.3 2027-01-02 v0.7.0 2026-10-20 94fffc87b8370867 -->
+<p align="center"><sub>문서 기준 <b>v1.0.3</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 
 **Windows 10·11 x64**와 **Linux x86-64**(glibc 2.34 이상)에서 GPU로 실행합니다. NVIDIA는 CUDA를, AMD·Intel 등은 Vulkan 1.3을 사용합니다. V100 등 계산 능력 7.x에서는 CUDA 대체 명령을 쓸 수 있습니다. macOS와 CPU 단독 추론은 지원하지 않습니다.
 
-아래 표는 **v1.0.2 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
+아래 표는 **v1.0.3 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
 
 | 모델 | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -76,6 +76,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | Qwen3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Llama 3.1 / 3.2 · Mistral 7B v0.3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Qwen3.5 / 3.8 | Q8_0 · K · IQ4_XS · FP | — | — |
+| Underdog Saluki 27B | IQ2-mix ↓ | — | — |
 | Ingot-I / II / III Affine 9B | IQ3_S · IQ3_XXS ↓ | — | — |
 | Qwen3.5 / 3.6 MoE | Q8_0 · K · IQ4_XS · FP | — | — |
 | Qwen3 MoE · 30B-A3B / Coder | K · Q8_0 · IQ4_XS ↓ | — | — |
@@ -95,14 +96,15 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
 
-### 개발판 · CUDA 정밀 모드
+### v1.0.3 추가 지원 · CUDA 정밀 모드
+
+문맥 1,024토큰에서 각 파일의 64층 생성과 반복 대화를 확인했습니다. MTP 파일의 마지막 예측층은 건너뜁니다.
 
 | Model · 모델 | GGUF | Embedding → output · 입력 → 출력 | CUDA |
 |:--|:--|:--|:--|
-| [Underdog Saluki 27B](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
+| [Saluki 27B · Base](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
 | [Saluki 27B · MTP](https://huggingface.co/Kujirachan/Underdog-Saluki-27B-1.0-MTP-GGUF/tree/5d92db9b7aa466a7c8f55e26dac2e366c36e8e5b) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
-
-일반판과 MTP판의 64층 생성과 반복 대화를 문맥 1,024토큰으로 확인했습니다. MTP의 마지막 예측층은 건너뜁니다. MTP Abliterated는 머리만 검사했습니다. v1.0.2에서는 사용할 수 없습니다.
+| [Saluki 27B · MTP Abliterated](https://huggingface.co/Kujirachan/Underdog-Saluki-27B-1.0-MTP-Abliterated-GGUF/tree/c1d826d73831efcb819d9d64c625f0fab56ae8fc) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
 
 ### v1.0.2 추가 지원 · CUDA 정밀 모드
 
