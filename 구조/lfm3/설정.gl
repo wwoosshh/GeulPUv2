@@ -1,0 +1,119 @@
+(* LiquidAI LFM3 1.7B. 확인된 두 변환과 시험용 앞부분만 받는다.
+   KV 번호와 합성곱 번호는 LFM2와 같은 누적표를 쓴다. *)
+[문자열 까닭을 LFM3거부]는 {
+    파일에_쓰기(표준오류(), "LFM3: %s\n", 까닭). 1로 종료하다.
+}
+[정수 l를 LFM3창층]는 -> 참거짓 { 반환 l > 0 그리고 l % 4 == 0. }
+
+[GGUF 참조 g를 문자열 이름을 정수 k를 정수 n을 참거짓 섞임을 LFM3행렬]는 {
+    텐서모양확인(g, 이름, k, n).
+    정수 f = K텐서형식(g, 이름).
+    (f != 가중형식 그리고 아닌 (섞임 그리고 f == K낱말형식))이면 { LFM3거부(이름). }
+}
+
+[GGUF 참조 g를 LFM3층배치]는 {
+    문자열 열쇠 = "lfm3.attention.head_count_kv".
+    메타배열(g, 열쇠).
+    (배열개수 != 층수 또는 (배열원소형식 != 4 그리고 배열원소형식 != 5))이면 {
+        LFM3거부("층마다 32비트 정수로 KV 머리 수가 필요하다").
+    }
+    정수 창 = 메타배열(g, "lfm3.attention.sliding_window_pattern").
+    (배열원소형식 != 7 또는 배열개수 != 층수)이면 { LFM3거부("층마다 이동 창 여부가 필요하다"). }
+    LFM머리들 != 없음이면 { 해제(LFM머리들). 해제(LFM누적). }
+    LFM머리들 = 할당(층수 * 8).
+    LFM누적 = 초기할당((층수 + 1)을, 8로).
+    반복 (정수 l는 0부터 층수 전까지) {
+        정수 k = 0. 정수 이동 = 0.
+        (l >= 2 그리고 l % 2 == 0)이면 { k = 4. }
+        LFM3창층(l)이면 { 이동 = 1. }
+        (층메타정수(g, 열쇠, l) != k 또는 (g→자료[창 + l] & 255) != 이동)이면 {
+            LFM3거부("합성곱·전체 어텐션·이동 창의 층 순서가 맞지 않다").
+        }
+        LFM머리들[l] = k.
+        LFM누적[l + 1] = LFM누적[l].
+        k != 0이면 { LFM누적[l + 1] += 1. }
+    }
+}
+
+[GGUF 참조 g를 설정읽기LFM3]는 -> 정수 {
+    LFM탭수 = 7.
+    층수 = 메타정수(g, "lfm3.block_count").
+    너비 = 메타정수(g, "lfm3.embedding_length").
+    확장폭 = 메타정수(g, "lfm3.feed_forward_length").
+    어휘수 = 128000.
+    머리수 = 메타정수(g, "lfm3.attention.head_count").
+    모델위치 = 메타정수(g, "lfm3.context_length").
+    실수 eps = 메타실수(g, "lfm3.attention.layer_norm_rms_epsilon").
+    로프밑 = 메타실수(g, "lfm3.rope.freq_base").
+    (층수 < 1 또는 층수 > 24 또는 너비 != 2048 또는 확장폭 != 7680 또는 머리수 != 16 또는 모델위치 != 262144
+      또는 (메타있음(g, "lfm3.vocab_size") 그리고 메타정수(g, "lfm3.vocab_size") != 어휘수)
+      또는 메타정수(g, "lfm3.shortconv.l_cache") != 7 또는 메타정수(g, "lfm3.attention.sliding_window") != 256
+      또는 메타정수(g, "lfm3.attention.key_length") != 128 또는 메타정수(g, "lfm3.attention.value_length") != 128
+      또는 메타정수(g, "lfm3.rope.dimension_count") != 128 또는 로프밑 != 1000000.0
+      또는 메타실수(g, "lfm3.rope.freq_base_swa") != 10000.0 또는 아닌 (eps >= 0.0000099999 그리고 eps <= 0.0000100001))이면 {
+        LFM3거부("머리 128, 이동 창 256, 합성곱 폭 7인 일반 1.7B만 받는다").
+    }
+    문자열 인과 = "lfm3.attention.causal".
+    (메타있음(g, 인과) 그리고 (정수목록_값(g→메타형식, 메타찾기(g, 인과)) != 7 또는 메타정수(g, 인과) != 1))이면 {
+        LFM3거부("인과 어텐션만 받는다").
+    }
+    반복 (정수 자리는 0부터 사전_용량(g→메타번호) 전까지) {
+        문자열 열쇠 = 사전_자리키(g→메타번호, 자리).
+        (열쇠 != 없음 그리고 (문자열_시작하는가(열쇠, "lfm3.rope.scaling." 로) 또는 문자열_시작하는가(열쇠, "lfm3.expert" 로)))이면 {
+            LFM3거부("추가 RoPE 늘이기나 전문가가 있는 모델은 받지 않는다").
+        }
+    }
+    LFM3층배치(g).
+    qwen3모델 = 거짓. llama모델 = 거짓. eps5모델 = 참. eps6모델 = 거짓.
+    큰모델 = 참. 머리크기 = 128. 돌림 = 128. 질의폭 = 너비. 어텐션머리 = 128.
+    KV머리수 = 4. QKV폭 = 너비 + 2 * 머리크기 * KV머리수.
+    얀원래 = 0. 로프인자 = 없음.
+    K낱말형식 = K텐서형식(g, "token_embd.weight"). K머리형식 = K낱말형식.
+    (K낱말형식 != GGUF_Q6_K 그리고 K낱말형식 != GGUF_Q8_0)이면 { LFM3거부("Q6_K 또는 Q8_0 공유 낱말표가 필요하다"). }
+    K모델 = K낱말형식 == GGUF_Q6_K.
+    가중형식 = GGUF_Q8_0. K모델이면 { 가중형식 = GGUF_Q4_K. }
+    K아이큐 = 거짓. K형식있음 = K모델. W16있음 = 거짓. W16BF16아님 = 거짓.
+    텐서모양확인(g, "token_embd.weight", 너비, 어휘수).
+    실수텐서확인(g, "output_norm.weight", 너비).
+    실수텐서확인(g, "rope_freqs.weight", 64).
+    반복 (정수 l는 0부터 층수 전까지) {
+        실수텐서확인(g, 층이름(l, "attn_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "ffn_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "post_attention_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "post_ffw_norm.weight"), 너비).
+        LFM3행렬(g, 층이름(l, "ffn_gate.weight"), 너비, 확장폭, 거짓).
+        LFM3행렬(g, 층이름(l, "ffn_up.weight"), 너비, 확장폭, 거짓).
+        LFM3행렬(g, 층이름(l, "ffn_down.weight"), 확장폭, 너비, 참).
+        LFM어텐션층(l)이면 {
+            실수텐서확인(g, 층이름(l, "attn_q_norm.weight"), 128).
+            실수텐서확인(g, 층이름(l, "attn_k_norm.weight"), 128).
+            LFM3행렬(g, 층이름(l, "attn_gate.weight"), 너비, 16, 거짓).
+            LFM3행렬(g, 층이름(l, "attn_q.weight"), 너비, 너비, 거짓).
+            LFM3행렬(g, 층이름(l, "attn_k.weight"), 너비, 512, 거짓).
+            LFM3행렬(g, 층이름(l, "attn_v.weight"), 너비, 512, 참).
+            LFM3행렬(g, 층이름(l, "attn_output.weight"), 너비, 너비, 거짓).
+        }
+        아니면 {
+            문자열 이름 = 층이름(l, "shortconv.conv.weight").
+            텐서모양확인(g, 이름, 7, 너비).
+            K텐서형식(g, 이름) != GGUF_F32이면 { LFM3거부(이름). }
+            LFM3행렬(g, 층이름(l, "shortconv.in_proj.weight"), 너비, 3 * 너비, 거짓).
+            LFM3행렬(g, 층이름(l, "shortconv.out_proj.weight"), 너비, 너비, 거짓).
+        }
+    }
+    정수 개수 = 정수목록_길이(g→텐서형식).
+    개수 != 3 + 10 * 층수 + 4 * LFM캐시층수()이면 { LFM3거부("텐서 개수가 맞지 않다"). }
+    반복 (정수 i는 0부터 개수 전까지) {
+        정수목록_값(g→텐서차원2, i) != 1이면 { LFM3거부("셋째 차원이 있는 텐서는 받지 않는다"). }
+    }
+    아닌 GGUF머리만이면 {
+        짧은실수 참조 rf = F32풀기(g, "rope_freqs.weight").
+        로프인자 = 할당(64 * 8).
+        반복 (정수 j는 0부터 64 전까지) {
+            아닌 (rf[j] > 0.0 그리고 rf[j] - rf[j] == 0.0)이면 { LFM3거부("RoPE 인자는 유한한 양수여야 한다"). }
+            로프인자[j] = rf[j] 으로 실수.
+        }
+        해제(rf).
+    }
+    반환 0.
+}

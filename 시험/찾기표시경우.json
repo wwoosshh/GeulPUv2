@@ -138,6 +138,16 @@
    ]
   },
   {
+   "name": "lfm3",
+   "vulkan_reason": "LFM3는 CUDA 정밀 모드에서만 실행합니다.",
+   "exact_only": true,
+   "moe": false,
+   "quants": [
+    "Q8_0",
+    "K"
+   ]
+  },
+  {
    "name": "lfm2",
    "vulkan_reason": "LFM2는 CUDA 정밀 모드에서만 실행합니다.",
    "exact_only": true,

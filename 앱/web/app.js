@@ -4996,7 +4996,7 @@ const fdG4E = m => fdArch(m) === 'gemma4' && inRange((m.gguf && m.gguf.total) ||
 const fdG4MoE = m => fdArch(m) === 'gemma4' && inRange((m.gguf && m.gguf.total) || 0, G4MOE);
 const fdQuantOk = (q, m) => {
   if (!quantOkFor(q, fdArch(m), m)) return false;
-  if (fdArch(m) === 'granite') return ['Q4_K_M', 'Q8_0'].includes(q);
+  if (fdArch(m) === 'granite' || fdArch(m) === 'lfm3') return ['Q4_K_M', 'Q8_0'].includes(q);
   if (fdArch(m) === 'gemma4' && ['IQ4_NL', 'MXFP4_MOE'].includes(q)) return fdG4MoE(m);
   if (fdG4E(m) || fdG4MoE(m)) return ['K', 'W16', 'Q8_0', 'Q4_0'].includes(quantFamily(q));
   return true;
@@ -5061,8 +5061,8 @@ function fdSupport(m) {
     if (fdSmallG3(m) && okf.every(f => ['K', 'IQ4_XS'].includes(quantFamily(quantFromName(f))))) return { k: 'check', t: T('확인 필요'), why: T('Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.') };
     if (!okf.some(f => !fdUD(f))) return { k: 'check', t: T('확인 필요'), why: T('unsloth의 UD 파일은 이름의 형식 안에 다른 형식이 섞여 있을 수 있어, 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
-  // Granite의 네 배율과 공유 낱말표, LFM2의 합성곱과 KV 배열, Gemma 2의 두 소프트캡, phi3의 RoPE 변형과 exaone4의 이동 창 · 공유 출력은 파일 머리까지 본다.
-  if (a === 'phi3' || a === 'exaone4' || a === 'gemma2' || a === 'lfm2' || a === 'granite') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
+  // Granite의 네 배율과 공유 낱말표, LFM2·3의 합성곱과 KV 배열, Gemma 2의 두 소프트캡, phi3의 RoPE 변형과 exaone4의 이동 창 · 공유 출력은 파일 머리까지 본다.
+  if (a === 'phi3' || a === 'exaone4' || a === 'gemma2' || a === 'lfm2' || a === 'lfm3' || a === 'granite') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
   if (a === 'gemma3' && !(inRange(p, G3OK) || fdSmallG3(m))) {
     return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }

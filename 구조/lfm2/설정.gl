@@ -1,6 +1,7 @@
 (* LFM2와 LFM2.5의 일반 텍스트 GGUF. 층 번호를 주기로 나누면 마지막 어텐션 층들이 틀린다.
    attention.head_count_kv의 각 항목이 0인 층에는 KV 대신 합성곱 이력이 있다. *)
 
+정수 LFM탭수 = 3.
 정수 참조 LFM머리들 = 없음.
 정수 참조 LFM누적 = 없음.
 
@@ -18,6 +19,7 @@
 }
 
 [GGUF 참조 g를 설정읽기LFM]는 -> 정수 {
+    LFM탭수 = 3.
     층수 = 메타정수(g, "lfm2.block_count").
     너비 = 메타정수(g, "lfm2.embedding_length").
     확장폭 = 메타정수(g, "lfm2.feed_forward_length").
