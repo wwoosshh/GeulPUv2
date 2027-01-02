@@ -14,7 +14,7 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.7.0 2026-10-20 8919f8b95736209b -->
+<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.7.0 2026-10-20 f3feaf328337d196 -->
 <p align="center"><sub>문서 기준 <b>v1.0.8+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
@@ -104,10 +104,11 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 
 ### 개발판 · LiquidAI LFM2.5-8B-A1B
 
-v1.0.8에는 포함되지 않습니다. CUDA 정밀 모드에서 Q8_0 원본의 24층 생성과 반복 대화를 확인했습니다.
+v1.0.8에는 포함되지 않습니다. CUDA 정밀 모드에서 두 원본의 24층 생성과 반복 대화를 확인했습니다.
 
 | LFM2.5-8B-A1B | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
+| Q4_K_M | ✓ | — |
 | Q8_0 | ✓ | — |
 
 [파일별 검증과 제약](지원범위.md)

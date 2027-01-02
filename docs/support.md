@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.23.0 2026-11-10 42aa06ce7e674e07 -->
+<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.23.0 2026-11-10 503fe9e8851a899c -->
 <p><sub>Doc version <b>v1.0.8+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -22,6 +22,7 @@ This addition is pending release after v1.0.8. We tested CUDA exact mode on one 
 
 | LiquidAI file | Embedding and output | Experts | Generation and KV | Logits matching the CPU reference |
 |:--|:--|:--|:--|--:|
+| [Q4_K_M](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/blob/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q4_K_M.gguf) | Q6_K | Q4_K · Q6_K | All 24 layers matched | 3,072,000 / 3,072,000 |
 | [Q8_0](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/blob/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q8_0.gguf) | Q8_0 | Q8_0 | All 24 layers matched | 3,072,000 / 3,072,000 |
 
 The first two layers use dense FFNs. Each of the remaining 22 layers selects four of 32 experts per token.

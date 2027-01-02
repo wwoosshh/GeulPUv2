@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.5.0 2026-10-18 af667801ea784f6d -->
+<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.5.0 2026-10-18 30a6c6501a6f692f -->
 <p align="center"><sub>Doc version <b>v1.0.8+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -104,10 +104,11 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 
 ### Development build · LiquidAI LFM2.5-8B-A1B
 
-This addition is pending release after v1.0.8. The Q8_0 file passed all 24 layers and repeated chat tests in CUDA exact mode.
+This addition is pending release after v1.0.8. Both files passed all 24 layers and repeated chat tests in CUDA exact mode.
 
 | LFM2.5-8B-A1B | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
+| Q4_K_M | ✓ | — |
 | Q8_0 | ✓ | — |
 
 [File checks and limits](docs/support.md)
