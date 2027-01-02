@@ -12,12 +12,12 @@ The baseline is the app version at the last content edit. First seen refers to t
 
 | 문서 · Document | 기준 · Baseline | 수정 · Edited | 최초 · First seen | 상태 · Status |
 |:--|:--|:--|:--|:--|
-| [README.md](../README.md) | v1.0.1 | 2027-01-02 | v0.5.0 · 2026-10-18 | 현재 · Current |
-| [README.ko.md](../README.ko.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 현재 · Current |
+| [README.md](../README.md) | v1.0.1+dev | 2027-01-02 | v0.5.0 · 2026-10-18 | 개발 · Dev |
+| [README.ko.md](../README.ko.md) | v1.0.1+dev | 2027-01-02 | v0.7.0 · 2026-10-20 | 개발 · Dev |
 | [docs/user-guide.md](user-guide.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 현재 · Current |
 | [사용안내.md](../사용안내.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 현재 · Current |
-| [docs/support.md](support.md) | v1.0.1 | 2027-01-02 | v0.23.0 · 2026-11-10 | 현재 · Current |
-| [지원범위.md](../지원범위.md) | v1.0.1 | 2027-01-02 | v0.23.0 · 2026-11-10 | 현재 · Current |
+| [docs/support.md](support.md) | v1.0.1+dev | 2027-01-02 | v0.23.0 · 2026-11-10 | 개발 · Dev |
+| [지원범위.md](../지원범위.md) | v1.0.1+dev | 2027-01-02 | v0.23.0 · 2026-11-10 | 개발 · Dev |
 | [docs/debugger-guide.md](debugger-guide.md) | v1.0.0+dev | 2027-01-01 | v0.6.0 · 2026-10-20 | 이전 · Older |
 | [디버거안내.md](../디버거안내.md) | v1.0.0+dev | 2027-01-01 | v0.6.0 · 2026-10-20 | 이전 · Older |
 | [docs/research-guide.md](research-guide.md) | v1.0.0+dev | 2027-01-01 | v0.5.0 · 2026-10-18 | 이전 · Older |
@@ -114,7 +114,7 @@ The baseline is the app version at the last content edit. First seen refers to t
 | [문서/라마재현.md](../문서/라마재현.md) | v0.22.0 | 2026-11-07 | v0.21.0 · 2026-11-05 | 이전 · Older |
 | [문서/리눅스벌칸.md](../문서/리눅스벌칸.md) | v0.21.0 | 2026-11-05 | v0.21.0 · 2026-11-05 | 이전 · Older |
 | [문서/모델검증.md](../문서/모델검증.md) | v0.11.0 | 2026-10-23 | v0.11.0 · 2026-10-23 | 이전 · Older |
-| [문서/모델지원작업.md](../문서/모델지원작업.md) | v1.0.1 | 2027-01-02 | v1.0.0 · 2027-01-01 | 현재 · Current |
+| [문서/모델지원작업.md](../문서/모델지원작업.md) | v1.0.1+dev | 2027-01-02 | v1.0.0 · 2027-01-01 | 개발 · Dev |
 | [문서/모델평가.md](../문서/모델평가.md) | v0.18.0 | 2026-11-03 | v0.16.0 · 2026-11-02 | 이전 · Older |
 | [문서/문맥저장소.md](../문서/문맥저장소.md) | v0.10.1 | 2026-10-22 | v0.5.1 · 2026-10-19 | 이전 · Older |
 | [문서/바뀐것.md](../문서/바뀐것.md) | v1.0.1 | 2027-01-02 | v0.5.0 · 2026-10-18 | 현재 · Current |
