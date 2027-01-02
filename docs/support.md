@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.5 2027-01-02 v0.23.0 2026-11-10 0ae9dfbea2053764 -->
-<p><sub>Doc version <b>v1.0.5</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.23.0 2026-11-10 e73d865357b2fc2d -->
+<p><sub>Doc version <b>v1.0.5+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,17 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Development · IBM Granite 3.3 Instruct
+
+The following files were tested on the development branch. They are not included in v1.0.5.
+
+| Model | GGUF | CUDA exact mode · V100 16 GB |
+|:--|:--|:--|
+| 2B | Q8_0 | All 40 layers · CPU logits match · repeated chat |
+
+For each file, generation and KV cache checks passed on a 16 GB V100. All 1,179,816 logits matched the CPU reference bit for bit. Each of three questions about France’s capital, arithmetic and a greeting produced the same reply twice and ended with `stop`.
+The template uses `July 26, 2024` by default. Set `chat_template_kwargs.date_string` to supply a different date. Fast mode and Vulkan are unsupported.
 
 ### v1.0.5 · LFM2 · LFM2.5
 
