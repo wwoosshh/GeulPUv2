@@ -1,4 +1,6 @@
 """GPT-OSS 20B의 정밀 모드 CPU 참조. 기기 코드와 독립적으로 GGUF 텐서와 각 행을 읽는다."""
+import argparse
+import json
 from pathlib import Path
 import sys
 import time
@@ -136,3 +138,29 @@ def 앞으로(g, 경우, 말=True):
             print(f"층 {i}: {time.monotonic() - t:.1f} 초", flush=True)
     h = C.rms정규화(x, g.풀기("output_norm.weight"), f32(1e-5))
     return R35.출력곱(g, h), 시작
+
+
+def 엔진대조(gguf, 폴더, 출력):
+    g = GR.GGUF(str(gguf))
+    경우 = []
+    while (p := 폴더 / f"경우{len(경우)}_토큰.bin").is_file():
+        경우.append(np.fromfile(p, np.int64))
+    t = time.monotonic()
+    logits, 시작 = 앞으로(g, 경우)
+    결과 = {"gguf": gguf.name, "모드": "정밀", "경우": []}
+    for i, (a, b) in enumerate(zip(시작, 시작[1:])):
+        r = logits[a:b]
+        y = np.fromfile(폴더 / f"경우{i}_로짓.bin", f32).reshape(r.shape)
+        결과["경우"].append({"토큰": len(r), "다른 칸": R7.다른칸(y, r), "칸": int(r.size),
+                             "행마다 다른 칸": [R7.다른칸(u, v) for u, v in zip(y, r)]})
+    결과["CPU 참조 초"] = round(time.monotonic() - t, 1)
+    결과["모두 0"] = all(x["다른 칸"] == 0 for x in 결과["경우"])
+    출력.write_text(json.dumps(결과, ensure_ascii=False, indent=1), encoding="utf8")
+    return 결과["모두 0"]
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    for 이름 in ("gguf", "폴더", "출력"):
+        ap.add_argument(이름, type=Path)
+    raise SystemExit(0 if 엔진대조(**vars(ap.parse_args())) else 1)
