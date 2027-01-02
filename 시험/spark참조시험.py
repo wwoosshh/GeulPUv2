@@ -1,5 +1,6 @@
 """실제 가중치 없이 Spark-X 4B의 회전과 머리 게이트를 확인한다."""
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 import unittest
 from unittest.mock import patch
@@ -8,6 +9,37 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import 참조spark as S  # noqa: E402
+from 모델모양 import Spark모형  # noqa: E402
+
+
+class Spark파일(unittest.TestCase):
+    def test_두_출력_배치(self):
+        for 분리 in (False, True):
+            meta, 텐서 = Spark모형(분리)
+            # GGUF에 저장되는 fp32 정밀도
+            k = "spark2_5.attention.layer_norm_rms_epsilon"
+            meta[k] = float(np.float32(meta[k]))
+            g = SimpleNamespace(meta=meta, tensors={k: (t, d, 0) for k, (t, d) in 텐서.items()})
+            self.assertEqual(S.설정(g), "X2.6" if 분리 else "X2.5")
+            if 분리:
+                del g.tensors["output.weight"]
+            else:
+                g.tensors["output.weight"] = (8, (2560, 131072), 0)
+            with self.assertRaises(ValueError):
+                S.설정(g)
+
+    def test_어텐션_층과_게이트_거부(self):
+        meta, 텐서 = Spark모형(True)
+        meta["spark2_5.attention.layer_norm_rms_epsilon"] = float(np.float32(1e-6))
+        g = SimpleNamespace(meta=meta, tensors={k: (t, d, 0) for k, (t, d) in 텐서.items()})
+        pattern = meta["spark2_5.attention.sliding_window_pattern"]
+        pattern[3] = True
+        with self.assertRaisesRegex(ValueError, "sliding_window_pattern"):
+            S.설정(g)
+        pattern[3] = False
+        g.tensors["blk.0.attn_gate.weight"] = (30, (2560, 4096), 0)
+        with self.assertRaisesRegex(ValueError, "attn_gate"):
+            S.설정(g)
 
 
 class Spark어텐션(unittest.TestCase):

@@ -1710,6 +1710,36 @@ def GPT시험(서버, 자료):
     return 수
 
 
+def Spark모형(분리):
+    """X2.5의 공유 표와 X2.6의 별도 출력, 두 4B Q4_K_M의 층별 텐서."""
+    설정 = {"block_count": 36, "embedding_length": 2560, "feed_forward_length": 10240,
+          "context_length": 1048576, "vocab_size": 131072, "attention.head_count": 16,
+          "attention.head_count_kv": 4, "attention.layer_norm_rms_epsilon": 1e-6,
+          "attention.key_length": 256, "attention.value_length": 256,
+          "attention.sliding_window": 512, "attention.sliding_window_pattern": [True, True, True, False] * 9,
+          "rope.dimension_count": 64, "rope.freq_base": 5000000.0,
+          "rope.dimension_count_swa": 256, "rope.freq_base_swa": 10000.0}
+    meta = {"general.architecture": "spark2_5", "general.file_type": 15,
+            "tokenizer.ggml.model": "gpt2", "tokenizer.ggml.pre": "spark2_5",
+            "tokenizer.ggml.bos_token_id": 0, "tokenizer.ggml.eos_token_id": 1}
+    meta.update({"spark2_5." + k: v for k, v in 설정.items()})
+    a = {"token_embd.weight": (30 if 분리 else 14, (2560, 131072)), "output_norm.weight": (0, (2560,))}
+    if 분리:
+        a["output.weight"] = (8, (2560, 131072))
+    q6 = {0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 31, 32, 33, 34, 35}
+    for i in range(36):
+        p = f"blk.{i}."
+        a[p + "attn_norm.weight"] = (0, (2560,))
+        a[p + "attn_qkv.weight"] = (14 if i in q6 else 12, (2560, 6144))
+        a[p + "attn_gate.weight"] = (30 if 분리 else 12, (2560, 16))
+        a[p + "attn_output.weight"] = (8 if 분리 else 12, (4096, 2560))
+        a[p + "ffn_norm.weight"] = (0, (2560,))
+        a[p + "ffn_gate.weight"] = (12, (2560, 10240))
+        a[p + "ffn_up.weight"] = (12, (2560, 10240))
+        a[p + "ffn_down.weight"] = (14 if i in q6 else 12, (10240, 2560))
+    return meta, a
+
+
 def LFM2전문가모형(q8):
     """LiquidAI 8B-A1B의 24개 층과 Q4_K_M 또는 Q8_0 텐서 배치를 재현한다."""
     attention = (2, 6, 10, 14, 18, 21)
