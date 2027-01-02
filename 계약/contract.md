@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.8 2027-01-02 v0.5.0 2026-10-18 2a737aa0b41b8fb9 -->
-<p><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.9 2027-01-02 v0.5.0 2026-10-18 03741e95f130cccb -->
+<p><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -743,6 +743,18 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     - Each expert has separate MXFP4 gate, up and down projections. Add the bias indexed by the original expert ID
       to each projection. Set `g = min(gate, 7)` and `u = clamp(up, −7, 7)`. Feed `(g × sigmoid(1.702 × g)) × (u + 1)`
       into the down projection. Weight the four outputs by the router probabilities, sum them and add the residual.
+
+24. **LFM2.5-8B-A1B** (v1.0.9, `lfm2moe`). The [independent CPU reference](../시험/참조lfm2moe.py)
+    and [CUDA router](../커널/생성MLA.gl) use this order.
+
+    - Apply the mixing rules in item 20. Layers 2, 6, 10, 14, 18 and 21 use attention, counting from zero.
+      The other layers use three-tap convolutions. Layers 0 and 1 use a dense FFN of width 7,168.
+      Layers 2 through 23 select four of 32 experts of width 1,792.
+    - Rank experts by the sigmoid of each router score plus `exp_probs_b.bias`, breaking ties by lower index.
+      Let `s0` through `s3` be the selected sigmoid values **before** adding the bias, in rank order.
+      Divide each by `(((s0 + s1) + s2) + s3) + fp32(10⁻⁶)`, rounding each addition to fp32.
+    - Apply SwiGLU and the down projection in each expert. Combine the four weighted outputs in the order
+      specified in item 11, step 6 and add the residual. There is no shared expert.
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 

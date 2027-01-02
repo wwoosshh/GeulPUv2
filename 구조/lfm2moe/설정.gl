@@ -1,0 +1,68 @@
+(* LiquidAI LFM2.5-8B-A1B. 두 일반 FFN 뒤에서만 라우터와 전문가를 읽는다. *)
+[GGUF 참조 g를 정수 l를 문자열 이름을 정수 f를 LFM형식확인]는 {
+    K텐서형식(g, 층이름(l, 이름)) != f이면 {
+        파일에_쓰기(표준오류(), "lfm2moe: %lld층 %s의 형식이 %lld이어야 한다\n", l, 이름, f). 1로 종료하다.
+    }
+}
+
+[GGUF 참조 g를 LFM전문설정]는 -> 정수 {
+    MoE모델 = 참. MoE키 = "lfm2moe". MoE공유게이트 = 거짓. MoE층시작 = 2.
+    MoE시그 = 참. MoE정규화 = 1. MoE배율비트 = 1065353216.
+    (메타정수(g, "lfm2moe.block_count") != 24 또는 메타정수(g, "lfm2moe.embedding_length") != 2048
+     또는 메타정수(g, "lfm2moe.feed_forward_length") != 7168 또는 메타정수(g, "lfm2moe.vocab_size") != 128000
+     또는 메타정수(g, "lfm2moe.context_length") != 128000 또는 메타실수(g, "lfm2moe.rope.freq_base") != 5000000.0
+     또는 메타정수(g, "lfm2moe.leading_dense_block_count") != MoE층시작
+     또는 메타정수(g, "lfm2moe.expert_gating_func") != 2 또는 메타정수(g, "lfm2moe.expert_feed_forward_length") != 1792
+     또는 메타정수(g, "lfm2moe.expert_count") != 32 또는 메타정수(g, "lfm2moe.expert_used_count") != 4
+     또는 (메타있음(g, "lfm2moe.expert_weights_norm") 그리고 메타정수(g, "lfm2moe.expert_weights_norm") != 1)
+     또는 (메타있음(g, "lfm2moe.expert_weights_scale") 그리고 메타실수(g, "lfm2moe.expert_weights_scale") != 1.0))이면 {
+        파일에_쓰기(표준오류(), "lfm2moe: 8B-A1B의 24층, 일반층 2개와 32개 중 4개를 고르는 시그모이드 라우팅만 받는다\n"). 1로 종료하다.
+    }
+    LFM공통설정(g, MoE키).
+    설정읽기MoE(g).
+    W16있음 = 참. W16BF16아님 = 참.  (* F32 라우터를 16비트 블록으로 올린다. *)
+    정수 f = GGUF_Q8_0.
+    정수 큰형식 = GGUF_Q8_0.
+    정수 파일판 = 7.
+    K모델이면 { f = GGUF_Q4_K. 큰형식 = GGUF_Q6_K. 파일판 = 15. }
+    (메타정수(g, "general.file_type") != 파일판 또는 K낱말형식 != 큰형식 또는 정수목록_길이(g→텐서형식) != 256)이면 {
+        파일에_쓰기(표준오류(), "lfm2moe: 낱말표를 공유하는 Q4_K_M 또는 Q8_0 원본의 텐서 256개가 필요하다\n"). 1로 종료하다.
+    }
+    반복 (정수 l는 0부터 층수 전까지) {
+        정수 kv = 0.
+        (l == 2 또는 l == 6 또는 l == 10 또는 l == 14 또는 l == 18 또는 l == 21)이면 { kv = 8. }
+        LFM머리들[l] != kv이면 { 파일에_쓰기(표준오류(), "lfm2moe: %lld층의 KV 머리 수가 다르다\n", l). 1로 종료하다. }
+        kv == 0이면 {
+            LFM형식확인(g, l, "shortconv.in_proj.weight", f).
+            LFM형식확인(g, l, "shortconv.out_proj.weight", f).
+        }
+        아니면 {
+            정수 v = f.
+            (l == 10 또는 l == 21)이면 { v = 큰형식. }
+            LFM형식확인(g, l, "attn_q.weight", f).
+            LFM형식확인(g, l, "attn_v.weight", v).
+            LFM형식확인(g, l, "attn_output.weight", f).
+        }
+        아닌 MoE층인가(l)이면 {
+            LFM형식확인(g, l, "ffn_gate.weight", f).
+            LFM형식확인(g, l, "ffn_down.weight", 큰형식).
+        }
+        아니면 {
+            MoE모양확인(g, l).
+            실수텐서확인(g, 층이름(l, "exp_probs_b.bias"), 전문가수).
+            정수 down = f.
+            (l % 3 == 2 또는 l >= 21)이면 { down = 큰형식. }
+            LFM형식확인(g, l, "ffn_gate_exps.weight", f).
+            LFM형식확인(g, l, "ffn_down_exps.weight", down).
+        }
+    }
+    (* MoE모양확인이 전문가 텐서 66개의 세 번째 차원을 검사했다. 나머지는 벡터 또는 행렬이다. *)
+    정수 전문행렬수 = 0.
+    반복 (정수 i는 0부터 256 전까지) {
+        정수목록_값(g→텐서차원2, i) != 1이면 { 전문행렬수 += 1. }
+    }
+    전문행렬수 != (층수 - MoE층시작) * 3이면 {
+        파일에_쓰기(표준오류(), "lfm2moe: 일반 텐서에 전문가 차원이 있다\n"). 1로 종료하다.
+    }
+    반환 0.
+}

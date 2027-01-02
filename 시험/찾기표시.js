@@ -35,6 +35,7 @@ const ALLOWED = {
   accepted: ['ok', 'check'],
   check: ['check', 'quant', 'split', 'variant'],
   arch: ['arch'],
+  size: ['size'],
   quant: ['quant', 'check'],
   'quant(UD-only, unverified)': ['check', 'quant'],
   'split-only': ['split', 'quant'],
@@ -223,7 +224,13 @@ for (const [arch, q, want] of [['granite', 'Q4_K_M', 'check'], ['granite', 'Q8_0
   const sup = lib.fdSupport({ gguf: { architecture: arch, total: 8170864640 }, siblings: [{ rfilename: 'granite-3.3-8b-instruct-' + q + '.gguf' }] });
   if (sup.k !== want) bad.push(arch + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
 }
-// LFM2 일반 모델도 KV 배열, 합성곱 및 낱말표 공유를 확인해야 한다. MoE는 별개다.
+// 8B-A1B 파일은 이름과 크기가 맞아도 전문가 행렬과 층 배치를 머리에서 확인한다.
+for (const [total, q, want] of [[8467856832, 'Q4_K_M', 'check'], [8467856832, 'Q8_0', 'check'],
+                                [8467856832, 'Q4_K_S', 'quant'], [8467856832, 'Q5_K_M', 'quant'],
+                                [8467856832, 'IQ4_XS', 'quant'], [23971587712, 'Q8_0', 'size'], [0, 'Q8_0', 'check']]) {
+  const sup = lib.fdSupport({ gguf: { architecture: 'lfm2moe', total }, siblings: [{ rfilename: 'LFM2.5-' + q + '.gguf' }] });
+  if (sup.k !== want) bad.push('lfm2moe ' + total + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
+}
 for (const [arch, q, want] of [['lfm3', 'Q4_K_M', 'check'], ['lfm3', 'Q8_0', 'check'], ['lfm3', 'Q5_K_M', 'quant'],
                                ['lfm3', 'Q4_K_S', 'quant'], ['lfm3', 'F16', 'quant'], ['lfm3moe', 'Q4_K_M', 'arch']]) {
   const sup = lib.fdSupport({ gguf: { architecture: arch, total: 1700000000 }, siblings: [{ rfilename: 'LFM3-1.7B-' + q + '.gguf' }] });
@@ -232,7 +239,7 @@ for (const [arch, q, want] of [['lfm3', 'Q4_K_M', 'check'], ['lfm3', 'Q8_0', 'ch
 // LFM2 일반 모델도 KV 배열, 합성곱 및 낱말표 공유를 확인해야 한다. MoE는 별개다.
 for (const [arch, q, want] of [['lfm2', 'Q4_K_M', 'check'], ['lfm2', 'Q8_0', 'check'], ['lfm2', 'Q5_K_M', 'check'],
                                ['lfm2', 'IQ4_XS', 'quant'], ['lfm2', 'Q4_0', 'quant'], ['lfm2', 'F16', 'quant'],
-                               ['lfm2moe', 'Q4_K_M', 'arch']]) {
+                               ['lfm2moe', 'Q4_K_M', 'size']]) {
   const sup = lib.fdSupport({ gguf: { architecture: arch, total: 1170340608 }, siblings: [{ rfilename: 'LFM2.5-1.2B-Instruct-' + q + '.gguf' }] });
   if (sup.k !== want) bad.push(arch + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
 }

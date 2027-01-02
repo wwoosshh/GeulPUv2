@@ -91,7 +91,16 @@ def 어텐션(q, k, v, 표):
 
 
 def 앞으로(g, 경우, 말=True):
-    kv, eps, theta = 설정(g)
+    return 혼합층(g, 경우, 설정(g), 말)
+
+
+def 혼합층(g, 경우, 구성, 말=True, *, 일반층=None, 전문가=None):
+    """합성곱과 어텐션을 공유한다. 일반 FFN이 끝난 뒤에만 전문가를 사용한다."""
+    kv, eps, theta = 구성
+    if 일반층 is None:
+        일반층 = len(kv)
+    if not 0 <= 일반층 <= len(kv) or (일반층 < len(kv) and 전문가 is None):
+        raise ValueError("일반층 수 또는 전문가 계산이 맞지 않는다")
     if not 경우 or any(not len(ids) for ids in 경우):
         raise ValueError("각 요청에 한 토큰 이상이 있어야 한다")
     시작 = np.cumsum([0] + [len(ids) for ids in 경우])
@@ -118,20 +127,24 @@ def 앞으로(g, 경우, 말=True):
             y = [합성곱(u[a:b], w)[0] for a, b in zip(시작, 시작[1:])]
             x = C.더(x, proj(np.concatenate(y), "shortconv.out_proj"))
         h = C.rms정규화(x, g.풀기(p + "ffn_norm.weight"), eps)
-        x = C.더(x, proj(C.swiglu(proj(h, "ffn_gate"), proj(h, "ffn_up")), "ffn_down"))
+        if l < 일반층:
+            ffn = proj(C.swiglu(proj(h, "ffn_gate"), proj(h, "ffn_up")), "ffn_down")
+        else:
+            ffn = 전문가(g, p, h)
+        x = C.더(x, ffn)
         if 말:
             print(f"층 {l}({'어텐션' if k else '합성곱'}): {time.monotonic() - t:.1f} 초", flush=True)
     h = C.rms정규화(x, g.풀기("token_embd_norm.weight"), eps)
     return R35.출력곱(g, h), 시작
 
 
-def 엔진대조(gguf, 폴더, 출력):
+def 엔진대조(gguf, 폴더, 출력, 계산=앞으로):
     g = GR.GGUF(str(gguf))
     경우 = []
     while (p := 폴더 / f"경우{len(경우)}_토큰.bin").is_file():
         경우.append(np.fromfile(p, np.int64))
     t = time.monotonic()
-    logits, 시작 = 앞으로(g, 경우)
+    logits, 시작 = 계산(g, 경우)
     결과 = {"gguf": gguf.name, "모드": "정밀", "경우": []}
     for i, (a, b) in enumerate(zip(시작, 시작[1:])):
         r = logits[a:b]

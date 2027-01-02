@@ -10,6 +10,7 @@
 포함 "gemma3/엔진.gl"
 포함 "gemma2/엔진.gl"
 포함 "lfm2/엔진.gl"
+포함 "lfm2moe/엔진.gl"
 포함 "lfm3/엔진.gl"
 포함 "granite/엔진.gl"
 포함 "gpt-oss/엔진.gl"
@@ -25,6 +26,7 @@
     gemma3구조들등록().
     gemma2구조들등록().
     LFM구조등록().
+    LFM전문구조등록().
     LFM3구조등록().
     그래나이트구조등록().
     GPT구조등록().

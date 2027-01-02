@@ -1,13 +1,18 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.8 2027-01-02 v0.7.0 2026-10-20 83ccea9666c33cf9 -->
-<p><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.9 2027-01-02 v0.7.0 2026-10-20 dab3f0077c592d05 -->
+<p><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.9 — LiquidAI LFM2.5-8B-A1B (2027-01-02)
+
+- Added Q4_K_M and Q8_0 in CUDA exact mode. Each file matched the independent CPU reference bit for bit across 3,072,000 logits on a 16 GB V100.
+- Standard and streaming chat separate the model's reasoning from the answer. The verified scope covers the two listed 8B files. Vulkan and fast mode are unsupported. See [file checks and limits](docs/support.md).
 
 ## 1.0.8 — GPT-OSS 20B (2027-01-02)
 

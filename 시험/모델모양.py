@@ -1710,6 +1710,102 @@ def GPT시험(서버, 자료):
     return 수
 
 
+def LFM2전문가모형(q8):
+    """LiquidAI 8B-A1B의 24개 층과 Q4_K_M 또는 Q8_0 텐서 배치를 재현한다."""
+    attention = (2, 6, 10, 14, 18, 21)
+    kv = tuple(8 if i in attention else 0 for i in range(24))
+    config = {"block_count": 24, "embedding_length": 2048, "feed_forward_length": 7168,
+              "context_length": 128000, "vocab_size": 128000, "attention.head_count": 32,
+              "attention.head_count_kv": kv, "attention.layer_norm_rms_epsilon": 1e-5,
+              "shortconv.l_cache": 3, "rope.freq_base": 5000000.0,
+              "expert_count": 32, "expert_used_count": 4, "expert_gating_func": 2,
+              "expert_feed_forward_length": 1792, "leading_dense_block_count": 2}
+    meta = {"general.architecture": "lfm2moe", "general.file_type": 7 if q8 else 15,
+            "tokenizer.ggml.model": "gpt2", "tokenizer.ggml.pre": "lfm2",
+            **{"lfm2moe." + k: v for k, v in config.items()}}
+    f, wide = (8, 8) if q8 else (12, 14)
+    tensors = {"token_embd.weight": (wide, (2048, 128000)), "token_embd_norm.weight": (0, (2048,))}
+    for i in range(24):
+        p = f"blk.{i}."
+        for role in ("ffn", "attn"):
+            tensors[p + role + "_norm.weight"] = (0, (2048,))
+        if i in attention:
+            for key in ("q", "k"):
+                tensors[p + "attn_" + key + "_norm.weight"] = (0, (64,))
+            for key in ("q", "k", "v", "output"):
+                ty = wide if key == "v" and i in (10, 21) else f
+                tensors[p + "attn_" + key + ".weight"] = (ty, (2048, 512 if key in ("k", "v") else 2048))
+        else:
+            tensors[p + "shortconv.conv.weight"] = (0, (3, 2048))
+            tensors[p + "shortconv.in_proj.weight"] = (f, (2048, 6144))
+            tensors[p + "shortconv.out_proj.weight"] = (f, (2048, 2048))
+        if i < 2:
+            for key in ("up", "gate"):
+                tensors[p + "ffn_" + key + ".weight"] = (f, (2048, 7168))
+            tensors[p + "ffn_down.weight"] = (wide, (7168, 2048))
+        else:
+            tensors[p + "ffn_gate_inp.weight"] = (0, (2048, 32))
+            tensors[p + "exp_probs_b.bias"] = (0, (32,))
+            for key in ("gate", "up"):
+                tensors[p + "ffn_" + key + "_exps.weight"] = (f, (2048, 1792, 32))
+            down = wide if i % 3 == 2 or i >= 21 else f
+            tensors[p + "ffn_down_exps.weight"] = (down, (1792, 2048, 32))
+    return meta, tensors
+
+
+def LFM2전문가시험(서버, 자료):
+    변형 = {"block_count": 23, "embedding_length": 3072, "attention.head_count": 16,
+          "attention.head_count_kv": (0, 0, 8, 8) + (0,) * 20, "expert_count": 64,
+          "expert_used_count": 8, "expert_gating_func": 1, "expert_weights_norm": 0,
+          "expert_weights_scale": 1.25, "leading_dense_block_count": 3,
+          "expert_feed_forward_length": 2048, "shortconv.l_cache": 4,
+          "rope.freq_base": 1000000.0, "attention.layer_norm_rms_epsilon": 1e-6}
+    수 = 0
+    for q8 in (False, True):
+        f, other = (8, 12) if q8 else (12, 8)
+        잘못 = {"blk.2.exp_probs_b.bias": (0, (31,)), "blk.5.ffn_gate_inp.weight": (f, (2048, 32)),
+              "blk.21.attn_v.weight": (other, (2048, 512)), "blk.1.ffn_up.weight": (other, (2048, 7168)),
+              "blk.23.ffn_down_exps.weight": (other, (1792, 2048, 32)),
+              "blk.7.ffn_gate_exps.weight": (f, (2048, 1792, 31)),
+              "blk.8.ffn_up_exps.weight": (other, (2048, 1792, 32)),
+              "blk.9.shortconv.conv.weight": (0, (3, 2048, 2)),
+              "token_embd.weight": (other, (2048, 128000))}
+        for 경우 in ("정상", *변형, *잘못, "누락", "다른형식", "출력추가"):
+            meta, a = LFM2전문가모형(q8)
+            if 경우 in 변형:
+                meta["lfm2moe." + 경우] = 변형[경우]
+            elif 경우 in 잘못:
+                a[경우] = 잘못[경우]
+            elif 경우 == "누락":
+                del a["blk.23.exp_probs_b.bias"]
+            elif 경우 == "다른형식":
+                meta["general.file_type"] = 15 if q8 else 7
+            elif 경우 == "출력추가":
+                a["output.weight"] = a["token_embd.weight"]
+            경로 = os.path.join(자료, "lfm2moe.gguf")
+            with open(경로, "wb") as out:
+                out.write(머리텐서(meta.items(), [(n, dims, t) for n, (t, dims) in a.items()]))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            맞음 = r.returncode == (0 if 경우 == "정상" else 1)
+            if 맞음 and 경우 == "정상":
+                m = json.loads(r.stdout)
+                fmt, suffix, quant, size = (("Q8_0", "Q8", "Q8_0", 8235515904) if q8 else
+                                             ("K", "KW16", "Q4_K_M", 4662755328))
+                opts = ["--헤드", "64", "--RoPE", "64", "--MoE", fmt]
+                opts = opts + ["--W16"] if q8 else ["--W16"] + opts
+                name = f"lfm2moe{suffix}_2048x32x8x7168x128000_h64_MoE" + ("Q8" if q8 else "K")
+                맞음 = (m["arch"] == "lfm2moe" and m["quant"] == quant and m["module"] == name
+                      and m["gen"] == ["lfm2moe큰", fmt, "2048", "32", "8", "7168", "128000"]
+                      and m["gen_opts"] == opts and m["experts"] == 32 and m["experts_used"] == 4
+                      and m["expert_bytes"] == size and m["exact_only"] and not m["kv8_ok"]
+                      and not m["speculative_ok"] and m["vulkan_reason"] and not m["tokenizer_reason"])
+            if not 맞음:
+                raise SystemExit(f"lfm2moe Q8={q8} {경우} 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf8', 'replace')}")
+            수 += 1
+    print(f"통과  LFM2.5 MoE 8B-A1B — Q4_K_M · Q8_0과 잘못된 머리 {수}가지")
+    return 수
+
+
 def LFM2시험(서버, 자료):
     """실제 층 배치와 같은 머리로 합성곱과 어텐션의 자리, 입출력 공유, 끝 층까지 검사한다."""
     수 = 0
@@ -1899,9 +1995,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM3시험(서버, 자료) + Granite시험(서버, 자료) + GPT시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM2전문가시험(서버, 자료) + LFM3시험(서버, 자료) + Granite시험(서버, 자료) + GPT시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm3" in 이름들 and "granite" in 이름들 and "gpt-oss" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm2moe" in 이름들 and "lfm3" in 이름들 and "granite" in 이름들 and "gpt-oss" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

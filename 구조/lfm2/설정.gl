@@ -18,30 +18,30 @@
     }
 }
 
-[GGUF 참조 g를 설정읽기LFM]는 -> 정수 {
+[GGUF 참조 g를 문자열 앞을 LFM공통설정]는 {
     LFM탭수 = 3.
-    층수 = 메타정수(g, "lfm2.block_count").
-    너비 = 메타정수(g, "lfm2.embedding_length").
-    확장폭 = 메타정수(g, "lfm2.feed_forward_length").
-    어휘수 = 메타정수(g, "lfm2.vocab_size").
-    머리수 = 메타정수(g, "lfm2.attention.head_count").
-    모델위치 = 메타정수(g, "lfm2.context_length").
-    로프밑 = 메타실수(g, "lfm2.rope.freq_base").
-    실수 eps = 메타실수(g, "lfm2.attention.layer_norm_rms_epsilon").
+    층수 = 메타정수(g, 문자열_합치기(앞, ".block_count")).
+    너비 = 메타정수(g, 문자열_합치기(앞, ".embedding_length")).
+    확장폭 = 메타정수(g, 문자열_합치기(앞, ".feed_forward_length")).
+    어휘수 = 메타정수(g, 문자열_합치기(앞, ".vocab_size")).
+    머리수 = 메타정수(g, 문자열_합치기(앞, ".attention.head_count")).
+    모델위치 = 메타정수(g, 문자열_합치기(앞, ".context_length")).
+    로프밑 = 메타실수(g, 문자열_합치기(앞, ".rope.freq_base")).
+    실수 eps = 메타실수(g, 문자열_합치기(앞, ".attention.layer_norm_rms_epsilon")).
     (층수 < 1 또는 층수 > 1024 또는 너비 < 256 또는 너비 > 65536 또는 너비 % 256 != 0 또는
      머리수 != 너비 / 64 또는 확장폭 < 256 또는 확장폭 > 262144 또는 확장폭 % 256 != 0 또는
      어휘수 < 256 또는 어휘수 > 1048576 또는 어휘수 % 64 != 0 또는 모델위치 < 1 또는
-     메타정수(g, "lfm2.shortconv.l_cache") != 3)이면 {
+     메타정수(g, 문자열_합치기(앞, ".shortconv.l_cache")) != 3)이면 {
         파일에_쓰기(표준오류(), "LFM2: 머리 64, 합성곱 폭 3인 일반 텍스트 모델만 받는다\n"). 1로 종료하다.
     }
     (아닌 (로프밑 > 1.0 그리고 로프밑 - 로프밑 == 0.0 그리고 eps >= 0.0000099999 그리고 eps <= 0.0000100001)
-     또는 (메타있음(g, "lfm2.rope.scaling.type") 그리고 아닌 문자열_같은가(메타글(g, "lfm2.rope.scaling.type"), "none"))
-     또는 (메타있음(g, "lfm2.rope.dimension_count") 그리고 메타정수(g, "lfm2.rope.dimension_count") != 64)
-     또는 (메타있음(g, "lfm2.attention.key_length") 그리고 메타정수(g, "lfm2.attention.key_length") != 64)
-     또는 (메타있음(g, "lfm2.attention.value_length") 그리고 메타정수(g, "lfm2.attention.value_length") != 64))이면 {
+     또는 (메타있음(g, 문자열_합치기(앞, ".rope.scaling.type")) 그리고 아닌 문자열_같은가(메타글(g, 문자열_합치기(앞, ".rope.scaling.type")), "none"))
+     또는 (메타있음(g, 문자열_합치기(앞, ".rope.dimension_count")) 그리고 메타정수(g, 문자열_합치기(앞, ".rope.dimension_count")) != 64)
+     또는 (메타있음(g, 문자열_합치기(앞, ".attention.key_length")) 그리고 메타정수(g, 문자열_합치기(앞, ".attention.key_length")) != 64)
+     또는 (메타있음(g, 문자열_합치기(앞, ".attention.value_length")) 그리고 메타정수(g, 문자열_합치기(앞, ".attention.value_length")) != 64))이면 {
         파일에_쓰기(표준오류(), "LFM2: RMS eps 10⁻⁵와 64차원 기본 RoPE만 받는다\n"). 1로 종료하다.
     }
-    문자열 열쇠 = "lfm2.attention.head_count_kv".
+    문자열 열쇠 = 문자열_합치기(앞, ".attention.head_count_kv").
     메타배열(g, 열쇠).
     (배열개수 != 층수 또는 (배열원소형식 != 4 그리고 배열원소형식 != 5))이면 {
         파일에_쓰기(표준오류(), "LFM2: 층별 KV 머리 수는 층 수만큼의 32비트 정수 배열이어야 한다\n"). 1로 종료하다.
@@ -80,11 +80,13 @@
     반복 (정수 l는 0부터 층수 전까지) {
         실수텐서확인(g, 층이름(l, "attn_norm.weight"), 너비).
         실수텐서확인(g, 층이름(l, "ffn_norm.weight"), 너비).
-        LFM행렬확인(g, 층이름(l, "ffn_gate.weight"), 너비, 확장폭).
-        LFM행렬확인(g, 층이름(l, "ffn_up.weight"), 너비, 확장폭).
-        LFM행렬확인(g, 층이름(l, "ffn_down.weight"), 확장폭, 너비).
-        K텐서형식(g, 층이름(l, "ffn_gate.weight")) != K텐서형식(g, 층이름(l, "ffn_up.weight"))이면 {
-            파일에_쓰기(표준오류(), "LFM2: %lld층 gate와 up의 형식이 다르다\n", l). 1로 종료하다.
+        (아닌 MoE모델 또는 아닌 MoE층인가(l))이면 {
+            LFM행렬확인(g, 층이름(l, "ffn_gate.weight"), 너비, 확장폭).
+            LFM행렬확인(g, 층이름(l, "ffn_up.weight"), 너비, 확장폭).
+            LFM행렬확인(g, 층이름(l, "ffn_down.weight"), 확장폭, 너비).
+            K텐서형식(g, 층이름(l, "ffn_gate.weight")) != K텐서형식(g, 층이름(l, "ffn_up.weight"))이면 {
+                파일에_쓰기(표준오류(), "LFM2: %lld층 gate와 up의 형식이 다르다\n", l). 1로 종료하다.
+            }
         }
         LFM어텐션층(l)이면 {
             실수텐서확인(g, 층이름(l, "attn_q_norm.weight"), 64).
@@ -107,6 +109,10 @@
             LFM행렬확인(g, 층이름(l, "shortconv.out_proj.weight"), 너비, 너비).
         }
     }
+}
+
+[GGUF 참조 g를 설정읽기LFM]는 -> 정수 {
+    LFM공통설정(g, "lfm2").
     정수 개수 = 정수목록_길이(g→텐서형식).
     개수 != 2 + 8 * 층수 + 3 * LFM캐시층수()이면 {
         파일에_쓰기(표준오류(), "LFM2: 낱말표를 공유하고 치우침이 없는 모델만 받는다\n"). 1로 종료하다.
