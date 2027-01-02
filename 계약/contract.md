@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 3f00668cbe7a3d13 -->
-<p><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.5 2027-01-02 v0.5.0 2026-10-18 7ce3f1eeae5f4b30 -->
+<p><sub>Doc version <b>v1.0.5</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -685,7 +685,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       Masked keys contribute to neither the maximum nor the sum. Prefill and decoding follow the same order.
     - The output projection shares the embedding weights. Use c = 30 for the final logits. [CPU reference](../시험/참조gemma4.py)
 
-20. **LFM2 and LFM2.5** (development build, dense text `lfm2`). See the [model definition](https://github.com/huggingface/transformers/blob/main/src/transformers/models/lfm2/modeling_lfm2.py)
+20. **LFM2 and LFM2.5** (v1.0.5, dense text `lfm2`). See the [model definition](https://github.com/huggingface/transformers/blob/main/src/transformers/models/lfm2/modeling_lfm2.py)
     and [GGUF implementation](https://github.com/ggml-org/llama.cpp/blob/master/src/models/lfm2.cpp). The
     [CPU reference](../시험/참조lfm2.py) and [convolution kernel](../커널/생성LFM2.gl) fix the following evaluation order.
 
