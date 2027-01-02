@@ -1,12 +1,12 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.2 2027-01-02 v0.23.0 2026-11-10 0c2a0d7ccff949bc -->
-<p><sub>Doc version <b>v1.0.2</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.3 2027-01-02 v0.23.0 2026-11-10 badfe0ef873b1b49 -->
+<p><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
 This page lists, in tables, **which environments** (OS and GPU) GeulPU runs on and **which model architectures, weight formats and
-model files** it runs there. These tables cover v1.0.2. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
+model files** it runs there. These tables cover v1.0.3. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
 each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](../앱/data/models.json)) and the check records
 ([문서/0.26.0.md](../문서/0.26.0.md), [문서/0.25.0.md](../문서/0.25.0.md), [문서/0.24.0.md](../문서/0.24.0.md) and others).
 
@@ -44,7 +44,7 @@ the file is executed as it is).
 | `qwen2` | Qwen2.5 · Qwen2.5-Coder · DeepSeek-R1-Distill-Qwen · A.X 4.0 Light | Q8_0 · Q4_0 · k-quants · IQ4_XS · F16 · BF16 · F32 | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
 | `qwen3` | Qwen3 | same | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
 | `llama` | Llama 3.1 · 3.2 · Mistral 7B v0.3 · DeepSeek-R1-Distill-Llama · HyperCLOVAX-SEED · MiniCPM5 · Mi:dm 2.0 · Kanana 1.5 | same | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
-| `qwen35` | Qwen3.5 · Qwen3.8 (full-attention and linear-attention layers mixed) | Q8_0 · k-quants · IQ4_XS · Ingot mixed IQ3 · F16 · BF16 · F32 | ✓ | — | — | exact · fast | — | — | — | — |
+| `qwen35` | Qwen3.5 · Qwen3.8 (full-attention and linear-attention layers mixed) | Q8_0 · k-quants · IQ4_XS · Ingot mixed IQ3 · Saluki IQ2-mix · F16 · BF16 · F32 | ✓ | — | — | exact · fast | — | — | — | — |
 | `qwen35moe` | Qwen3.5 · 3.6 MoE | same | ✓ | — | — | exact | — | — | — | — |
 | `qwen3moe` | Qwen3-30B-A3B · Qwen3-Coder-30B-A3B-Instruct | Verified files below | ✓ | — | — | exact | — | — | — | — |
 | `phi3` | Phi-3 Mini 4K · Phi-3.5 Mini · Phi-4 Mini · Phi-4 14B | Verified files below | ✓ | — | — | exact | — | — | — | — |
@@ -153,6 +153,8 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 > **Qwen3 MoE · v1.0.1**　`qwen3moe` accepts K quants, IQ4_XS and Q8_0 in CUDA exact mode. Full 48-layer Q4_K_M files for Qwen3-30B-A3B and Qwen3-Coder-30B-A3B-Instruct passed generation and repeated chat tests on an H100.
 > The 48-layer 30B-A3B IQ4_XS, Q5_K_M, Q6_K and Q8_0 files also passed generation and repeated chat on an H100. Expert gate and up formats must match. Vulkan is unsupported. [Architecture notes in Korean](../구조/qwen3moe/기록.md)
 
+> **v1.0.3 · [Underdog Saluki 27B](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62)**　The base, MTP and MTP Abliterated IQ2-mix files use IQ1_M embeddings and a separate IQ3_S output. Their projections mix IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, Q2_K, Q4_K, IQ4_XS and Q8_0. We tested generation through all 64 layers and repeated chat in CUDA exact mode on a 16 GB V100 with a 1,024-token context and one slot. All 5,959,680 logits per file matched the CPU reference. Both MTP files run without the extra prediction layer. We reused the verified CPU reference for the base and MTP files because their core tensors and input tokens match.
+>
 > **v1.0.2 · [Ingot-I](https://huggingface.co/dendriteholdings/Ingot-I-Affine-9B/tree/c025f0e55faaaa2ffbae1ecb5f446c8adc75b1a8) · [Ingot-II](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814) · [Ingot-III](https://huggingface.co/dendriteholdings/Ingot-III-Affine-9B/tree/14d5bd5f01a53cd22ee80c9c3b775549e939ad90) Affine 9B**　These three GGUFs require CUDA exact mode. I and III use IQ3_XXS for both embeddings and output. II uses Q2_K embeddings and IQ4_XS output. All three mix IQ3_S, IQ3_XXS, IQ4_XS, Q6_K and Q8_0 projections. Each passed 32-layer generation and repeated chat on a V100. All 5,959,680 logits per file matched the CPU reference bit for bit.
 >
 > **Qwen3.5 · v1.0.1**　The bartowski 0.8B Q4_K_L and Q5_K_L files and the 2B Q4_K_L file share a Q8_0 matrix between embeddings and output. All three passed 24-layer tests on a V100.
@@ -293,7 +295,7 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | `gemma3` | 1B IQ4_XS | Only a synthetic header has been checked. |
 | Image and audio input | vision and audio parts of multimodal models | text only |
 
-**v1.0.2** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
+**v1.0.3** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
 
 Vulkan remains unavailable in the release for `qwen35`, `qwen35moe`, `gemma4`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`.
 Fast mode remains unavailable for these architectures except `qwen35`. The newer architectures also lack speculative decoding and the prompt cache.

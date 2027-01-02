@@ -20,7 +20,7 @@ class 낱말표시험(unittest.TestCase):
         r = np.random.default_rng(350)
         이름, 깊이, 어휘 = "token_embd.weight", 512, 17
         경우 = [np.array([16, 2, 0, 16]), np.array([9, 2])]
-        for 형식 in (8, 2, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 39):
+        for 형식 in (8, 2, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 39, gguf읽기.IQ1_S, gguf읽기.IQ1_M):
             with self.subTest(형식=형식), tempfile.TemporaryDirectory() as tmp:
                 경로 = Path(tmp) / "낱말표.gguf"
                 원본 = 합성35.무작위(r, 형식, 깊이 * 어휘, 이름)
@@ -42,6 +42,26 @@ class 낱말표시험(unittest.TestCase):
                 finally:
                     g.b.close()
                     g._f.close()
+
+    def test_IQ1M척도(self):
+        # Saluki 27B 낱말표의 한 행은 IQ1_M 블록 20개다.
+        형식, 깊이 = gguf읽기.IQ1_M, 5120
+        rng = np.random.default_rng(270)
+        raw = 합성35.무작위(rng, 형식, 깊이, "token_embd.weight")
+        비교 = np.random.default_rng(270)
+        원래 = 비교.bytes(20 * 56)
+        기대 = 합성35.반실수(비교, 20, 5e-5, 1e-4)
+        self.assertEqual(len(raw), len(원래))
+        for b in range(20):
+            시작 = 56 * b
+            self.assertEqual(raw[시작:시작 + 48], 원래[시작:시작 + 48])
+            d = 0
+            for i in range(4):
+                p = 시작 + 48 + 2 * i
+                h = int.from_bytes(raw[p:p + 2], "little")
+                self.assertEqual(h & 4095, int.from_bytes(원래[p:p + 2], "little") & 4095)
+                d |= (h >> 12) << (4 * i)
+            self.assertEqual(d, int(기대[b]))
 
 
 class 출력시험(unittest.TestCase):

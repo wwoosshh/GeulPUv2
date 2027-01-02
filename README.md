@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.2 2027-01-02 v0.5.0 2026-10-18 c46d7087715638f9 -->
-<p align="center"><sub>Doc version <b>v1.0.2</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.3 2027-01-02 v0.5.0 2026-10-18 3ecc70e873826c45 -->
+<p align="center"><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ For random sampling, keep the seed fixed too. Changing the model or quantization
 
 Run on a GPU under **Windows 10 or 11 x64** or **Linux x86-64** (glibc 2.34+). Use CUDA on NVIDIA or Vulkan 1.3 on compatible GPUs including AMD and Intel. A CUDA fallback covers compute capability 7.x, including the V100. macOS and CPU-only inference are unsupported.
 
-Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.2**. Vulkan memory figures refer to shared memory per workgroup.
+Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.3**. Vulkan memory figures refer to shared memory per workgroup.
 
 | Model | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -76,6 +76,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | Qwen3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Llama 3.1 / 3.2 · Mistral 7B v0.3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Qwen3.5 / 3.8 | Q8_0 · K · IQ4_XS · FP | — | — |
+| Underdog Saluki 27B | IQ2-mix ↓ | — | — |
 | Ingot-I / II / III Affine 9B | IQ3_S · IQ3_XXS ↓ | — | — |
 | Qwen3.5 / 3.6 MoE | Q8_0 · K · IQ4_XS · FP | — | — |
 | Qwen3 MoE · 30B-A3B / Coder | K · Q8_0 · IQ4_XS ↓ | — | — |
@@ -94,6 +95,16 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Added in v1.0.3 · CUDA exact mode
+
+We tested all 64 layers and repeated chat with a 1,024-token context for each file. The engine skips the extra prediction layer in MTP files.
+
+| Model · 모델 | GGUF | Embedding → output · 입력 → 출력 | CUDA |
+|:--|:--|:--|:--|
+| [Saluki 27B · Base](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
+| [Saluki 27B · MTP](https://huggingface.co/Kujirachan/Underdog-Saluki-27B-1.0-MTP-GGUF/tree/5d92db9b7aa466a7c8f55e26dac2e366c36e8e5b) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
+| [Saluki 27B · MTP Abliterated](https://huggingface.co/Kujirachan/Underdog-Saluki-27B-1.0-MTP-Abliterated-GGUF/tree/c1d826d73831efcb819d9d64c625f0fab56ae8fc) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
 
 ### Added in v1.0.2 · CUDA exact mode
 

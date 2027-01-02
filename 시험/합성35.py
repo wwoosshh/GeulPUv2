@@ -21,7 +21,7 @@
 - --gate IQ4_XS --up Q5_K: qwen35의 ffn_gate와 ffn_up을 각각 지정한다. qwen35moe에서는 공유 전문가에만 적용한다. Q8_0 · Q4_K · Q5_K · Q6_K · IQ4_XS 중 선택한다.
   --gate Q8_0,Q4_K,IQ4_XS,Q8_0 처럼 쉼표로 층마다 형식을 지정할 수도 있다. MTP는 마지막 형식을 쓴다.
 - --머리만: 형식 검사만 할 때 텐서 자료를 만들지 않는다. 서버의 --모델확인 --머리만으로 검사한다.
-- 값: Q8_0 · Q4_0 · k-양자화 · IQ4_NL · IQ4_XS · IQ3_S · IQ3_XXS · IQ2_S · IQ2_XS · IQ2_XXS는 날 바이트를 무작위로 하되 척도(반실수 d · dmin)는 작은 양수(행렬마다 고른 범위)로, F32 는 텐서의 뜻에 맞춰
+- 값: Q8_0 · Q4_0 · k-양자화 · IQ4_NL · IQ4_XS · IQ3_S · IQ3_XXS · IQ2_S · IQ2_XS · IQ2_XXS · IQ1_S · IQ1_M은 날 바이트를 무작위로 하되 척도(반실수 d · dmin)는 작은 양수(행렬마다 고른 범위)로, F32 는 텐서의 뜻에 맞춰
   (정규화 무게 1 ± 0.1, ssm_a = −exp(U(−1, 2)), ssm_dt.bias U(−2, 0), 합성곱 N(0, 0.3), 그 밖 N(0, 0.02)).
 """
 import os
@@ -37,7 +37,7 @@ import gguf읽기 as GR        # noqa: E402
 정렬 = 32
 F32, F16, Q4_0, Q8_0, Q4_K, Q5_K, Q6_K, BF16 = 0, 1, 2, 8, 12, 13, 14, 30
 블록 = {F32: (1, 4), F16: (1, 2), BF16: (1, 2), Q4_0: (32, 18), Q8_0: (32, 34), Q4_K: (256, 144), Q5_K: (256, 176), Q6_K: (256, 210), GR.IQ4_XS: (256, 136), GR.MXFP4: GR.블록[GR.MXFP4]}
-블록.update({t: GR.블록[t] for t in (GR.Q2_K, GR.IQ4_NL, GR.IQ3_S, GR.IQ3_XXS, GR.IQ2_S, GR.IQ2_XS, GR.IQ2_XXS)})
+블록.update({t: GR.블록[t] for t in (GR.Q2_K, GR.IQ1_S, GR.IQ1_M, GR.IQ4_NL, GR.IQ3_S, GR.IQ3_XXS, GR.IQ2_S, GR.IQ2_XS, GR.IQ2_XXS)})
 
 
 def 문자열(s):
@@ -102,7 +102,13 @@ def 무작위(r, t, n, 이름):
     elif t == GR.MXFP4:
         # E8M0을 무작위 바이트로 두면 복원한 값의 곱이 넘칠 수 있다.
         raw[:, 0] = r.integers(118, 122, size=nb, dtype=np.uint8)
-    elif t in (GR.IQ4_NL, GR.IQ3_S, GR.IQ3_XXS, GR.IQ2_S, GR.IQ2_XS, GR.IQ2_XXS):
+    elif t == GR.IQ1_M:
+        # 16칸마다 3비트 척도를 유지하고 네 낱말의 상위 니블에 반실수 d를 나눠 넣는다.
+        d = 반실수(r, nb, 5e-5, 1e-4)
+        h = raw[:, 48:].view("<u2")
+        for i in range(4):
+            h[:, i] = (h[:, i] & 0x0fff) | (((d >> (4 * i)) & 15) << 12)
+    elif t in (GR.IQ1_S, GR.IQ4_NL, GR.IQ3_S, GR.IQ3_XXS, GR.IQ2_S, GR.IQ2_XS, GR.IQ2_XXS):
         # IQ4_NL은 32칸마다, 나머지는 256칸마다 처음 두 바이트가 반실수 척도다.
         raw[:, :2] = 반실수(r, nb, 5e-5, 1e-4).view(np.uint8).reshape(nb, 2)
     elif t == GR.IQ4_XS:

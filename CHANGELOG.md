@@ -1,13 +1,19 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.2 2027-01-02 v0.7.0 2026-10-20 9ce2271e44d4bca3 -->
-<p><sub>Doc version <b>v1.0.2</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.3 2027-01-02 v0.7.0 2026-10-20 ab1173fe3774cd76 -->
+<p><sub>Doc version <b>v1.0.3</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.3 — Saluki 27B mixed quantization (2027-01-02)
+
+### Added
+
+- **Underdog Saluki 27B** now runs in CUDA exact mode with IQ1_M embeddings and IQ3_S output. We verified the base, MTP and MTP Abliterated IQ2-mix files on a 16 GB V100. Each passed 64-layer generation and repeated chat, with all 5,959,680 logits matching the CPU reference bit for bit. The engine skips the extra prediction layer in both MTP files. The base and MTP files share identical core tensors and input tokens, so we used the same verified CPU reference for both.
 
 ## 1.0.2 — Mixed quantization for Ingot-I, II and III Affine 9B (2027-01-02)
 
