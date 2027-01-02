@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.23.0 2026-11-10 2025f302b372626f -->
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.23.0 2026-11-10 fb851176734886c8 -->
 <p><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -30,6 +30,7 @@ Counts show how many logits per file matched the CPU reference bit for bit. The 
 | LFM2.5 350M | Q4_K_M · Q8_0 | 16 | 1,572,864 | 4 · 4 |
 | LFM2.5 1.2B Instruct · LiquidAI | Q4_K_M · Q8_0 | 16 | 1,572,864 | 4 · 2 |
 | LFM2.5 1.2B Instruct · bartowski | Q4_K_M · Q8_0 | 16 | 1,572,864 | 2 · 2 |
+| LFM2.5 2.6B | Q4_K_M | 30 | 3,072,000 | 4 |
 
 ## 1. Environments — OS and GPU backend
 
