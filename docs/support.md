@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.23.0 2026-11-10 000839e00b5d01b8 -->
+<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.23.0 2026-11-10 da62aabe48968db9 -->
 <p><sub>Doc version <b>v1.0.6+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -30,6 +30,8 @@ For “What is 2 + 2? Give only the number.” Q4_K_M returned 4 with thinking e
 With thinking disabled, llama.cpp b13741 also returned 2 for the same file and input tokens.
 When the prompt was shortened to “What is 2 + 2?”, GeulPU returned 4. A repeatable response can still be incorrect.
 Q8_0 answered 4 with either setting on the same arithmetic prompt.
+
+For Q8_0, all 2,048,000 logits at positions 249–264 matched the CPU reference bit for bit across the 256-token window boundary.
 
 ### v1.0.6 · IBM Granite 3.3 Instruct
 
