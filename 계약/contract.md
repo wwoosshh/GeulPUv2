@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.5.0 2026-10-18 837d2b98fe77a0bc -->
-<p><sub>Doc version <b>v1.0.7+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.8 2027-01-02 v0.5.0 2026-10-18 2a737aa0b41b8fb9 -->
+<p><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -728,7 +728,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     - Merge the integer attention result into floats. Multiply all 128 channels of a head by its single sigmoid gate.
       Convert the result to integer form for the output projection.
 
-23. **GPT-OSS 20B** (development, `gpt-oss`). The [independent CPU reference](../시험/참조gptoss.py)
+23. **GPT-OSS 20B** (v1.0.8, `gpt-oss`). The [independent CPU reference](../시험/참조gptoss.py)
     and [CUDA kernels](../커널/생성GPT.gl) use this order.
 
     - Set RMSNorm ε to 10⁻⁵. Add each projection bias to Q, K and V. Rotate Q and K in pairs across the two halves

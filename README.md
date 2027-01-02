@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.5.0 2026-10-18 c12e4a4e62e01b24 -->
-<p align="center"><sub>Doc version <b>v1.0.7+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.8 2027-01-02 v0.5.0 2026-10-18 f7217c348cb7d010 -->
+<p align="center"><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ For random sampling, keep the seed fixed too. Changing the model or quantization
 
 Run on a GPU under **Windows 10 or 11 x64** or **Linux x86-64** (glibc 2.34+). Use CUDA on NVIDIA or Vulkan 1.3 on compatible GPUs including AMD and Intel. A CUDA fallback covers compute capability 7.x, including the V100. macOS and CPU-only inference are unsupported.
 
-Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.7**. Vulkan memory figures refer to shared memory per workgroup.
+Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.8**. Vulkan memory figures refer to shared memory per workgroup.
 
 | Model | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -83,6 +83,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
 | Phi-3 Mini 4K / 3.5 Mini / 4 Mini / 4 | Q8_0 · K · IQ · FP ↓ | — | — |
 | Qwen4-35B-A3B | K | — | — |
+| GPT-OSS · 20B | MXFP4 · Q8_0 · Q4_K_M ↓ | — | — |
 | LFM3 · 1.7B | Q4_K_M · Q8_0 | — | — |
 | Granite 3.3 Instruct · 2B / 8B | Q4_K_M · Q8_0 | — | — |
 | LFM2 · 350M / 700M / 1.2B | Q4_K_M · Q8_0 | — | — |
@@ -101,7 +102,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
 
-### Development build · GPT-OSS 20B
+### v1.0.8 · GPT-OSS 20B
 
 | GPT-OSS 20B | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
@@ -109,9 +110,9 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | Unsloth Q8_0 | ✓ | — |
 | Unsloth Q4_K_M | ✓ | — |
 
-We verified all 24 layers, chat and streaming.
+We verified 24-layer generation, chat and streaming in CUDA exact mode for all three files.
 
-This addition is pending release after v1.0.7. See [file checks and limits](docs/support.md).
+See [file checks and limits](docs/support.md).
 
 ### v1.0.7 · LiquidAI LFM3 1.7B
 
