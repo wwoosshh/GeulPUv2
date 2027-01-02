@@ -182,7 +182,7 @@
         정수 c = 큰[k] & 255.
         (c >= 97 그리고 c <= 122)이면 { 큰[k] = (c - 32) 으로 문자. }
     }
-    문자열 표 = "Q4_K_M|Q4_K_S|Q4_K_XL|Q5_K_M|Q5_K_S|Q3_K_M|Q3_K_S|Q3_K_L|Q3_K_XL|Q2_K_XL|Q6_K|Q8_0|Q4_0|Q4_1|Q5_0|Q5_1|Q2_K|IQ4_XS|IQ4_NL|IQ3_XXS|IQ3_XS|IQ3_M|IQ3_S|IQ2_XXS|IQ2_XS|IQ2_M|IQ2_S|IQ1_M|IQ1_S|BF16|F16|F32".
+    문자열 표 = "Q8_K_XL|Q6_K_XL|Q5_K_XL|Q8_K_P|Q6_K_P|Q5_K_P|Q4_K_P|Q6_K_L|Q5_K_L|Q4_K_L|Q4_K_M|Q4_K_S|Q4_K_XL|Q5_K_M|Q5_K_S|Q3_K_M|Q3_K_S|Q3_K_L|Q3_K_XL|Q2_K_XL|Q6_K|Q8_0|Q4_0|Q4_1|Q5_0|Q5_1|Q2_K|IQ4_XS|IQ4_NL_XL|IQ4_NL|IQ3_XXS|IQ3_XS|IQ3_M|IQ3_S|IQ2_XXS|IQ2_XS|IQ2_M|IQ2_S|IQ1_M|IQ1_S|MXFP4_MOE|BF16|F16|F32".
     문자열 찾음 = 없음.
     정수 a = 0.
     정수 k2 = 0.

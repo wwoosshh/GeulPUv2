@@ -1,5 +1,5 @@
 {
- "출처": "2026-10-30 조사(E:/geulpu-work/compat — fetch_trend.py 가 받은 Hugging Face 트렌딩 상위 200 GGUF 저장소, t1030_rows.json 의 판정 block). expect: accepted(받는 파일 있음) · check(크기 규칙으로 모름) · arch(미지원 구조) · quant(받는 형식 없음) · quant(UD-only, unverified) · split-only · no-arch · clip-arch · nonllm(텍스트 LLM 아님). 조사 때 gemma4-31B-unverified 였던 둘은 0.24.0 에서 accepted 로 바꿨다(Gemma 4 31B 를 원격 서버의 H100 에서 확인 — 2026-11-11). archs: 서버 --구조들 의 archs(시험/찾기표시.py --엔진 이 엔진과 견준다) added: 조사 뒤에 더한 저장소 — 0.24.0 의 Gemma 3 여섯(2026-11-10 의 Hugging Face 메타데이터. 4B · 12B · 27B · 같은 크기의 미세조정과 1B · 270M(Q8_0 파일만 실행) — 모두 accepted) 0.24.0 의 24-5 — 조사 때 gemma4-PLE(E2B · E4B — 엔진이 받지 않던 변형)였던 일곱은 accepted 여섯 · quant(UD-only, unverified) 하나로 바꿨다(E2B · E4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, unsloth 의 Q4_K_M 둘로 확인. 그 밖의 저장소는 같은 크기 · 파일 이름의 규칙으로). added 에 unsloth/gemma-4-E2B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.24.0 의 24-5 — 조사 때 gemma4-MoE(26B-A4B — 엔진이 받지 않던 변형)였던 넷은 accepted 둘 · quant(UD-only, unverified) 둘로 바꿨다(26B-A4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, lmstudio-community 의 Q4_K_M 으로 확인). added 에 lmstudio-community/gemma-4-26B-A4B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.26.0 26-4 — 엔진이 qwen4exp(Qwen4 · Qwen3.8-Flash-Next 의 구조)를 받게 되어, 조사 때 arch 였던 그 구조의 저장소 18 개를 지금의 판정으로 바꿨다(분할 파일만 → split-only · 받는 형식의 파일 없음 → quant · 크기 규칙으로 모름 → check).",
+ "출처": "2026-10-30 조사(E:/geulpu-work/compat — fetch_trend.py 가 받은 Hugging Face 트렌딩 상위 200 GGUF 저장소, t1030_rows.json 의 판정 block). expect: accepted(받는 파일 있음) · check(크기 규칙으로 모름) · arch(미지원 구조) · quant(받는 형식 없음) · quant(UD-only, unverified) · split-only · no-arch · clip-arch · nonllm(텍스트 LLM 아님). 조사 때 gemma4-31B-unverified 였던 둘은 0.24.0 에서 accepted 로 바꿨다(Gemma 4 31B 를 원격 서버의 H100 에서 확인 — 2026-11-11). archs: 서버 --구조들 의 archs(시험/찾기표시.py --엔진 이 엔진과 견준다) added: 조사 뒤에 더한 저장소 — 0.24.0 의 Gemma 3 여섯(2026-11-10 의 Hugging Face 메타데이터. 4B · 12B · 27B · 같은 크기의 미세조정과 1B · 270M(Q8_0 파일만 실행) — 모두 accepted) 0.24.0 의 24-5 — 조사 때 gemma4-PLE(E2B · E4B — 엔진이 받지 않던 변형)였던 일곱은 accepted 여섯 · quant(UD-only, unverified) 하나로 바꿨다(E2B · E4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, unsloth 의 Q4_K_M 둘로 확인. 그 밖의 저장소는 같은 크기 · 파일 이름의 규칙으로). added 에 unsloth/gemma-4-E2B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.24.0 의 24-5 — 조사 때 gemma4-MoE(26B-A4B — 엔진이 받지 않던 변형)였던 넷은 accepted 둘 · quant(UD-only, unverified) 둘로 바꿨다(26B-A4B 의 k-양자화 파일을 엔진이 받는다 — 2026-11-11, lmstudio-community 의 Q4_K_M 으로 확인). added 에 lmstudio-community/gemma-4-26B-A4B-it-GGUF(2026-11-11 의 Hugging Face 메타데이터). 0.26.0 26-4 — 엔진이 qwen4exp(Qwen4 · Qwen3.8-Flash-Next 의 구조)를 받게 되어, 조사 때 arch 였던 그 구조의 저장소 18 개를 지금의 판정으로 바꿨다(분할 파일만 → split-only · 받는 형식의 파일 없음 → quant · 크기 규칙으로 모름 → check). 2027-01-01 qwen3moe의 Coder 30B Q4_K_M은 48층 머리 검사와 동일 구조의 합성 1층 V100 · CPU 대조를 통과해 accepted로 변경.",
  "archs": [
   {
    "name": "qwen2",
@@ -10,7 +10,17 @@
     "Q4_0",
     "K",
     "IQ4_XS",
-    "W16"
+    "W16",
+    "Q3_K",
+    "Q2_K",
+    "IQ3_S",
+    "IQ3_XXS",
+    "IQ2_S",
+    "IQ2_XS",
+    "IQ2_XXS",
+    "IQ4_NL",
+    "IQ1_S",
+    "IQ1_M"
    ]
   },
   {
@@ -22,7 +32,28 @@
     "Q4_0",
     "K",
     "IQ4_XS",
-    "W16"
+    "W16",
+    "Q3_K",
+    "Q2_K",
+    "IQ3_S",
+    "IQ3_XXS",
+    "IQ2_S",
+    "IQ2_XS",
+    "IQ2_XXS",
+    "IQ4_NL",
+    "IQ1_S",
+    "IQ1_M"
+   ]
+  },
+  {
+   "name": "qwen3moe",
+   "vulkan_reason": "Qwen3 MoE는 CUDA 정밀 모드에서만 실행합니다.",
+   "exact_only": true,
+   "moe": true,
+   "quants": [
+    "Q8_0",
+    "K",
+    "IQ4_XS"
    ]
   },
   {
@@ -34,7 +65,17 @@
     "Q4_0",
     "K",
     "IQ4_XS",
-    "W16"
+    "W16",
+    "Q3_K",
+    "Q2_K",
+    "IQ3_S",
+    "IQ3_XXS",
+    "IQ2_S",
+    "IQ2_XS",
+    "IQ2_XXS",
+    "IQ4_NL",
+    "IQ1_S",
+    "IQ1_M"
    ]
   },
   {
@@ -45,7 +86,8 @@
     "Q8_0",
     "K",
     "IQ4_XS",
-    "W16"
+    "W16",
+    "Q8_K_P"
    ]
   },
   {
@@ -56,7 +98,20 @@
     "Q8_0",
     "K",
     "IQ4_XS",
-    "W16"
+    "W16",
+    "Q8_K_P",
+    "Q8_K_XL",
+    "MXFP4_MOE",
+    "IQ4_NL",
+    "IQ3_S",
+    "IQ3_XXS",
+    "Q3_K_M",
+    "Q3_K_S",
+    "Q3_K_XL",
+    "Q2_K_XL",
+    "IQ2_M",
+    "IQ2_XXS",
+    "IQ1_M"
    ]
   },
   {
@@ -65,7 +120,11 @@
    "exact_only": true,
    "quants": [
     "Q8_0",
-    "K"
+    "K",
+    "Q4_0",
+    "W16",
+    "IQ4_NL",
+    "MXFP4_MOE"
    ]
   },
   {
@@ -76,6 +135,7 @@
    "quants": [
     "Q8_0",
     "K",
+    "IQ4_XS",
     "W16"
    ]
   },
@@ -111,6 +171,43 @@
    "exact_only": true,
    "quants": [
     "K",
+    "W16"
+   ]
+  },
+  {
+   "name": "phi3",
+   "vulkan_reason": "phi3는 CUDA 정밀 모드만 받는다",
+   "exact_only": true,
+   "quants": [
+    "Q8_0",
+    "Q4_0",
+    "Q4_1",
+    "K",
+    "IQ4_XS",
+    "W16",
+    "Q2_K",
+    "IQ3_S",
+    "Q3_K",
+    "Q2_K_L",
+    "Q3_K_XL",
+    "Q4_K_L",
+    "Q5_K_L",
+    "Q6_K_L",
+    "IQ3_XXS",
+    "IQ2_S",
+    "IQ2_XS",
+    "IQ2_XXS",
+    "IQ4_NL"
+   ]
+  },
+  {
+   "name": "exaone4",
+   "vulkan_reason": "exaone4는 CUDA 정밀 모드만 받는다",
+   "exact_only": true,
+   "quants": [
+    "Q8_0",
+    "K",
+    "IQ4_XS",
     "W16"
    ]
   }
@@ -2567,7 +2664,7 @@
     "mmproj-BF16.gguf",
     "mmproj-F16.gguf"
    ],
-   "expect": "split-only"
+   "expect": "quant"
   },
   {
    "id": "InternScience/Sage-A1.5-Q4_K_M-GGUF",
@@ -2868,7 +2965,7 @@
     "Qwen3-Coder-30B-A3B-Instruct-UD-Q8_K_XL.gguf",
     "Qwen3-Coder-30B-A3B-Instruct-UD-TQ1_0.gguf"
    ],
-   "expect": "arch"
+   "expect": "accepted"
   },
   {
    "id": "nvidia/parakeet-tdt-0.6b-v3",
@@ -3225,7 +3322,7 @@
     "gemma-4-12b-it-qat-q4_0.gguf",
     "mmproj-gemma-4-12b-it-qat-q4_0.gguf"
    ],
-   "expect": "quant"
+   "expect": "accepted"
   },
   {
    "id": "LuffyTheFox/Qwen3.6-35B-A3B-Uncensored-Genesis-Hermes-GGUF",
@@ -5981,6 +6078,33 @@
     "mmproj-gemma-4-26B-A4B-it-BF16.gguf"
    ],
    "expect": "accepted"
+  },
+  {
+   "id": "fixture/qwen3moe-iq4",
+   "gguf": {
+    "architecture": "qwen3moe",
+    "total": 30532122624
+   },
+   "pipeline_tag": "text-generation",
+   "tags": [],
+   "files": [
+    "Qwen3-30B-A3B-IQ4_XS.gguf"
+   ],
+   "expect": "accepted"
+  },
+  {
+   "id": "fixture/qwen3moe-unsupported",
+   "gguf": {
+    "architecture": "qwen3moe",
+    "total": 30532122624
+   },
+   "pipeline_tag": "text-generation",
+   "tags": [],
+   "files": [
+    "Qwen3-MoE-Q4_0.gguf",
+    "Qwen3-MoE-Q3_K_M.gguf"
+   ],
+   "expect": "quant"
   }
  ]
 }

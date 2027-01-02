@@ -154,6 +154,21 @@ def 얀(배):
     return (배, 얀원래) if 배 > 0 else None
 
 
+def 로프문맥(g, 서버, 지정):
+    """짧은 입력도 설정 문맥에 따라 표가 달라진다. 실제 할당 길이만으로 short를 추정하지 않는다."""
+    if g.meta.get("general.architecture") != "phi3" or g.meta.get("phi3.context_length") != 131072:
+        return None
+    기록 = 서버.get("rope_context")
+    값 = 기록 if 기록 is not None else 지정
+    if type(값) is not int or 값 < 1 or (지정 is not None and 지정 < 1):
+        sys.exit("Phi LongRoPE의 설정 문맥이 필요하다. 서버에 지정했던 길이를 --rope-context 로 전달한다")
+    if 지정 is not None and (지정 > 4096) != (값 > 4096):
+        sys.exit("--rope-context 의 LongRoPE 표가 기록과 다르다")
+    if (서버.get("context") or 0) > 4096 and 값 <= 4096:
+        sys.exit("할당한 문맥이 4096을 넘으므로 짧은 LongRoPE 표를 쓸 수 없다")
+    return min(값, 131072)
+
+
 def 헤더인가(x):
     return isinstance(x, dict) and (str(x.get("format", "")).startswith("geulpu-run-log/") or x.get("geulrun") == 1)
 
@@ -174,7 +189,8 @@ def 실행확인(a, 줄들):
             return x["server"]
         hs = 헤더.get("server") or {}
         return {"sha256": (헤더.get("model") or {}).get("sha256"), "precision": hs.get("precision"), "kv8": bool(hs.get("kv8")),
-                "fast_attention": bool(hs.get("fast_attention")), "layer": hs.get("layer"), "yarn": hs.get("yarn")}
+                "fast_attention": bool(hs.get("fast_attention")), "layer": hs.get("layer"), "yarn": hs.get("yarn"),
+                "context": hs.get("context"), "rope_context": hs.get("rope_context")}
 
     항목 = []
     for i in 고른요청:
@@ -222,10 +238,12 @@ def 실행확인(a, 줄들):
         T = float(rq.get("temperature", 서버기본["temperature"]))
         K, Pp, Q = int(rq.get("top_k", 서버기본["top_k"])), float(rq.get("top_p", 서버기본["top_p"])), float(rq.get("min_p", 서버기본["min_p"]))
         seed, off = int(gp["seed"]), int((rq.get("geulpu") or {}).get("step_offset", 0))
+        문맥 = 로프문맥(g, sv, a.rope_context)
         점수 = next((s for s in 점수들 if x.get("type") != "branch" and s.get("of") == x.get("i") and (s.get("server") or {}).get("sha256") == sha
                      and (s.get("server") or {}).get("precision") == sv.get("precision")
                      and bool((s.get("server") or {}).get("kv8")) == bool(sv.get("kv8"))
                      and bool((s.get("server") or {}).get("fast_attention")) == bool(sv.get("fast_attention"))
+                     and (문맥 is None or (로프문맥(g, s.get("server") or {}, a.rope_context) > 4096) == (문맥 > 4096))
                      and int((s.get("server") or {}).get("yarn") or 0) == int(sv.get("yarn") or 0)), None)
         n, k = len(toks), (len(점수["top_ids"][0]) if 점수 and 점수.get("top_ids") and 점수["top_ids"][0] else 0)
         S = np.array(P + toks[:-1], np.int64)
@@ -235,7 +253,7 @@ def 실행확인(a, 줄들):
             계약이름 += f" · YaRN 배 {int(sv['yarn'])}"
         print(f"{이름}: CPU 참조로 행 {len(S)} 개 계산하는 중(프롬프트 {len(P)} + 답 {n} 토큰 · {계약이름} 계약) …", flush=True)
         t0 = time.time()
-        로짓, _ = REF.앞으로(g, [S], 말=False, 얀=얀(sv.get("yarn")))
+        로짓, _ = REF.앞으로(g, [S], 말=False, 얀=얀(sv.get("yarn")), 문맥=문맥)
         초 = round(time.time() - t0, 1)
         다름 = {"logit_hash": [], "sampled_token": []}
         if 점수:
@@ -285,6 +303,8 @@ def main():
     ap.add_argument("model", metavar="model.gguf")
     ap.add_argument("--out", "--출력", dest="out", metavar="result.json", help="결과를 JSON 으로")
     ap.add_argument("--skip-hash", "--해시건너뜀", dest="skip_hash", action="store_true", help="모델 파일의 SHA-256 을 계산하지 않는다")
+    ap.add_argument("--rope-context", "--로프문맥", type=int, metavar="N",
+                    help="Phi LongRoPE의 서버 설정 문맥. 남은 메모리에 맞춰 줄이기 전의 길이")
     ap.add_argument("--requests", help="실행 로그 — 확인할 요청 차례(i), 쉼표로")
     ap.add_argument("--branches", help="실행 로그 — 확인할 분기(b), 쉼표로")
     ap.add_argument("--layer-lens", "--층렌즈", dest="layer_lens", metavar="5,12",
@@ -334,6 +354,9 @@ def main():
     K, Pp, Q = int(rq.get("top_k", 서버기본["top_k"])), float(rq.get("top_p", 서버기본["top_p"])), float(rq.get("min_p", 서버기본["min_p"]))   # #23 — 실행 로그와 같은 기본값(서버의 것)
     seed, off = int(rq.get("seed", 0)), int(rq.get("step_offset", 0))
     g = GR.GGUF(a.model)
+    문맥 = 로프문맥(g, cap.get("made_on") or {}, a.rope_context)
+    if 문맥 is not None:
+        결과["rope_context"] = 문맥
     REF.C.F2B = REF.C.F2 and g.meta.get("general.architecture") == "qwen3"   # 1.0.0 1-4 — qwen3 구조는 F2B(q 의 지수를 블록마다)
     if REF.C.F2B:
         결과["contract"] = 결과.get("contract", 계약).replace("F2 (fast attention)", "F2B (fast attention, per-block q exponent)")
@@ -364,11 +387,11 @@ def main():
           f"{f' · 층 렌즈 스텝 {렌즈걸음}' if 렌즈걸음 else ''}) …", flush=True)
     t0 = time.time()
     if 렌즈걸음:
-        로짓, _, 잔 = REF.앞으로(g, [S], 말=False, 얀=얀(얀배), 렌즈행=렌즈행, 잔차=True)
+        로짓, _, 잔 = REF.앞으로(g, [S], 말=False, 얀=얀(얀배), 렌즈행=렌즈행, 잔차=True, 문맥=문맥)
         렌즈 = REF.층로짓(g, 잔)
         렌즈Jz = REF.층로짓(g, 잔, 렌즈J) if 렌즈J is not None else None
     else:
-        로짓, _ = REF.앞으로(g, [S], 말=False, 얀=얀(얀배))
+        로짓, _ = REF.앞으로(g, [S], 말=False, 얀=얀(얀배), 문맥=문맥)
     결과["cpu_seconds"] = round(time.time() - t0, 1)
     다름 = {"logit_hash": [], "logprob": [], "entropy": [], "top_k": [], "sampled_token": []}
     보일이름 = {"logit_hash": "로짓 해시", "logprob": "로그확률", "entropy": "엔트로피", "top_k": "상위 k", "sampled_token": "샘플링한 토큰"}

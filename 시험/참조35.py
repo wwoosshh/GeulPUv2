@@ -13,6 +13,7 @@
 0.12.0 12-3g — 구조 qwen35moe(Qwen3.5 · 3.6-35B-A3B): FFN 이 MoE(계약 4.11). --라우터fma 는 라우터 로짓을 fp32 FMA 체인으로(기본은 1 절의 정수
 블록 계약 — F32 가중치는 계약 1.3), --수학 의 라우팅{i}.npy 가 있으면 고른 전문가 집합이 수학 참조와 같은 비율을 낸다.
 """
+import copy
 import json
 import os
 import sys
@@ -55,18 +56,7 @@ def 설정35(g):
 라우팅기록 = []           # MoE 층마다 고른 전문가 [행][k] — 수학 참조의 라우팅과 비교
 
 
-def 가중전문가(g, name, e):
-    """0.12.0 12-3g — 3 차원 전문가 텐서 [전문가][N][K] 의 전문가 e 하나를 참조7B.가중 의 꼴로(Q8_0 은 (형식, q, d, None), k-양자화는 풀기K)."""
-    t, dims, raw = g.원(name)
-    K, N = dims[0], dims[1]
-    vb, bb = GR.블록[t]
-    한 = N * (K // vb * bb)
-    r = np.asarray(raw)[e * 한:(e + 1) * 한]
-    if t == GR.Q8_0:
-        bl = r.reshape(N, K // 32, 34)
-        d = np.ascontiguousarray(bl[:, :, :2]).view(np.float16).reshape(N, K // 32).astype(f32)
-        return "Q8_0", np.ascontiguousarray(bl[:, :, 2:]).view(np.int8).reshape(N, K), d, None
-    return C.풀기K(t, r, N, K)
+가중전문가 = R7.가중전문가    # 16비트 블록을 포함해 고른 전문가만 푼다.
 
 
 def 벡터가중(g, name):
@@ -86,22 +76,13 @@ def 라우터로짓(h, g, name, 열):
 
 def MoE(g, p, h, s):
     """계약 4.11 — 라우터 → softmax → 상위 k → 무게 → 전문가 SwiGLU(행을 전문가마다 묶어 — 행마다 같은 셈) → 순위 차례의 합 → 공유 전문가 × σ."""
-    T, D = h.shape
+    D = h.shape[1]
     l = 라우터로짓(h, g, p + "ffn_gate_inp.weight", s["전문가"])
     pr = C.소프트맥스전문가(l)
     고른 = C.상위k(l, s["고름"])
     라우팅기록.append(고른.astype(np.int16))
     w = C.전문가무게(pr, 고른)
-    ys = np.zeros((s["고름"], T, D), f32)
-    for e in np.unique(고른):
-        행, 순위 = np.nonzero(고른 == e)
-        he = np.ascontiguousarray(h[행])
-        wg = 가중전문가(g, p + "ffn_gate_exps.weight", e)
-        Fe = wg[1].shape[0]
-        gg = R7.곱(he, wg, np.zeros(Fe, f32))
-        uu = R7.곱(he, 가중전문가(g, p + "ffn_up_exps.weight", e), np.zeros(Fe, f32))
-        ys[순위, 행] = R7.곱(C.swiglu(gg, uu), 가중전문가(g, p + "ffn_down_exps.weight", e), np.zeros(D, f32))
-    o = C.전문가합(w, ys)
+    o = R7.선택전문가(g, p, h, 고른, w, 읽기=가중전문가)
     wg = R7.가중(g, p + "ffn_gate_shexp.weight")
     Fs = wg[1].shape[0]
     gs = R7.곱(h, wg, np.zeros(Fs, f32))
@@ -116,11 +97,41 @@ def 임베딩(g, 경우):
     if g.tensors["token_embd.weight"][0] in (GR.F16, GR.BF16, GR.F32):
         ew = g.풀기("token_embd.weight")
         return np.concatenate([ew[S] for S in 경우], 0).astype(f32)
-    we = R7.가중(g, "token_embd.weight")
-    if we[0] in ("Q8_0", "Q4_0"):
-        eq, ed = we[1], we[2]
-        return np.concatenate([(eq[S].astype(f32) * np.repeat(ed[S], 32, axis=1)).astype(f32) for S in 경우], 0)
-    return np.concatenate([C.임베딩K(we, S) for S in 경우], 0)
+    # 9B의 Q2_K 표는 248,320 × 4,096이다. 전부 풀면 중간 배열만으로도 여러 GB가 된다.
+    # GGUF의 행 안에서만 블록을 풀 수 있으므로 필요한 행을 먼저 모아 원래 순서로 되돌린다.
+    형식, (깊이, 어휘), 날 = g.원("token_embd.weight")
+    단위, 바이트 = GR.블록[형식]
+    if 깊이 % 단위:
+        raise ValueError("token_embd.weight: 깊이가 블록 단위의 배수가 아니다")
+    번호, 순서 = np.unique(np.concatenate(경우), return_inverse=True)
+    if 번호.size and (번호[0] < 0 or 번호[-1] >= 어휘):
+        raise ValueError("낱말표 범위를 벗어난 토큰 번호")
+    행 = 날.reshape(어휘, 깊이 // 단위 * 바이트)[번호].reshape(-1)
+    if 형식 in (GR.Q8_0, GR.Q4_0, GR.Q5_0, GR.IQ4_NL, GR.MXFP4):
+        q, d = R7.q8바이트(형식, 행, len(번호), 깊이)
+        return (q.astype(f32) * np.repeat(d, 32, axis=1))[순서]
+    we = C.풀기K(형식, 행, len(번호), 깊이)
+    return C.임베딩K(we, 순서)
+
+
+def 출력곱(g, h, 칸한도=1 << 24):
+    """출력 행렬의 어휘 축만 나눠 복원한다. 각 로짓의 깊이와 덧셈 순서는 그대로다."""
+    이름 = "output.weight" if "output.weight" in g.tensors else "token_embd.weight"
+    형식, (깊이, 어휘), 위치 = g.tensors[이름]
+    원소, 바이트 = GR.블록[형식]
+    if 깊이 % 원소:
+        raise ValueError(f"{이름}: 깊이 {깊이}는 블록 크기 {원소}의 배수여야 합니다.")
+    한줄 = 깊이 // 원소 * 바이트
+    폭 = max(1, 칸한도 // 깊이)
+    # Qwen3.8 27B의 BF16 출력은 248320 × 5120이다. 한꺼번에 정수로 풀면 값만 약 10 GB다.
+    # 원본의 mmap은 공유하고 텐서 목록은 따로 둔다. 입력과 낱말표를 공유할 때도 원본을 바꾸지 않는다.
+    부분 = copy.copy(g)
+    로짓 = np.empty((len(h), 어휘), f32)
+    for 시작 in range(0, 어휘, 폭):
+        길이 = min(폭, 어휘 - 시작)
+        부분.tensors = {이름: (형식, (깊이, 길이), 위치 + 시작 * 한줄)}
+        로짓[:, 시작:시작 + 길이] = R7.곱(h, R7.가중(부분, 이름), np.zeros(길이, f32))
+    return 로짓
 
 
 def 앞으로(g, 경우, 말=True):
@@ -210,8 +221,7 @@ def 앞으로(g, 경우, 말=True):
         if 말:
             print(f"층 {l}({'어텐션' if (l + 1) % s['간격'] == 0 else 'GDN'}): {time.time() - tl:.1f} 초", flush=True)
     h = C.rms정규화(x, g.풀기("output_norm.weight"), eps)
-    wh = R7.가중(g, "output.weight" if "output.weight" in g.tensors else "token_embd.weight")
-    return R7.곱(h, wh, z0(wh[1].shape[0])), 시작
+    return 출력곱(g, h), 시작
 
 
 def 로그소프트맥스(x):

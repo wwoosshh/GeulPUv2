@@ -259,21 +259,33 @@ def 시험_K(r):
         확인(f"임베딩K {이름} — 날 블록에서 값 하나씩", 다른칸(풀린, 하나씩) == 0, f"다른 칸 {다른칸(풀린, 하나씩)} / {N * K}")
 
 
-def 시험_Q5_1():
-    # 32개의 상위 비트와 두 니블 방향, d = 0인 상수 블록, 서로 다른 양/음의 m.
-    raw = np.zeros((2, 3, 24), np.uint8)
-    q = np.arange(192, dtype=np.uint8).reshape(2, 3, 32) * 11 % 32
+def 시험_IQ4_NL():
+    표 = np.array([-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113], np.int8)
+    블 = np.zeros((2, 2, 18), np.uint8)
+    d = np.array([[0.03125, -2], [0.5, 2 ** -24]], "<f2")
+    블[:, :, :2] = d.view(np.uint8).reshape(2, 2, 2)
+    블[:, :, 2:] = np.arange(16) + 16 * np.arange(15, -1, -1)
+    q, 척 = C.풀기IQ4_NL(블.ravel(), 2, 64)
+    확인("IQ4_NL 코드북 · 상하위 니블 · 척도", np.array_equal(q, np.tile(np.r_[표, 표[::-1]], (2, 2))) and np.array_equal(척, d))
+
+
+def 시험_최솟값(t):
+    # 상위 비트와 두 니블 방향, d = 0인 상수 블록, 서로 다른 양/음의 m.
+    이름 = "Q4_1" if t == 3 else "Q5_1"
+    raw = np.zeros((2, 3, 20 if t == 3 else 24), np.uint8)
+    q = np.arange(192, dtype=np.uint8).reshape(2, 3, 32) * 11 % (16 if t == 3 else 32)
     d = np.array([[0, .0625, 1], [.125, 2, .03125]], np.float16)
     m = np.array([[-1, 1, -5], [-3, 0, 2]], np.float16)
     raw[:, :, :4] = np.stack([d, m], axis=2).view(np.uint8)
-    raw[:, :, 4:8] = np.packbits(q >> 4, axis=2, bitorder="little")
-    raw[:, :, 8:] = (q[:, :, :16] & 15) | (q[:, :, 16:] << 4)
-    w = C.풀기K(7, raw, 2, 96)
-    확인("Q5_1 정수와 d · m", np.array_equal(w[1], q.reshape(2, 96)) and np.array_equal(w[2], d) and np.array_equal(w[3], -m))
+    if t == 7:
+        raw[:, :, 4:8] = np.packbits(q >> 4, axis=2, bitorder="little")
+    raw[:, :, -16:] = (q[:, :, :16] & 15) | (q[:, :, 16:] << 4)
+    w = C.풀기K(t, raw, 2, 96)
+    확인(f"{이름} 정수와 d · m", w[0] == 이름 and np.array_equal(w[1], q.reshape(2, 96)) and np.array_equal(w[2], d) and np.array_equal(w[3], -m))
     x = np.eye(96, dtype=f32)
     기대 = (q * d.astype(f32)[:, :, None] + m[:, :, None]).reshape(2, 96).T
     for 곱 in (C.행렬곱K, C.행렬곱K블라스):
-        확인(f"Q5_1 {곱.__name__} — 단위행렬", 다른칸(곱(x, w, np.zeros(2, f32)), 기대) == 0)
+        확인(f"{이름} {곱.__name__} — 단위행렬", 다른칸(곱(x, w, np.zeros(2, f32)), 기대) == 0)
 
 
 def _경계자료(r):
@@ -692,6 +704,16 @@ def 시험_가중치16(r):
     한청크 = C.행렬곱16(x, n2, E2, 치2, 칸한도=1 << 30)
     여러청크 = C.행렬곱16(x, n2, E2, 치2, 칸한도=1 << 12, 일꾼=3)
     확인("행렬곱16 — 열을 청크로 나눠도 비트가 같다", 다른칸(한청크, 여러청크) == 0, f"불일치 {다른칸(한청크, 여러청크)} / {M * 300}")
+    # Gemma 4 26B BF16의 첫 층에서 16행 이상이면 192열부터 달라지던 CPU 참조 회귀.
+    난수 = np.random.default_rng(26)
+    입력 = 난수.standard_normal((24, 96)).astype(f32)
+    값, 지수 = C.가중치16(난수.standard_normal((2048, 96)).astype(f32))
+    영 = np.zeros(2048, f32)
+    for 자리 in (1, 2):
+        묶음 = C.행렬곱16(입력, 값, 지수, 영, 자리수=자리)
+        낱개 = np.concatenate([C.행렬곱16(행[None], 값, 지수, 영, 자리수=자리) for 행 in 입력])
+        d = 다른칸(묶음, 낱개)
+        확인(f"행렬곱16(자리 {자리}) — 24행과 한 행씩 일치", d == 0, f"불일치 {d} / {묶음.size}")
     q, k, v = (활성값(r, 70, 64) * f32(0.01) for _ in range(3))
     채움 = lambda a: np.concatenate([a, np.zeros((a.shape[0], 32), f32)], 1)          # noqa: E731
     a = C.어텐션(q, k, v)
@@ -1748,7 +1770,9 @@ def main():
     시험_fma32(r)
     시험_행렬곱(r)
     시험_K(r)
-    시험_Q5_1()
+    시험_IQ4_NL()
+    시험_최솟값(3)
+    시험_최솟값(7)
     시험_규칙R(r)
     시험_머리정규화(r)
     시험_로그확률(r)

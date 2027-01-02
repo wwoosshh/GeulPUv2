@@ -215,7 +215,7 @@ def 지금헤더(앱):
             "model_info": {"id": (m or {}).get("id"), "file": os.path.basename((m or {}).get("path") or ""), "sha256": (m or {}).get("sha256"),
                            "vocab": s.get("vocab"), "template": (m or {}).get("template")},
             "server": {"sha256": (m or {}).get("sha256"), "layer": sv.get("layer"), "precision": sv.get("precision"),
-                       "kv8": bool(sv.get("kv8")), "fast_attention": bool(sv.get("fast_attention")), "context": sv.get("context"), "yarn": 얀}}
+                       "kv8": bool(sv.get("kv8")), "fast_attention": bool(sv.get("fast_attention")), "context": sv.get("context"), "rope_context": sv.get("rope_context"), "yarn": 얀}}
 
 
 def 준비된서버(앱):
@@ -255,7 +255,7 @@ def 기록서버(헤더, x):
         return x["server"]
     sv = 헤더.get("server") or {}
     return {"sha256": (헤더.get("model") or {}).get("sha256"), "layer": sv.get("layer"), "precision": sv.get("precision"),
-            "kv8": bool(sv.get("kv8")), "fast_attention": bool(sv.get("fast_attention")), "context": sv.get("context"), "yarn": sv.get("yarn")}
+            "kv8": bool(sv.get("kv8")), "fast_attention": bool(sv.get("fast_attention")), "context": sv.get("context"), "rope_context": sv.get("rope_context"), "yarn": sv.get("yarn")}
 
 
 def 서버다름(기록, 지금):
@@ -266,6 +266,9 @@ def 서버다름(기록, 지금):
     for k, 이름 in (("sha256", "모델 sha256"), ("precision", "계산 방식"), ("yarn", "YaRN 배")):
         if 기록.get(k) != 지금.get(k):
             다름.append(f"{이름} {짧게(기록.get(k))} → {짧게(지금.get(k))}")
+    전, 후 = 기록.get("rope_context"), 지금.get("rope_context")
+    if 전 and 후 and (전 > 4096) != (후 > 4096):
+        다름.append(f"LongRoPE {전} → {후}")
     if bool(기록.get("kv8")) != bool(지금.get("kv8")):          # GeulPUv2 ③b-2
         다름.append(f"KV 캐시 {'8비트' if 기록.get('kv8') else '16비트'} → {'8비트' if 지금.get('kv8') else '16비트'}")
     if bool(기록.get("fast_attention")) != bool(지금.get("fast_attention")):      # GeulPUv2 빠른 어텐션(계약 F2)

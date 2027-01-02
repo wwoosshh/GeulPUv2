@@ -88,33 +88,30 @@ def 설정(g):
 
 
 def 행임베딩K(g, 이름, 경우):
-    """k-양자화 표의 행(토큰마다) → 값 [Σ 행][K](정수계약.임베딩K — 파일의 값 그대로). 표 전체를 풀지 않고 나오는 토큰의 행만 푼다
+    """K 양자화, Q8_0 또는 실수 표의 행을 [Σ 행][K]로 읽는다. 표 전체를 풀지 않고 나오는 토큰의 행만 푼다
     (Gemma 4 E2B · E4B 의 per_layer_token_embd 는 262,144 행 × 8,960 ~ 10,752 칸이다)."""
     t, dims, raw = g.원(이름)
     K, N = dims
-    assert t in (GR.Q4_K, GR.Q5_K, GR.Q6_K), (이름, t)
+    assert t in (GR.Q4_K, GR.Q5_K, GR.Q6_K, GR.Q8_0, GR.F16, GR.BF16, GR.F32), (이름, t)
     vb, bb = GR.블록[t]
     줄 = K // vb * bb
     쓰인, 자리 = np.unique(np.concatenate([np.asarray(S, np.int64) for S in 경우]), return_inverse=True)
-    w = C.풀기K(t, np.ascontiguousarray(raw.reshape(N, 줄)[쓰인]).reshape(-1), len(쓰인), K)
+    값 = np.ascontiguousarray(raw.reshape(N, 줄)[쓰인])
+    if t == GR.BF16:
+        return (값.view("<u2").astype("<u4") << 16).view("<f4")[자리]
+    if t in (GR.F16, GR.F32):
+        return 값.view("<f2" if t == GR.F16 else "<f4").astype(f32)[자리]
+    if t == GR.Q8_0:
+        q, d = R7.q8바이트(t, 값, len(쓰인), K)
+        return (q.reshape(-1, 32) * d.reshape(-1, 1)).reshape(-1, K)[자리]
+    w = C.풀기K(t, 값.reshape(-1), len(쓰인), K)
     return C.임베딩K(w, 자리)
 
 
 라우팅기록 = {}             # 계약 4.12 의 10 — MoE 층 → [Σ 행][k] 고른 전문가(수학 참조의 라우팅과 비교)
 
 
-def 가중전문가(g, name, e):
-    """3 차원 전문가 텐서 [전문가][N][K] 의 전문가 e 하나를 참조7B.가중 의 꼴로 — Q8_0 · Q5_0(계약 1 절 — Q8_0 의 식)은 (형식, q, d, None),
-    k-양자화는 풀기K."""
-    t, dims, raw = g.원(name)
-    K, N = dims[0], dims[1]
-    vb, bb = GR.블록[t]
-    한 = N * (K // vb * bb)
-    r = np.asarray(raw)[e * 한:(e + 1) * 한]
-    if t in (GR.Q8_0, GR.Q5_0):
-        q, d = R7.q8바이트(t, r, N, K)
-        return "Q8_0", q, d, None
-    return C.풀기K(t, r, N, K)
+가중전문가 = R7.가중전문가
 
 
 def MoE(g, p, x, s):

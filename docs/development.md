@@ -1,7 +1,7 @@
 # Development
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 9d59c1a6c3b5df6e -->
-<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.7.0 2026-10-20 8524e2e386f6a5e5 -->
+<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 **[한국어](../문서/개발.md)** · [README](../README.md) · [contributing](../CONTRIBUTING.md) · [user guide](user-guide.md) · [glossary](glossary.md)
 
@@ -11,7 +11,7 @@ This page is for building GeulPU from source and finding your way around the cod
 
 | Component | Current implementation |
 |:---|:---|
-| Models | Ten architectures — `qwen2`, `qwen3`, `llama`, `qwen35`, `qwen35moe`, `gemma3`, `gemma4`, `deepseek2`, `qwen4exp` and `inkling2_loop`. The last also accepts `inkling2`. [Registry](../구조/등록.gl) · [Add an architecture](#adding-an-architecture) |
+| Models | Eleven architectures — `qwen2`, `qwen3`, [`qwen3moe`](../구조/qwen3moe/기록.md), `llama`, `qwen35`, `qwen35moe`, `gemma3`, `gemma4`, `deepseek2`, `qwen4exp` and `inkling2_loop`. The last also accepts `inkling2`. [Registry](../구조/등록.gl) · [Add an architecture](#adding-an-architecture) |
 | Environment | Windows 10 or 11 x64 and Linux x86-64 (glibc 2.34+). CUDA includes a fallback for compute capability 7.x. Vulkan 1.3 supports a subset of architectures. [Model and format support](support.md) |
 | App | Launch `GeulPU.exe` on Windows or `./GeulPU` on Linux. The app opens a browser UI and accepts 1–8 concurrent chats. [Installation](user-guide.md#install) |
 | Server | The OpenAI-compatible HTTP API supports continuous batching and streaming. The standalone server allows 64 slots on architectures with table-based decoding and 8 otherwise, subject to available memory. [Server source](../엔진/서버몸.gl) |

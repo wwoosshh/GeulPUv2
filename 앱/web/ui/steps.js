@@ -4,7 +4,7 @@
 // 실행의 실행 화면(그 표)과 실행 목록의 설명도 여기서 만든다.
 import { EN, T, el } from './dom.js';
 import { call } from './ops.js';
-import { deltaNow, matchLine } from './research.js';
+import { compatibleRope, deltaNow, matchLine } from './research.js';
 import {
   appError, busyLine, candText, dataById, dataOf, doBranch, entryOf, fetchPieces, fx, isBusy, isIds, measure, pct, pieceText, quoteTok,
   recordOf, runInfo, runsOf, selectStep, stepVals, summaryOfRun,
@@ -135,7 +135,7 @@ function measuresAt(ctx, d, k) {
       out.loading = true;
       continue;
     }
-    if (!c.rec) continue;
+    if (!c.rec || !compatibleRope(d.rec.server, c.rec.server)) continue;
     const m = measureOf(e, c);
     if (!m) continue;
     if (m.at !== at) {

@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 261e30c02b5d8578 -->
-<p align="center"><sub>문서 기준 <b>v1.0.0+dev</b> · 2027-01-01 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.7.0 2026-10-20 e589a924aca881e8 -->
+<p align="center"><sub>문서 기준 <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 
 **Windows 10·11 x64**와 **Linux x86-64**(glibc 2.34 이상)에서 GPU로 실행합니다. NVIDIA는 CUDA를, AMD·Intel 등은 Vulkan 1.3을 사용합니다. V100 등 계산 능력 7.x에서는 CUDA 대체 명령을 쓸 수 있습니다. macOS와 CPU 단독 추론은 지원하지 않습니다.
 
-아래 표는 **v1.0.0 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
+아래 표는 **v1.0.1 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
 
 | 모델 | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -77,18 +77,88 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | Llama 3.1 / 3.2 · Mistral 7B v0.3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Qwen3.5 / 3.8 | Q8_0 · K · IQ4_XS · FP | — | — |
 | Qwen3.5 / 3.6 MoE | Q8_0 · K · IQ4_XS · FP | — | — |
+| Qwen3 MoE · 30B-A3B / Coder | K · Q8_0 · IQ4_XS ↓ | — | — |
+| EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
+| Phi-3 Mini 4K / 3.5 Mini / 4 Mini / 4 | Q8_0 · K · IQ · FP ↓ | — | — |
 | Qwen4-35B-A3B | K | — | — |
-| Gemma 3 · 270M / 1B | Q8_0 | — | — |
+| Gemma 3 · 270M / 1B | Q8_0 · K | — | — |
 | Gemma 3 · 4B / 12B / 27B | Q8_0 · K | — | — |
 | Gemma 4 · 12B / 31B | Q8_0 · K | — | — |
-| Gemma 4 · E2B / E4B / 26B-A4B | K | — | — |
+| Gemma 4 · E2B / E4B / 26B-A4B | K · Q8_0 · BF16 | — | — |
 | GLM-4.7-Flash · Kanana-2-30B-A3B | K | — | — |
 | Inkling-2-Mini | Q8_0 · Q4_K_M ² | — | — |
 
 - DeepSeek-R1-Distill-Qwen과 A.X 4.0 Light는 Qwen2.5 행을, DeepSeek-R1-Distill-Llama·HyperCLOVAX-SEED·MiniCPM5·Mi:dm 2.0·Kanana 1.5는 Llama 행을 참고하세요.
+- **↓** 크기와 원본마다 지원 형식이 다릅니다. 아래 표에서 정확한 조합을 확인하세요.
 - **K**는 Q4_K_M · Q5_K_M · Q6_K 계열, **FP**는 F16 · BF16 · F32입니다. **—**는 미지원입니다.
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
-- **개발판 추가**　Gemma 3 270M·1B의 Q4_K_M · Q5_K_M · Q6_K를 CUDA에서 검증했습니다. 같은 이름의 GGUF도 행렬 형식이 다를 수 있으므로 받기 전에 앱에서 확인하세요.
+
+### v1.0.1 추가 지원 · CUDA 정밀 모드
+
+아래 조합은 원본별로 검증했습니다. **4L**은 4층 합성 파일로 시험했고 나머지는 전체 실파일로 확인했습니다. 같은 이름의 GGUF도 행렬 형식이 다를 수 있으므로 받기 전에 앱에서 파일 머리를 확인하세요.
+
+| Model · 모델 | GGUF | CUDA |
+|:--|:--|:--|
+| EXAONE 4.0 1.2B | LGAI-EXAONE BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS | V100 |
+| EXAONE 4.0 32B | LGAI-EXAONE Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS | H100 |
+| Phi-3 Mini 4K Instruct | Microsoft q4 · F16 | V100 |
+| Phi-3 Mini 4K Instruct | bartowski Q8_0 · Q4_K_M · IQ4_XS · IQ4_NL · Q3_K_M · IQ3_M · IQ3_S | V100 |
+| Phi-3 Mini 4K Instruct | bartowski IQ3_XS⁸ · IQ3_XXS⁸ · Q2_K⁸ · IQ2_M⁸ · IQ2_S⁸ · IQ2_XS⁸ · IQ2_XXS⁸ | V100 |
+| Phi-3.5 Mini Instruct | bartowski Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS⁸ | V100 |
+| Phi-4 Mini Instruct | Unsloth BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K | V100 |
+| Phi-4 Mini Instruct | bartowski Q4_0 · Q4_1 · Q4_K_S · Q4_K_L · Q5_K_S · Q5_K_L · Q6_K_L | V100 |
+| Phi-4 Mini Instruct | bartowski Q2_K · Q2_K_L · Q3_K_S · Q3_K_M · Q3_K_L · Q3_K_XL | V100 |
+| Phi-4 Mini Instruct | bartowski IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ3_XXS · IQ2_M | V100 |
+| Phi-4 14B | bartowski Q4_K_M · Q4_K_L · Q5_K_L · Q6_K_L · Q4_0 · Q4_1 · Q3_K_M · Q3_K_XL · Q2_K · Q2_K_L | V100 |
+| Phi-4 14B | bartowski IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ2_XS · IQ2_M · IQ2_S | V100 |
+| Phi-4 14B | bartowski F16 | H100 |
+| Gemma 4 E2B | Q8_0 · BF16 · Google QAT Q4_0 | V100 |
+| Gemma 4 E4B | Q8_0 | V100 |
+| Gemma 4 E4B | BF16 | H100 |
+| Gemma 4 12B | Google QAT Q4_0 · Unsloth Q4_0 (6 × Q4_1 down) | V100 |
+| Gemma 4 12B `humanizer` | Q4_K_M · Q6_K | V100 |
+| Gemma 4 26B-A4B | Google QAT Q4_0 · Unsloth UD-IQ4_NL | V100 |
+| Gemma 4 26B-A4B | Q8_0 · Unsloth MXFP4_MOE | H100 |
+| Gemma 4 26B-A4B | BF16³ | H100 |
+| Gemma 3 270M / 1B | Q4_K_M · Q5_K_M · Q6_K | V100 |
+| Gemma 3 270M | IQ4_XS + IQ4_NL + Q5_1 | V100 |
+| Qwen2.5 0.5B Instruct | Q4_0 · Q4_K_M · Q5_K_M | V100 |
+| Qwen2.5 0.5B Instruct | Q2_K · Q3_K_M⁴ | V100 |
+| Qwen3 0.6B / Qwen2.5 1.5B Instruct / Llama 3.2 1B Instruct | Q4_0 · Q4_1 down · Q6_K output | V100 |
+| Qwen3 0.6B / Qwen2.5 1.5B Instruct / Llama 3.2 1B Instruct | Q2_K⁵ · Q3_K_M · IQ3_M | V100 |
+| Qwen3 0.6B / Qwen2.5 0.5B · 1.5B Instruct | IQ3_XS⁶ · IQ2_M | V100 |
+| Qwen3 0.6B / Llama 3.2 1B Instruct | IQ4_NL | V100 |
+| Qwen3 0.6B | IQ3_XXS · UD-IQ3_XXS · UD-IQ2_M | V100 |
+| Qwen3 0.6B | UD-Q2_K_XL · UD-Q3_K_XL | V100 |
+| Llama 3.2 1B Instruct | UD-IQ2_M · UD-IQ2_XXS⁷ | V100 |
+| Qwen3-30B-A3B / Qwen3-Coder-30B-A3B-Instruct | Q4_K_M | H100 |
+| Qwen3-30B-A3B | IQ4_XS · Q5_K_M · Q6_K · Q8_0 | H100 |
+| Qwen3.5 0.8B | bartowski Q4_K_L · Q5_K_L | V100 |
+| Qwen3.5 2B | bartowski Q4_K_L | V100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | bartowski Q4_K_L · Q5_K_L · Q6_K_L | H100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | Unsloth UD-Q4_K_XL · UD-Q5_K_XL · UD-Q6_K_XL | H100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | Unsloth UD-Q3_K_XL · UD-Q2_K_XL · UD-IQ2_M · UD-IQ2_XXS | H100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | Unsloth UD-IQ4_NL · UD-IQ3_S · UD-IQ3_XXS | H100 |
+| Qwen3.5-35B-A3B | Unsloth Q3_K_S · Q3_K_M | H100 |
+| Qwen3.6-35B-A3B | bartowski Q4_K_M · IQ4_XS | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-Q5_K_M · UD-Q6_K · UD-Q8_K_XL | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-IQ4_XS · MXFP4_MOE | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-IQ4_NL_XL | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-Q3_K_S · UD-Q3_K_M · UD-IQ1_M | H100 |
+| Qwen3.6-35B-A3B | HauhauCS Q5_K_P · Q6_K_P · Q8_K_P | H100 |
+| Qwen3.8-27B | HauhauCS Q4_K_P · Q5_K_P · Q6_K_P · Q8_K_P | H100 |
+| `qwen35` / `qwen35moe` | Q8_0 output · Q8_0 tied embeddings | V100 · **4L** |
+| `qwen35` / `qwen35moe` | QKV · Q8_0 + Q4_K / Q6_K | V100 · **4L** |
+| `qwen35` | IQ4_XS gate + Q5_K up | V100 · **4L** |
+
+- **³** BF16 원본 두 조각을 하나의 GGUF로 합친 뒤 불러옵니다.
+- **⁴** Qwen2.5 0.5B의 두 파일은 IQ4_NL과 다른 형식을 섞어 씁니다. Q2_K 파일의 down은 Q3_K이며 실제 Q2_K 행렬은 없습니다.
+- **⁵** 이 세 모델의 Q2_K 파일은 실제 Q2_K 층을 사용합니다. Qwen3 0.6B는 Q2_K 입력과 별도 Q6_K 출력을 쓰는 파일도 검증했습니다.
+- **⁶** IQ3_XS 중 Qwen2.5 0.5B는 IQ4_NL · Q5_0 · IQ3_S를 섞고 다른 두 파일은 IQ3_XXS 행렬을 씁니다.
+- **⁷** Qwen3 0.6B의 UD-IQ2_XXS는 세 질문 모두에서 답변이 반복돼 대화 권장 목록에서 제외했습니다. Llama 3.2 1B Instruct의 같은 형식은 대화 검사를 통과했습니다.
+- **⁸** Phi-3 Mini 4K에서 IQ3_XS · IQ3_XXS · IQ2_M은 세 질문 중 한 개, Q2_K · IQ2_S · IQ2_XS는 두 개, IQ2_XXS는 세 개 모두 128토큰 상한에 걸렸습니다. Phi-3.5 Mini IQ4_XS는 인사에 답할 때 같은 상한에 걸렸습니다. 이 파일들은 직접 선택해 실행할 수 있지만 앱에서 자동 추천하지 않습니다.
+
+**대화 검증 보류**　Qwen3 0.6B와 Llama 3.2 1B Instruct의 Unsloth UD-IQ1_S · UD-IQ1_M은 전 층을 실행했지만 세 질문 모두 128토큰 안에 답을 마치지 못했습니다. 앱은 시험한 네 원본을 자동 추천에서 제외합니다.
 
 [파일별 지원 조건과 VRAM](지원범위.md)　·　[모델별 검증 기록](문서/모델지원작업.md)

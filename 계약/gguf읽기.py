@@ -13,13 +13,20 @@ import numpy as np
 
 F32, F16, Q4_0, Q8_0 = 0, 1, 2, 8
 Q5_0 = 6                                                               # 0.24.0 24-2 — 블록 32 = 22 바이트(d f16 · 높은 비트 4 바이트 · 니블 16 바이트) — 계약 1 절의 Q8_0 식(q − 16)
+Q4_1 = 3
 Q5_1 = 7
-Q4_K, Q5_K, Q6_K = 12, 13, 14                                          # 26단계 — k-양자화(슈퍼블록 256): 날 바이트만(원) — 풀기는 정수계약.풀기K
+Q2_K, Q3_K, Q4_K, Q5_K, Q6_K = 10, 11, 12, 13, 14                                          # 26단계 — k-양자화(슈퍼블록 256): 날 바이트만(원) — 풀기는 정수계약.풀기K
+IQ4_NL = 20
+MXFP4 = 39
+IQ1_S, IQ1_M = 19, 29
+IQ2_XXS, IQ2_XS, IQ2_S = 16, 17, 22
+IQ3_XXS = 18
+IQ3_S = 21
 IQ4_XS = 23                                                            # GeulPUv2 1.0.0 1-6c — 슈퍼블록 256 = 136 바이트(풀기는 정수계약.풀기K)
 BF16 = 30                                                              # 0.12.0 12-3b — fp32 의 위 16 비트(풀면 정확)
-이름 = {F32: "F32", F16: "F16", Q4_0: "Q4_0", Q8_0: "Q8_0", Q4_K: "Q4_K", Q5_K: "Q5_K", Q6_K: "Q6_K", IQ4_XS: "IQ4_XS", BF16: "BF16", Q5_0: "Q5_0", Q5_1: "Q5_1"}
+이름 = {F32: "F32", F16: "F16", Q4_0: "Q4_0", Q8_0: "Q8_0", Q2_K: "Q2_K", Q3_K: "Q3_K", Q4_K: "Q4_K", Q5_K: "Q5_K", Q6_K: "Q6_K", IQ1_S: "IQ1_S", IQ1_M: "IQ1_M", IQ2_XXS: "IQ2_XXS", IQ2_XS: "IQ2_XS", IQ2_S: "IQ2_S", IQ3_XXS: "IQ3_XXS", IQ3_S: "IQ3_S", IQ4_XS: "IQ4_XS", BF16: "BF16", Q5_0: "Q5_0", Q4_1: "Q4_1", Q5_1: "Q5_1", IQ4_NL: "IQ4_NL", MXFP4: "MXFP4"}
 블록 = {F32: (1, 4), F16: (1, 2), Q4_0: (32, 18), Q8_0: (32, 34),
-      Q4_K: (256, 144), Q5_K: (256, 176), Q6_K: (256, 210), IQ4_XS: (256, 136), BF16: (1, 2), Q5_0: (32, 22), Q5_1: (32, 24)}    # (값 수, 바이트 수)
+      Q2_K: (256, 84), Q3_K: (256, 110), Q4_K: (256, 144), Q5_K: (256, 176), Q6_K: (256, 210), IQ1_S: (256, 50), IQ1_M: (256, 56), IQ2_XXS: (256, 66), IQ2_XS: (256, 74), IQ2_S: (256, 82), IQ3_XXS: (256, 98), IQ3_S: (256, 110), IQ4_XS: (256, 136), BF16: (1, 2), Q5_0: (32, 22), Q4_1: (32, 20), Q5_1: (32, 24), IQ4_NL: (32, 18), MXFP4: (32, 17)}    # (값 수, 바이트 수)
 
 
 def _문자열(b, o):
@@ -92,13 +99,22 @@ class GGUF:
             return raw.view(np.float16).astype(np.float32).reshape(shape)
         if t == BF16:                                                   # 0.12.0 12-3b — 위 16 비트를 그대로 fp32 의 위로
             return (raw.view(np.uint16).astype(np.uint32) << 16).view(np.float32).reshape(shape)
-        if t == Q5_1:
-            bl = raw.reshape(-1, 24)
+        if t in (IQ4_NL, MXFP4):
+            if __package__:
+                from .정수계약 import 풀기IQ4_NL, 풀기MXFP4
+            else:
+                from 정수계약 import 풀기IQ4_NL, 풀기MXFP4
+            풀기 = 풀기IQ4_NL if t == IQ4_NL else 풀기MXFP4
+            q, d = 풀기(raw, 1, int(np.prod(dims)))
+            return (q.reshape(-1, 32) * d.reshape(-1, 1)).reshape(shape)
+        if t in (Q4_1, Q5_1):
+            bl = raw.reshape(-1, 블록[t][1])
             dm = bl[:, :4].copy().view("<f2").astype(np.float32)
-            q = np.concatenate((bl[:, 8:] & 15, bl[:, 8:] >> 4), axis=1)
-            q |= np.unpackbits(bl[:, 4:8], axis=1, bitorder="little") << 4
+            q = np.concatenate((bl[:, -16:] & 15, bl[:, -16:] >> 4), axis=1)
+            if t == Q5_1:
+                q |= np.unpackbits(bl[:, 4:8], axis=1, bitorder="little") << 4
             return (q * dm[:, :1] + dm[:, 1:]).reshape(shape)
-        if t in (Q4_K, Q5_K, Q6_K):
+        if t in (Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_XS):
             raise ValueError(f"{name}: k-양자화는 정수계약.풀기K 로(계약의 정수 · 척도 그대로)")
         bl = raw.reshape(-1, 블록[t][1])
         d = bl[:, :2].copy().view(np.float16).astype(np.float32)          # (블록, 1)

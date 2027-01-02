@@ -328,6 +328,8 @@ def cmd_replay(a, b, port, geulpu, session):
             rc, st, _ = cli(geulpu, ["system.state"], port)
             sv = (st or {}).get("server") or {}
         off = [k for k in ("precision", "kv8", "fast_attention", "yarn") if k in srv and (srv.get(k) or False) != (sv.get(k) or False)]
+        if srv.get("rope_context") and sv.get("rope_context") and (srv["rope_context"] > 4096) != (sv["rope_context"] > 4096):
+            off.append("rope_context")
         if off:
             print("시작 상태의 계산 방식이 A 의 첫 실행과 다르다: " + ", ".join(f"{k} {srv.get(k)} ≠ {sv.get(k)}" for k in off))
             return 2

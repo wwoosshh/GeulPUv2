@@ -1,13 +1,47 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.0 2026-12-14 v0.7.0 2026-10-20 e0ae923958e26656 -->
-<p><sub>Doc version <b>v1.0.0</b> · 2026-12-14 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.7.0 2026-10-20 7e1db4e2a0a5e09d -->
+<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.1 — EXAONE 4.0, Phi, Qwen3 MoE and mixed GGUF quantization (2027-01-02)
+
+### Added
+
+- **EXAONE 4.0 1.2B** runs in CUDA exact mode. We verified full-layer generation and chat with LG AI Research’s BF16, Q8_0, Q4_K_M, Q5_K_M, Q6_K and IQ4_XS files. The official **4.0 32B** Q8_0, Q4_K_M, Q5_K_M, Q6_K and IQ4_XS files passed on an H100. Q4_K_M also passed a 5,543-token test with sliding attention and cache reuse.
+- **Phi-3 Mini 4K Instruct and Phi-4 14B** now load packed QKV and gate/up in CUDA exact mode. V100 checks covered Microsoft q4 and F16 and bartowski Q8_0, Q4_K_M, IQ4_XS, IQ4_NL, Q3_K_M, IQ3_M, IQ3_S, IQ3_XS, IQ3_XXS, Q2_K, IQ2_M, IQ2_S, IQ2_XS, IQ2_XXS on Mini, plus bartowski Q4_K_M, Q4_K_L, Q5_K_L, Q6_K_L, Q4_0, Q4_1, Q3_K_M, Q3_K_XL, Q2_K, Q2_K_L, IQ4_XS, IQ4_NL, IQ3_M, IQ3_XS, IQ2_XS, IQ2_M, IQ2_S on Phi-4. Phi-4 F16 passed on H100. The server now recognizes Mini’s end-of-turn marker. On Phi-3 Mini 4K, IQ3_XS · IQ3_XXS · IQ2_M each hit the 128-token limit on one of three prompts. Q2_K · IQ2_S · IQ2_XS each hit it twice. IQ2_XXS reached the limit on all three. Phi-3.5 Mini IQ4_XS reached the same limit on the greeting. These files remain available for manual use and are excluded from automatic recommendations. Phi-3.5 Mini Instruct Q8_0, Q5_K_M, Q6_K and IQ4_XS passed the long-context setting checks. Q4_K_M passed on V100 with LongRoPE, including cache reuse for a 4,605-token prompt. Phi-4 Mini Instruct passed ordinary chat tests on a V100 with Unsloth BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K and bartowski Q4_0 · Q4_1 · Q4_K_S · Q4_K_L · Q5_K_S · Q5_K_L · Q6_K_L · Q2_K · Q2_K_L · Q3_K_S · Q3_K_M · Q3_K_L · Q3_K_XL · IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ3_XXS · IQ2_M. Tool calling is unsupported.
+- **Mixed quantization for Gemma 3 270M and 1B on CUDA.** We verified chat with Q4_K_M, Q5_K_M and Q6_K at both sizes. The app checks tensor types before downloading the full file.
+- **Mixed quantization for Qwen3.5 and 3.8.** Dense FFNs can use different formats for gate and up. K weights can use a separate Q8_0 output head. Four-layer fixtures verified separate outputs, tied Q8_0 embeddings and mixed Q8_0 and K-quant attention for dense and MoE models, plus mixed gate/up formats for dense models, on a V100.
+- **Qwen2.5 0.5B Instruct** supports tied Q8_0 embeddings with mixed Q4_1, Q5_0 or Q5_1 weights. We verified Q4_0, Q4_K_M, Q5_K_M and the mixed IQ4_NL files labeled Q2_K and Q3_K_M on a V100. The Q2_K file contains no Q2_K tensors.
+- **Qwen3 0.6B, Qwen2.5 1.5B and Llama 3.2 1B** can run Q4_0 files with Q4_1 FFN down projections and Q6_K output in CUDA exact mode.
+- **IQ4_NL** now runs in CUDA exact mode on Qwen3 0.6B and Llama 3.2 1B Instruct with tied Q6_K embeddings. Llama uses Q5_K for its value projections. Qwen3 also works with IQ4_NL embeddings and a separate Q6_K output head.
+- **IQ1_S and IQ1_M** layers now run in CUDA exact mode. The app excludes the four Unsloth UD-IQ1_S and UD-IQ1_M files for Qwen3 0.6B and Llama 3.2 1B Instruct from automatic recommendations because their chat responses hit the token limit.
+- **IQ2_S, IQ2_XS and IQ2_XXS** layers now run in CUDA exact mode. We tested Qwen3 0.6B IQ3_XXS, IQ2_M on Qwen2.5 0.5B and 1.5B Instruct and Qwen3 0.6B, and UD mixes on Qwen3 and Llama 3.2. The app excludes the Qwen3 0.6B UD-IQ2_XXS file that repeated its answers from recommendations.
+- **IQ3_M and IQ3_XS** now run in CUDA exact mode. We verified both on Qwen3 0.6B and Qwen2.5 1.5B Instruct, IQ3_M on Llama 3.2 1B Instruct, and IQ3_XS on Qwen2.5 0.5B Instruct.
+- **Q2_K layers** now work in CUDA exact mode for Qwen3 0.6B, Qwen2.5 1.5B Instruct and Llama 3.2 1B Instruct. We also verified Q2_K embeddings with a separate Q6_K output head on Qwen3 0.6B.
+- **Q3_K_M for Qwen3 0.6B, Qwen2.5 1.5B Instruct and Llama 3.2 1B Instruct** uses the Q6_K layout for Q3_K layers. Generation and repeated chat passed on a V100.
+- **Qwen3.5** passed V100 tests with tied embeddings in bartowski 0.8B Q4_K_L and Q5_K_L and 2B Q4_K_L.
+- **Qwen3.5 and Qwen3.6 35B-A3B** passed H100 tests with all six bartowski Q4_K_L, Q5_K_L and Q6_K_L files. Both passed with Unsloth UD-IQ4_NL, UD-IQ3_S and UD-IQ3_XXS. Qwen3.6 also passed with UD-IQ4_NL_XL.
+- **Qwen3.6-35B-A3B** also matched the CPU reference across all 40 layers with Unsloth UD-Q3_K_S.
+- **Qwen3.5 and Qwen3.6 35B-A3B** passed full-file generation and repeated chat on Unsloth UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL, UD-Q3_K_XL, UD-Q2_K_XL, UD-IQ2_M and UD-IQ2_XXS. We also verified Q3_K_S and Q3_K_M on 3.5 and UD-Q3_K_M and UD-IQ1_M on 3.6.
+- **Qwen3.6-35B-A3B** passed full-file tests on an H100 with bartowski Q4_K_M and IQ4_XS, Unsloth UD-Q5_K_M, UD-Q6_K, UD-Q8_K_XL, UD-IQ4_XS and MXFP4_MOE, and HauhauCS Q5_K_P, Q6_K_P and Q8_K_P.
+- **Qwen3.8-27B** passed 64-layer generation and repeated chat tests on an H100 with HauhauCS Q4_K_P, Q5_K_P, Q6_K_P and Q8_K_P.
+- **Qwen3 MoE** runs in CUDA exact mode. We verified chat with full Q4_K_M files for Qwen3-30B-A3B and Qwen3-Coder-30B-A3B-Instruct. The full 48-layer 30B-A3B IQ4_XS, Q5_K_M, Q6_K and Q8_0 files also passed.
+- **Gemma 4 12B** supports K-quant layers with tied Q8_0 embeddings in CUDA exact mode. We verified the full `humanizer` Q4_K_M and Q6_K files.
+- **Google Gemma 4 26B-A4B QAT** keeps all expert weights in Q4_0. We verified generation and repeated chat with all 30 layers on a 16 GB V100.
+- **Gemma 4 26B-A4B with mixed experts** passed 30-layer generation and repeated chat tests on a V100 for Unsloth UD-IQ4_NL and an H100 for MXFP4_MOE.
+- **Gemma 4 26B-A4B BF16** passed 30-layer generation and repeated chat on an H100 after both shards were merged into a single GGUF.
+- **Gemma 4 26B-A4B Q8_0** runs in CUDA exact mode. We verified generation and repeated chat with all 30 layers on an H100.
+- **Gemma 4 E2B and 12B QAT, plus Q8_0 and BF16 for E2B and E4B** now run in CUDA exact mode. The Google QAT files use Q4_0 layers and tied Q6_K embeddings. Unsloth 12B Q4_0 with mixed Q4_1 down projections is also supported.
+
+### Fixed
+
+- Phi LongRoPE replays reuse scores only when the rotation table matches the requested context. If the table differs, score the input again.
 
 ## 1.0.0 — Tensor-core fast mode for BF16 files · 64 concurrent requests · Qwen4 · Inkling 2 (2026-12-14)
 

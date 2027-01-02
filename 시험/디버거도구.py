@@ -190,6 +190,11 @@ def 시험_점수():
     같다("점수 요청", (몸["prompt"], 몸["echo"], 몸["max_tokens"], 몸["logprobs"], 몸["geulpu"]["echo_from"], 몸["geulpu"]["logit_hash"]),
          ([1, 2, 3, 8, 8], True, 0, 2, 3, True))
     같다("같은 서버", d.서버다름(서버A, dict(서버A)), [])
+    짧은 = dict(서버A, rope_context=4096)
+    긴 = dict(서버A, rope_context=8192)
+    같다("LongRoPE 전환", d.서버다름(짧은, 긴), ["LongRoPE 4096 → 8192"])
+    같다("LongRoPE 같은 표", d.서버다름(긴, dict(긴, rope_context=32768)), [])
+    같다("LongRoPE 기록", d.기록서버({"server": 긴}, {})["rope_context"], 8192)
     같다("다른 모델", len(d.서버다름(서버A, 서버B)), 1)
     같다("빠른 모드는 백엔드도", len(d.서버다름(서버A, dict(서버A, layer="vulkan"))), 1)
     정밀 = dict(서버A, precision="exact")

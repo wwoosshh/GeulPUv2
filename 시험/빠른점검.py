@@ -190,6 +190,18 @@ def 계약자체(출력):
     t0 = time.time()
     rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "계약자체.py")], os.path.join(출력, "계약자체.txt"))
     알림("계약 자체 시험", rc == 0, f"{꼬리} ({time.time() - t0:.1f} 초)")
+    rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "qwen3moe참조시험.py")],
+                    os.path.join(출력, "qwen3moe참조시험.txt"))
+    알림("qwen3moe CPU 참조", rc == 0, 꼬리)
+    rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "phi3참조시험.py")],
+                    os.path.join(출력, "phi3참조시험.txt"))
+    알림("phi3 CPU 참조", rc == 0, 꼬리)
+    rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "exaone4참조시험.py")],
+                    os.path.join(출력, "exaone4참조시험.txt"))
+    알림("exaone4 CPU 참조", rc == 0, 꼬리)
+    rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "전문가참조시험.py")],
+                    os.path.join(출력, "전문가참조시험.txt"))
+    알림("전문가별 가중치와 행렬곱 CPU 참조", rc == 0, 꼬리)
 
 
 def 화면점검(출력):
@@ -498,13 +510,15 @@ def 도구오류(출력):
 
 def 어휘시험(출력, 폴더):
     """0.12.0 12-G2 — 토크나이저(정규식 사전 처리 · 손으로 짠 갈래 · SentencePiece)가 llama.cpp 의 어휘 시험과 같은 토큰을 내는가(GPU 없이)"""
-    if not 폴더:
-        print("어휘 시험: 건너뜀(--어휘 를 주지 않음 — 시험/어휘받기.py 로 받는다)", flush=True)
-        요약.append("건너뜀  [어휘 시험] --어휘 없음")
-        return
     exe = os.path.join(출력, "시험_토큰" + EXE)
     if not os.path.exists(exe):
         알림("토크나이저 어휘 시험(GPU 없이)", False, "시험_토큰 이 없다(빌드 실패)")
+        return
+    rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "토큰끝시험.py"), exe], os.path.join(출력, "토큰끝시험.txt"))
+    알림("토크나이저 끝 토큰(GPU 없이)", rc == 0, 꼬리)
+    if not 폴더:
+        print("어휘 시험: 건너뜀(--어휘 를 주지 않음 — 시험/어휘받기.py 로 받는다)", flush=True)
+        요약.append("건너뜀  [어휘 시험] --어휘 없음")
         return
     t0 = time.time()
     rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "어휘시험.py"), exe, 폴더], os.path.join(출력, "어휘시험.txt"))
@@ -811,6 +825,8 @@ def main():
     else:
         print("글 컴파일러: " + " · ".join(f"{os.path.basename(x)} {해시(x)[:16]}" for x in 도구), flush=True)
         if 빌드(글, 출력, a.병렬):
+            rc, 꼬리 = 돌리기([os.path.join(출력, "시험_그룹인자" + EXE)], os.path.join(출력, "그룹인자.txt"))
+            알림("전문가 판 인자(GPU 없이)", rc == 0, 꼬리)
             저장소CPU(출력)
             로프표(출력)
             디버거제이슨(출력)
