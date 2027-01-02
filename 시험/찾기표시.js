@@ -211,6 +211,12 @@ for (const [files, want] of [[ornith.files, 'check'], [rest, 'split'], ...reject
   const sup = lib.fdSupport({ gguf: ornith.gguf, siblings: files.map(rfilename => ({ rfilename })) });
   if (sup.k !== want) bad.push('Ornith 단일 파일 구분 오류 ' + sup.k + ' 기대 ' + want);
 }
+for (const [total, q, want] of [[20914757184, 'MXFP4', 'check'], [20914757184, 'Q8_0', 'check'],
+                                [20914757184, 'Q4_K_M', 'check'], [20914757184, 'Q4_K_S', 'quant'],
+                                [20914757184, 'Q5_K_M', 'quant'], [117e9, 'MXFP4', 'size']]) {
+  const sup = lib.fdSupport({ gguf: { architecture: 'gpt-oss', total }, siblings: [{ rfilename: 'gpt-oss-' + q + '.gguf' }] });
+  if (sup.k !== want) bad.push('gpt-oss ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
+}
 // Granite에서는 Q4_K_M 이외의 K 양자화를 미리 추천하지 않는다.
 for (const [arch, q, want] of [['granite', 'Q4_K_M', 'check'], ['granite', 'Q8_0', 'check'], ['granite', 'Q5_K_M', 'quant'],
                                ['granite', 'Q4_K_S', 'quant'], ['granite', 'F16', 'quant'], ['granitemoe', 'Q4_K_M', 'arch']]) {

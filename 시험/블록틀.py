@@ -96,8 +96,38 @@ def 돌리기(exe, 글자마다):
         return json.load(open(o, encoding="utf-8"))
 
 
+def 하모니시험(exe):
+    채널, 본문, 끝 = "<|channel|>", "<|message|>", "<|end|>"
+    분석 = [채널, "analysis", 본문]
+    최종 = [채널, "final", 본문]
+    전환 = [끝, "<|start|>", "assistant"]
+    표 = [
+        ("두 채널", 분석 + ["검", "토"] + 전환 + 최종 + ["서울"], "검토", "서울"),
+        ("바로 답", 최종 + ["\n", "4", "."] + [끝], "", "\n4."),
+        ("본문 보존", 최종 + ["analysis", "final", "한글"], "", "analysisfinal한글"),
+        ("생성 중단", 분석 + ["중간"], "중간", ""),
+        ("분석만 닫음", 분석 + ["앞"] + 전환 + [채널, "final"], "앞", ""),
+        ("분석 반복", 분석 + ["가"] + 전환 + 분석 + ["나"] + 전환 + 최종 + ["답"], "가나", "답"),
+        ("수신자", [채널, "analysis", " to=", "functions.x", 본문, "{}"] + 전환 + 최종 + ["답"], "", "답"),
+        ("다른 채널", [채널, "commentary", 본문, "중간"] + 전환 + 최종 + ["일", "반"], "", "일반"),
+        ("잘못된 머리", ["assistant", 본문, "누락"] + 전환 + [채널, "final", "불명", 본문, "글"], "", ""),
+    ]
+    with tempfile.TemporaryDirectory() as d:
+        i, o = os.path.join(d, "입력.json"), os.path.join(d, "결과.json")
+        with open(i, "w", encoding="utf-8") as f:
+            json.dump([{"id": 이름, "harmony": True, "pieces": 조각} for 이름, 조각, _, _ in 표], f, ensure_ascii=False)
+        subprocess.run([exe, i, o], check=True)
+        with open(o, encoding="utf-8") as f:
+            결과 = json.load(f)
+    for 이름, _, 생각, 내용 in 표:
+        if 결과.get(이름) != {"reasoning": 생각, "content": 내용, "calls": []}:
+            raise SystemExit(f"Harmony {이름} 틀림 — {결과.get(이름)}")
+    print(f"Harmony 채널 분리 {len(표)}건 통과")
+
+
 def main():
     exe = sys.argv[1]
+    하모니시험(exe)
     틀림 = 0
     결과들 = {갈: 돌리기(exe, 갈) for 갈 in (False, True)}
     for 근거, 아이디, _, 생각, 내용, 호출 in 사례들:

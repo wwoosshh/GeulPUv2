@@ -1,13 +1,19 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.7 2027-01-02 v0.7.0 2026-10-20 822760d96961f7e9 -->
-<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.8 2027-01-02 v0.7.0 2026-10-20 83ccea9666c33cf9 -->
+<p><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.8 — GPT-OSS 20B (2027-01-02)
+
+- Added ggml-org MXFP4 and Unsloth Q8_0 and Q4_K_M in CUDA exact mode. All three files use MXFP4 experts. Each matched an independent CPU reference across 4,826,112 logits on a 16 GB V100.
+- Chat separates the final answer from analysis and stops at the end of the reply. We checked repeated replies and streaming.
+- We did not test 120B or tool execution. Vulkan and fast mode are unsupported for this model. See [file checks and limits](docs/support.md).
 
 ## 1.0.7 — LiquidAI LFM3 1.7B (2027-01-02)
 

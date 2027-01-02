@@ -1638,6 +1638,78 @@ def LFM3시험(서버, 자료):
     return 수
 
 
+def GPT모형(층수=24, 혼합=False):
+    """20B의 전문가 배치, 128토큰 창과 24층에서 정한 V의 형식을 재현한다."""
+    값 = {"block_count": 층수, "context_length": 131072, "embedding_length": 2880,
+         "feed_forward_length": 2880, "expert_count": 32, "expert_used_count": 4,
+         "expert_feed_forward_length": 2880, "attention.head_count": 64,
+         "attention.head_count_kv": 8, "attention.key_length": 64, "attention.value_length": 64,
+         "attention.sliding_window": 128, "attention.layer_norm_rms_epsilon": 1e-5,
+         "rope.freq_base": 150000.0, "rope.scaling.type": "yarn", "rope.scaling.factor": 32.0,
+         "rope.scaling.original_context_length": 4096}
+    meta = {"general.architecture": "gpt-oss", "tokenizer.ggml.model": "gpt2", "tokenizer.ggml.pre": "gpt-4o",
+            **{"gpt-oss." + k: v for k, v in 값.items()}}
+    f = 6 if 혼합 else 8
+    a = {"output.weight": (8, (2880, 201088)), "output_norm.weight": (0, (2880,)),
+         "token_embd.weight": (f, (2880, 201088))}
+    for l in range(층수):
+        p = f"blk.{l}."
+        for n in ("attn_norm", "post_attention_norm"):
+            a[p + n + ".weight"] = (0, (2880,))
+        a[p + "attn_sinks.weight"] = (0, (64,))
+        v = 8 if l < 3 or l >= 21 or l % 3 == 2 else f
+        for n, t, k, z in (("q", f, 2880, 4096), ("k", f, 2880, 512), ("v", v, 2880, 512),
+                           ("output", 12 if 혼합 else 8, 4096, 2880)):
+            a[p + "attn_" + n + ".weight"] = (t, (k, z))
+            a[p + "attn_" + n + ".bias"] = (0, (z,))
+        a[p + "ffn_gate_inp.weight"] = (0, (2880, 32))
+        a[p + "ffn_gate_inp.bias"] = (0, (32,))
+        for n in ("gate", "up", "down"):
+            a[p + "ffn_" + n + "_exps.weight"] = (39, (2880, 2880, 32))
+            a[p + "ffn_" + n + "_exps.bias"] = (0, (2880, 32))
+    return meta, a
+
+
+def GPT시험(서버, 자료):
+    변형 = {"block_count": 36, "attention.sliding_window": 127, "expert_count": 128, "expert_used_count": 8,
+          "attention.layer_norm_rms_epsilon": 1e-6, "rope.scaling.factor": 8.0, "rope.scaling.type": "linear",
+          "rope.scaling.original_context_length": 8192, "rope.scaling.yarn_beta_fast": 31.0}
+    텐서오류 = {"attn_sinks.weight": (0, (63,)), "attn_output.bias": (0, (4096,)),
+              "ffn_gate_inp.bias": (0, (4,)), "ffn_down_exps.weight": (12, (2880, 2880, 32)),
+              "ffn_up_exps.bias": (0, (32, 2880)), "attn_v.weight": (6, (2880, 512))}
+    수 = 0
+    for 혼합 in (False, True):
+        for 경우 in ("정상", *변형, *텐서오류, "누락", "혼합출력"):
+            meta, a = GPT모형(24, 혼합)
+            if 경우 in 변형:
+                meta["gpt-oss." + 경우] = 변형[경우]
+            elif 경우 in 텐서오류:
+                a["blk.23." + 경우] = 텐서오류[경우]
+            elif 경우 == "누락":
+                del a["blk.23.ffn_gate_exps.bias"]
+            elif 경우 == "혼합출력":
+                a["blk.7.attn_output.weight"] = (8 if 혼합 else 12, (4096, 2880))
+            경로 = os.path.join(자료, "gpt-oss.gguf")
+            with open(경로, "wb") as f:
+                f.write(머리텐서(meta.items(), [(n, dims, t) for n, (t, dims) in a.items()]))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            맞음 = r.returncode == (0 if 경우 == "정상" else 1)
+            if 맞음 and 경우 == "정상":
+                m = json.loads(r.stdout)
+                맞음 = (m["arch"] == "gpt-oss" and m["quant"] == ("Q4_K_M" if 혼합 else "MXFP4_MOE")
+                      and m["module"] == "gptossQ8_2880x64x8x2880x201088_h64"
+                      and m["gen"] == ["gpt-oss큰", "Q8_0", "2880", "64", "8", "2880", "201088"]
+                      and m["gen_opts"] == ["--헤드", "64", "--W16"] and m["experts"] == 32
+                      and m["experts_used"] == 4 and m["expert_bytes"] == 10152345600
+                      and m["exact_only"] and not m["kv8_ok"] and not m["speculative_ok"]
+                      and m["vulkan_reason"] and not m["tokenizer_reason"])
+            if not 맞음:
+                raise SystemExit(f"GPT-OSS 혼합={혼합} {경우} 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf8', 'replace')}")
+            수 += 1
+    print(f"통과  GPT-OSS — 20B MXFP4 · Q4_K_M과 잘못된 머리 {수}가지")
+    return 수
+
+
 def LFM2시험(서버, 자료):
     """실제 층 배치와 같은 머리로 합성곱과 어텐션의 자리, 입출력 공유, 끝 층까지 검사한다."""
     수 = 0
@@ -1827,9 +1899,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM3시험(서버, 자료) + Granite시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM3시험(서버, 자료) + Granite시험(서버, 자료) + GPT시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm3" in 이름들 and "granite" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm3" in 이름들 and "granite" in 이름들 and "gpt-oss" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

@@ -404,6 +404,8 @@ const DICT = {
   "낱말표와 층별 형식을 먼저 확인합니다. Q3_K 행렬은 Q6_K 크기로 펼칩니다. Q2_K, IQ1·IQ2·IQ3 계열과 IQ4_NL은 CUDA 정밀 모드에서 지원하는 혼합 형식인지 확인합니다.": "GeulPU checks the embedding and per-layer formats first. Q3_K matrices use the Q6_K layout in memory. For Q2_K, IQ1, IQ2, IQ3 and IQ4_NL, GeulPU checks for a supported mix of tensor types in CUDA exact mode.",
   "받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.": "GeulPU checks the attention and output matrix formats before downloading.",
   "받기 전에 각 층의 공유 전문가와 선택 전문가의 행렬 형식을 확인합니다.": "GeulPU checks the shared and routed expert weights in each layer before downloading.",
+  "크기 미지원": "Unsupported size",
+  "GPT-OSS는 20B 파일의 구성을 확인합니다.": "GeulPU checks the layout of GPT-OSS 20B files.",
   "Gemma 4 E2B · E4B · 26B-A4B는 K 양자화, Q8_0, Q4_0 QAT와 실수 형식을 확인합니다. 26B-A4B는 IQ4_NL과 MXFP4_MOE도 확인합니다.": "GeulPU checks K quants, Q8_0, Q4_0 QAT and floating-point files for Gemma 4 E2B, E4B and 26B-A4B. It also checks IQ4_NL and MXFP4_MOE for 26B-A4B.",
   "흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.": "Not a common Gemma 3 size (270M · 1B · 4B · 12B · 27B). GeulPU fetches the start of the file to check that it runs before downloading.",
   "분할 파일만 있음": "Split files only",
@@ -2718,7 +2720,7 @@ function pathLabel(l) {
 // 10B 이상이면 문맥 · 작업 메모리를 더 크게 어림한다(목록의 "14B" · Hugging Face 에서 더한 "14.8B" 모두)
 const isBig = c => { const s = String(c.params || ''); const p = parseFloat(s.replace(/[^\d.]/g, '')) * (/m\s*$/i.test(s) ? 1e-3 : 1); return p >= 10 || (!(p > 0) && /\b(1[0-9]|[2-9]\d)b\b/i.test(c.id || '')); };      // "268M"(1B 미만 — fmtParams)은 0.268B
 // 파일 이름의 형식 → 도는 장치(목록의 devices 와 같은 값): IQ4_XS 는 CUDA 만, F16 · BF16 · F32 는 공유 메모리 32 KB GPU 밖, 나머지는 어디서나
-const devicesOfQuant = q => /^(Q4_1$|(?:UD-)?Q8_K_(P|XL)$|MXFP4_MOE$|(?:UD-)?IQ[123]_|(?:UD-)?IQ4_(XS|NL(?:_XL)?)$|Q[23]_K)/.test(q) ? 'cuda' : /F16|F32/.test(q) ? 'w16' : /K/.test(q) ? 'k' : 'all';
+const devicesOfQuant = q => /^(Q4_1$|(?:UD-)?Q8_K_(P|XL)$|MXFP4(?:_MOE)?$|(?:UD-)?IQ[123]_|(?:UD-)?IQ4_(XS|NL(?:_XL)?)$|Q[23]_K)/.test(q) ? 'cuda' : /F16|F32/.test(q) ? 'w16' : /K/.test(q) ? 'k' : 'all';
 // 이 PC 의 그래픽 메모리에 맞는가(목록의 크기 + 문맥 · 작업 메모리 어림)
 function fitOf(c) {
   const d = S.st && S.st.device;
@@ -4923,8 +4925,8 @@ async function browse(path, pick, text) {
 // 받기 전 확인(파일 앞 몇 MB 의 GGUF 머리)과 받기는 관리자가 — 주소는 관리자가 저장소 · 파일 이름으로 짓는다.
 const HFHOST = 'https://huggingface.co';
 // GeulPU 가 받는 형식(엔진: Q8_0 · Q4_0 · Q4_K · Q5_K · Q6_K · IQ4_XS · F16 · BF16 · F32) — 파일 이름으로 먼저 어림한다(확인은 GGUF 머리로)
-const quantFromName = n => { const m = /(Q[4568]_K_P|Q[238]_K_XL|MXFP4_MOE|IQ\d_[A-Z]+|Q\d_K(?:_[SML])?|Q\d_\d|BF16|F16|F32)/i.exec(n || ''); return m ? m[1].toUpperCase() : ''; };
-const quantOk = q => /^(Q[4568]_K_P|Q[238]_K_XL|Q[2456]_K_L|MXFP4_MOE|Q8_0|Q4_0|Q2_K|IQ1_[SM]|IQ2_(XXS|XS|[SM])|IQ3_(XXS|XS|[SM])|Q3_K(_[SML])?|Q4_K(_[SM])?|Q5_K(_[SM])?|Q6_K|IQ4_(XS|NL)|F16|BF16|F32)$/.test(q);      // 1.0.0 1-6c — IQ4_XS(CUDA 먼저). 0.12.0 12-3d-1 — F16 · BF16 · F32
+const quantFromName = n => { const m = /(Q[4568]_K_P|Q[238]_K_XL|MXFP4(?:_MOE)?|IQ\d_[A-Z]+|Q\d_K(?:_[SML])?|Q\d_\d|BF16|F16|F32)/i.exec(n || ''); return m ? m[1].toUpperCase() : ''; };
+const quantOk = q => /^(Q[4568]_K_P|Q[238]_K_XL|Q[2456]_K_L|MXFP4(?:_MOE)?|Q8_0|Q4_0|Q2_K|IQ1_[SM]|IQ2_(XXS|XS|[SM])|IQ3_(XXS|XS|[SM])|Q3_K(_[SML])?|Q4_K(_[SM])?|Q5_K(_[SM])?|Q6_K|IQ4_(XS|NL)|F16|BF16|F32)$/.test(q);      // 1.0.0 1-6c — IQ4_XS(CUDA 먼저). 0.12.0 12-3d-1 — F16 · BF16 · F32
 const hfName = id => String(id).split('/').pop().replace(/[-_.]?GGUF$/i, '');
 // 2026-10-24 구조 개선 — 엔진이 받는 구조(/api/state 의 engine.archs — 서버 --구조들), 없으면(엔진을 띄우지 못함) 옛 목록
 const engArchs = () => (S.st && S.st.engine && Array.isArray(S.st.engine.archs)) ? S.st.engine.archs : null;
@@ -4938,6 +4940,10 @@ const fdArch = m => (m && m.gguf && m.gguf.architecture) || '';
 // 엔진의 목록이 없으면(엔진을 띄우지 못함 · 옛 엔진) 예전 규칙 — CUDA 만 도는 구조(Qwen3.5 · MoE · Gemma 4)는 Q8_0 · k-양자화 셋
 const quantFamily = q => q === 'IQ2_M' ? 'IQ2_S' : q === 'IQ3_XS' ? 'IQ3_XXS' : /^IQ3_[SM]$/.test(q) ? 'IQ3_S' : /^Q3_K(_[SML]|_XL)?$/.test(q) ? 'Q3_K' : /^Q[456]_K(_[SMPL])?$/.test(q) ? 'K' : /^(F16|BF16|F32)$/.test(q) ? 'W16' : q;
 const quantOkFor = (q, a, m) => {
+  // GPT-OSS의 Q4_K_M은 K만 쓰는 파일이 아니다. Q5_0 · Q8_0과 MXFP4 전문가를 머리에서 확인한다.
+  if (a === 'gpt-oss') return ['MXFP4', 'Q4_K_M', 'Q8_0'].includes(q) &&
+    !!engArchs()?.find(x => x.name === a)?.quants?.includes(q);
+  if (q === 'MXFP4') return false;
   // Q4_1 투영은 Phi-4 Mini의 공유 Q6_K 표 또는 14B의 별도 Q6_K 출력을 머리에서 확인한다.
   if (q === 'Q4_1') return a === 'phi3' && (!m?.gguf?.total || inRange(m.gguf.total, [[3.5e9, 4.1e9], [13e9, 16e9]])) &&
     !!engArchs()?.find(x => x.name === a)?.quants?.includes(q);
@@ -5029,6 +5035,7 @@ function fdSupport(m) {
   if (a === 'clip' && files.length) return { k: 'check', t: T('확인 필요'), why: T('Hugging Face가 이 저장소의 구조를 투영기(mmproj) 파일로 읽었습니다. 모델 파일은 받기 전에 앞부분을 받아 실행되는지 확인합니다.') };
   if (!archOk(a)) return { k: 'arch', t: T`${a} · 미지원 구조` };
   if (fdNonChat(m)) return { k: 'task', t: T('대화용 모델 아님'), why: T('이미지 생성용 텍스트 인코더 · 임베딩 · 음성처럼 채팅에 쓰는 모델이 아닙니다.') };
+  if (a === 'gpt-oss' && p && !inRange(p, [[20e9, 22e9]])) return { k: 'size', t: T('크기 미지원'), why: T('GPT-OSS는 20B 파일의 구성을 확인합니다.') };
   // E2B · E4B 외의 작은 Gemma 4는 파일 머리에서 확인한다.
   if (a === 'gemma4' && p) {
     if (p < 10e9 && !fdG4E(m)) return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 4 크기(E2B · E4B · 12B · 26B-A4B · 31B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
@@ -5062,7 +5069,7 @@ function fdSupport(m) {
     if (!okf.some(f => !fdUD(f))) return { k: 'check', t: T('확인 필요'), why: T('unsloth의 UD 파일은 이름의 형식 안에 다른 형식이 섞여 있을 수 있어, 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
   // Granite의 네 배율과 공유 낱말표, LFM2·3의 합성곱과 KV 배열, Gemma 2의 두 소프트캡, phi3의 RoPE 변형과 exaone4의 이동 창 · 공유 출력은 파일 머리까지 본다.
-  if (a === 'phi3' || a === 'exaone4' || a === 'gemma2' || a === 'lfm2' || a === 'lfm3' || a === 'granite') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
+  if (a === 'phi3' || a === 'exaone4' || a === 'gemma2' || a === 'lfm2' || a === 'lfm3' || a === 'granite' || a === 'gpt-oss') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
   if (a === 'gemma3' && !(inRange(p, G3OK) || fdSmallG3(m))) {
     return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }

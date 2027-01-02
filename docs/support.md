@@ -1,12 +1,12 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.7 2027-01-02 v0.23.0 2026-11-10 812f53c3396c8de9 -->
-<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.8 2027-01-02 v0.23.0 2026-11-10 4c603d5ed4df6bb5 -->
+<p><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
 This page lists, in tables, **which environments** (OS and GPU) GeulPU runs on and **which model architectures, weight formats and
-model files** it runs there. These tables cover v1.0.7. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
+model files** it runs there. These tables cover v1.0.8. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
 each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](../앱/data/models.json)) and the check records
 ([문서/0.26.0.md](../문서/0.26.0.md), [문서/0.25.0.md](../문서/0.25.0.md), [문서/0.24.0.md](../문서/0.24.0.md) and others).
 
@@ -15,6 +15,23 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### v1.0.8 · GPT-OSS 20B
+
+We tested CUDA exact mode on a single 16 GB V100.
+
+| File | Main matrices | Experts | Generation and KV cache | Chat |
+|:--|:--|:--|:--|:--|
+| [ggml-org MXFP4](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf) | Q8_0 | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
+| [Unsloth Q8_0](https://huggingface.co/unsloth/gpt-oss-20b-GGUF/blob/d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4/gpt-oss-20b-Q8_0.gguf) | Q8_0 | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
+| [Unsloth Q4_K_M](https://huggingface.co/unsloth/gpt-oss-20b-GGUF/blob/d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4/gpt-oss-20b-Q4_K_M.gguf) | Q5_0 · Q8_0 · Q4_K | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
+
+The table uses the file names from each publisher. The app identifies both ggml-org MXFP4 and Unsloth Q8_0 as `MXFP4_MOE`.
+
+Each file matched its independent CPU reference bit for bit across 24 rows of 201,088 logits.
+All 32 experts per layer fit in GPU memory with one slot and a 1,024-token context.
+Both standard and streaming responses separate the final answer from analysis.
+Tool calls and the 120B model remain unverified.
 
 ### v1.0.7 · LiquidAI LFM3 1.7B
 
@@ -97,6 +114,7 @@ the file is executed as it is).
 | `phi3` | Phi-3 Mini 4K · Phi-3.5 Mini · Phi-4 Mini · Phi-4 14B | Verified files below | ✓ | — | — | exact | — | — | — | — |
 | `exaone4` | EXAONE 4.0 1.2B · 32B | Verified files below | ✓ | — | — | exact | — | — | — | — |
 | `gemma4` | Gemma 4 E2B · E4B · 12B · 26B-A4B · 31B | Q8_0 · K · selected BF16 and mixed files ⁴ | ✓ | — | — | exact | — | — | — | ✓ |
+| `gpt-oss` | GPT-OSS 20B | ggml-org MXFP4 · Unsloth Q8_0 / Q4_K_M | ✓ | — | — | exact | — | — | — | — |
 | `lfm3` | LiquidAI LFM3 1.7B | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
 | `granite` | IBM Granite 3.3 Instruct 2B · 8B | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
 | `lfm2` | LFM2 · LFM2.5 (dense text) | Q4_K_M · Q8_0 | ✓ | — | — | exact | — | — | — | — |
@@ -239,14 +257,16 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 
 ## 3. Weight formats — per environment
 
+A checkmark means the backend can handle this format in at least one model. See section 2 for each model’s supported backends. For example, GPT-OSS 20B Q8_0 and Q4_K_M require CUDA exact mode.
+
 | Format | CUDA | Vulkan (48 KB or more) | Vulkan 32 KB | Architectures |
 |---|---|---|---|---|
-| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `lfm3` · `granite` · `lfm2` · `gemma2` · `gemma3` · `inkling2_loop` · `qwen3moe` · `phi3` · `exaone4` |
+| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `gpt-oss` · `lfm3` · `granite` · `lfm2` · `gemma2` · `gemma3` · `inkling2_loop` · `qwen3moe` · `phi3` · `exaone4` |
 | Q4_0 (files whose tensors are all Q4_0) | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` |
-| k-quants — Q4_K_M · Q5_K_M · Q6_K (files mixing Q4_K · Q5_K · Q6_K) | ✓ | ✓ | ✓ ¹ | all |
+| k-quants — Q4_K_M · Q5_K_M · Q6_K (files mixing Q4_K · Q5_K · Q6_K) | ✓ | ✓ | ✓ ¹ | See section 2 for each model. For GPT-OSS 20B, only Unsloth Q4_K_M. |
 | IQ4_XS | ✓ | — | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe`. Also `qwen3moe` experts in v1.0.1. |
 | F16 · BF16 · F32 (unquantized files — converted at load to the precision contract's 16-bit block format) | ✓ | ✓ | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
-| Q5_0 | ✓ | — | — | Some `deepseek2` per-head matrices, `gemma4` 26B-A4B down projections and `inkling2_loop` experts. Also mixed Gemma 3 and Qwen2.5 0.5B files in v1.0.1. |
+| Q5_0 | ✓ | — | — | GPT-OSS 20B Q4_K_M embeddings and selected projections. Some `deepseek2` per-head matrices, `gemma4` 26B-A4B down projections and `inkling2_loop` experts. Also mixed Gemma 3 and Qwen2.5 0.5B files in v1.0.1. |
 | Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 | ✓ | — | — | Only the combinations listed in section 2. Check the embeddings, output head and layer formats for each file. |
 | Split GGUF (`-00001-of-…`) | merge into one file with llama.cpp's `llama-gguf-split --merge`, then as above | | | |
 
@@ -348,9 +368,9 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | `gemma3` | 1B IQ4_XS | Only a synthetic header has been checked. |
 | Image and audio input | vision and audio parts of multimodal models | text only |
 
-**v1.0.7** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
+**v1.0.8** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
 
-Vulkan remains unavailable in the release for `qwen35`, `qwen35moe`, `gemma4`, `lfm3`, `granite`, `lfm2`, `gemma2`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`.
+Vulkan remains unavailable in the release for `qwen35`, `qwen35moe`, `gemma4`, `gpt-oss`, `lfm3`, `granite`, `lfm2`, `gemma2`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`.
 Fast mode remains unavailable for these architectures except `qwen35`. The newer architectures also lack speculative decoding and the prompt cache.
 
 `deepseek2` decoding is still slower than llama.cpp's fastest configuration (about 0.6–0.85 times; long prompts are processed

@@ -4,8 +4,6 @@
 import ctypes
 import os
 
-import numpy as np
-
 c_u64, c_i64, c_uint = ctypes.c_uint64, ctypes.c_int64, ctypes.c_uint
 
 
@@ -61,6 +59,7 @@ class 드라이버:
         self.할당들, self.모듈들 = [], []
 
     def 올리기(self, dptr, arr):
+        import numpy as np
         arr = np.ascontiguousarray(arr)
         self.확인(self.cu.cuMemcpyHtoD_v2(dptr, arr.ctypes.data, arr.nbytes))
 

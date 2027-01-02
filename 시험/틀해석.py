@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """0.12.0 12-G1 — jinja 템플릿 해석기(엔진/진해석.gl — 엔진/시험_틀해석.gl)를 jinja2 와 견준다(GPU 없이). jinja2 의 환경은 transformers 가
 채팅 템플릿에 쓰는 것과 같다 — ImmutableSandboxedEnvironment(trim_blocks · lstrip_blocks · loopcontrols · generation 태그), tojson =
-json.dumps(ensure_ascii=False, …), 전역 raise_exception. Granite의 strftime_now는 고정 날짜나 요청에서 지정한 글을 쓴다.
+json.dumps(ensure_ascii=False, …), 전역 raise_exception. Granite와 GPT-OSS의 strftime_now는 고정 날짜나 요청에서 지정한 글을 쓴다.
 
   python 시험/틀해석.py <시험_틀해석 실행 파일> [--틀 파일 …] [--hf 개수] [--보기]
 
@@ -56,17 +56,19 @@ def 참조그리기(env, 틀, 맥락들):
     """[(id, 맥락)] → {id: 글 | {"error": 까닭}}"""
     out = {}
     try:
-        if "<|start_of_role|>" in 틀 and "strftime_now(" in 틀:
+        숫자날짜 = "<|start_of_role|>" not in 틀 and "<|start|>" in 틀 and "<|channel|>" in 틀
+        if ("<|start_of_role|>" in 틀 or 숫자날짜) and "strftime_now(" in 틀:
             import jinja2
             env = env.overlay()
             env.globals = env.globals.copy()
 
             @jinja2.pass_context
             def 날짜(ctx, format):
-                if format != "%B %d, %Y":
+                if format != ("%Y-%m-%d" if 숫자날짜 else "%B %d, %Y"):
                     raise ValueError(format)
                 값 = ctx.get("date_string", "26 Jul 2024")
-                return "July 26, 2024" if 값 == "26 Jul 2024" else 값
+                기본 = "2024-07-26" if 숫자날짜 else "July 26, 2024"
+                return 기본 if 값 == "26 Jul 2024" else 값
 
             env.globals["strftime_now"] = 날짜
         t = env.from_string(틀)
@@ -137,6 +139,9 @@ def 견주기(이름, 참조, 글, 보기):
     ("Granite-날짜", "<|start_of_role|>{{ strftime_now('%B %d, %Y') }}",
      [{}, {"date_string": "26 Jul 2024"}, {"date_string": "February 01, 2030"}]),
     ("Granite-형식", "<|start_of_role|>{{ strftime_now('%X') }}", [사람]),
+    ("GPT-OSS-날짜", "<|start|>system<|channel|>{{ strftime_now('%Y-%m-%d') }}",
+     [{}, {"date_string": "26 Jul 2024"}, {"date_string": "2026-10-04"}]),
+    ("GPT-OSS-형식", "<|start|><|channel|>{{ strftime_now('%B %d, %Y') }}", [사람]),
     ("다른틀-날짜", "{{ strftime_now is defined }}", [사람]),
     ("미지정-포함", "{{ 'citations' in controls }}|{{ 'citations' not in controls }}", [사람]),
     ("없음-포함", "{{ 'citations' in none }}", [사람]),
