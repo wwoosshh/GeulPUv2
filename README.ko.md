@@ -14,7 +14,7 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.7.0 2026-10-20 7c6c5c48cb5ceca3 -->
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.7.0 2026-10-20 7d85f2429b470280 -->
 <p align="center"><sub>문서 기준 <b>v1.0.4+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
@@ -102,7 +102,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | Model · 모델 | GGUF | Verification · 검증 |
 |:--|:--|:--|
 | LFM2 350M | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
-| LFM2 700M | Q4_K_M | V100 · 16 layers · 실파일 16층 · CPU ✓ |
+| LFM2 700M | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 
 [검증 기록](문서/모델지원작업.md) · v1.0.4 이후의 변경입니다. 답은 반복됐지만 일부 파일에서 덧셈에 틀렸습니다.
 
