@@ -30,8 +30,8 @@ The baseline is the app version at the last content edit. First seen refers to t
 | [문서/파이썬API.md](../문서/파이썬API.md) | v1.0.0+dev | 2027-01-01 | v0.21.0 · 2026-11-05 | 이전 · Older |
 | [docs/development.md](development.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 이전 · Older |
 | [문서/개발.md](../문서/개발.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 이전 · Older |
-| [계약/contract.md](../계약/contract.md) | v1.0.4 | 2027-01-02 | v0.5.0 · 2026-10-18 | 현재 · Current |
-| [계약/계약.md](../계약/계약.md) | v1.0.4 | 2027-01-02 | v0.5.0 · 2026-10-18 | 현재 · Current |
+| [계약/contract.md](../계약/contract.md) | v1.0.4+dev | 2027-01-02 | v0.5.0 · 2026-10-18 | 개발 · Dev |
+| [계약/계약.md](../계약/계약.md) | v1.0.4+dev | 2027-01-02 | v0.5.0 · 2026-10-18 | 개발 · Dev |
 | [docs/versioning.md](versioning.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 이전 · Older |
 | [문서/버전규칙.md](../문서/버전규칙.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 이전 · Older |
 
