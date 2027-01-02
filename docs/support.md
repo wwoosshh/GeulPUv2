@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.23.0 2026-11-10 220f6a47ec4a96f9 -->
+<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.23.0 2026-11-10 1ad45b80e5dff85c -->
 <p><sub>Doc version <b>v1.0.5+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -24,6 +24,7 @@ The following files were tested on the development branch. They are not included
 |:--|:--|:--|
 | 2B | Q4_K_M | All 40 layers · CPU logits match · repeated chat |
 | 2B | Q8_0 | All 40 layers · CPU logits match · repeated chat |
+| 8B | Q4_K_M | All 40 layers · CPU logits match · repeated chat |
 
 For each file, generation and KV cache checks passed on a 16 GB V100. All 1,179,816 logits matched the CPU reference bit for bit. Each of three questions about France’s capital, arithmetic and a greeting produced the same reply twice and ended with `stop`.
 The template uses `July 26, 2024` by default. Set `chat_template_kwargs.date_string` to supply a different date. Fast mode and Vulkan are unsupported.
