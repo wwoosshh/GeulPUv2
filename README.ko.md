@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.1 2027-01-02 v0.7.0 2026-10-20 e589a924aca881e8 -->
-<p align="center"><sub>문서 기준 <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.1+dev 2027-01-02 v0.7.0 2026-10-20 a25cba1676b7c5aa -->
+<p align="center"><sub>문서 기준 <b>v1.0.1+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -93,6 +93,14 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **K**는 Q4_K_M · Q5_K_M · Q6_K 계열, **FP**는 F16 · BF16 · F32입니다. **—**는 미지원입니다.
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
+
+### 개발판 · CUDA 정밀 모드
+
+이 파일은 개발판에서 사용할 수 있습니다. v1.0.1에는 포함되지 않습니다.
+
+| Model · 모델 | GGUF | CUDA |
+|:--|:--|:--|
+| [Ingot-II Affine 9B](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814) | Q2_K → IQ3_S · IQ3_XXS · IQ4_XS · Q6_K · Q8_0 → IQ4_XS | V100 |
 
 ### v1.0.1 추가 지원 · CUDA 정밀 모드
 

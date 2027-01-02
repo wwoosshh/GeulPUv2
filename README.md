@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.1 2027-01-02 v0.5.0 2026-10-18 2fadd45146543346 -->
-<p align="center"><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.1+dev 2027-01-02 v0.5.0 2026-10-18 a092faa9f12719b8 -->
+<p align="center"><sub>Doc version <b>v1.0.1+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -93,6 +93,14 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Development build · CUDA exact mode
+
+This file requires a development build after v1.0.1.
+
+| Model · 모델 | GGUF | CUDA |
+|:--|:--|:--|
+| [Ingot-II Affine 9B](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814) | Q2_K → IQ3_S · IQ3_XXS · IQ4_XS · Q6_K · Q8_0 → IQ4_XS | V100 |
 
 ### Added in v1.0.1 · CUDA exact mode
 

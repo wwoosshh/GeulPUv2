@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.1 2027-01-02 v0.23.0 2026-11-10 4afee074c96f0ba2 -->
-<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.1+dev 2027-01-02 v0.23.0 2026-11-10 b8f328f2295f2388 -->
+<p><sub>Doc version <b>v1.0.1+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -153,6 +153,8 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 > **Qwen3 MoE · v1.0.1**　`qwen3moe` accepts K quants, IQ4_XS and Q8_0 in CUDA exact mode. Full 48-layer Q4_K_M files for Qwen3-30B-A3B and Qwen3-Coder-30B-A3B-Instruct passed generation and repeated chat tests on an H100.
 > The 48-layer 30B-A3B IQ4_XS, Q5_K_M, Q6_K and Q8_0 files also passed generation and repeated chat on an H100. Expert gate and up formats must match. Vulkan is unsupported. [Architecture notes in Korean](../구조/qwen3moe/기록.md)
 
+> **Development build · [Ingot-II Affine 9B](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814)**　CUDA exact mode supports the Q2_K embedding and separate IQ4_XS output, with IQ3_S, IQ3_XXS, IQ4_XS, Q6_K and Q8_0 projections. A V100 passed all 32 layers and repeated chat. All 5,959,680 logits matched the CPU reference bit for bit. This test covers Ingot-II only. Ingot-I and III use IQ3_XXS for both input and output.
+>
 > **Qwen3.5 · v1.0.1**　The bartowski 0.8B Q4_K_L and Q5_K_L files and the 2B Q4_K_L file share a Q8_0 matrix between embeddings and output. All three passed 24-layer tests on a V100.
 >
 > **Qwen3.5 and Qwen3.6 35B-A3B · v1.0.1**　The bartowski Q4_K_L, Q5_K_L and Q6_K_L files for both models passed all 40 layers on an H100 and matched the CPU reference. All six use separate Q8_0 embeddings and output weights. Both models also passed with Unsloth UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL, UD-Q3_K_XL, UD-Q2_K_XL, UD-IQ2_M and UD-IQ2_XXS.
