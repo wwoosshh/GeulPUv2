@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 b9dcde46774de28b -->
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 54bde0c82bf62d75 -->
 <p align="center"><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -101,9 +101,9 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 
 | Model · 모델 | GGUF | Verification · 검증 |
 |:--|:--|:--|
-| LFM2 350M | Q4_K_M | V100 · 16 layers · 실파일 16층 · CPU ✓ |
+| LFM2 350M | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 
-[Verification log](문서/모델지원작업.md) · This change comes after v1.0.4. Chat replies were reproducible, including an incorrect answer to the addition question.
+[Verification log](문서/모델지원작업.md) · This change comes after v1.0.4. Replies repeated consistently, including incorrect arithmetic in some files.
 
 ### Added in v1.0.4 · CUDA exact mode
 
