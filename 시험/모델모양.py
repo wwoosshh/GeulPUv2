@@ -1493,6 +1493,67 @@ def 젬마4전문가시험(서버, 자료):
     return 수
 
 
+def Granite시험(서버, 자료):
+    """공유 낱말표, 끝 층의 형식, 일반 RoPE와 네 배율을 두 크기에서 확인한다."""
+    수 = 0
+    경로 = os.path.join(자료, "granite.gguf")
+    for D, F in [(2048, 8192), (4096, 12800)]:
+        h, V, L = D // 32, 49159, 40
+        기본 = {"embedding_length": D, "feed_forward_length": F, "block_count": L, "attention.head_count": 32,
+              "attention.head_count_kv": 8, "context_length": 131072, "vocab_size": V, "rope.dimension_count": h,
+              "attention.layer_norm_rms_epsilon": 1e-5, "rope.freq_base": 1e7, "embedding_scale": 12.0,
+              "logit_scale": float(h // 8), "residual_scale": 0.22, "attention.scale": 1.0 / h}
+        변형 = {"embedding_scale": 1.0, "logit_scale": 1.0, "residual_scale": 1.0, "attention.scale": h ** -0.5,
+              "attention.layer_norm_rms_epsilon": 1e-6, "attention.head_count": 16, "attention.head_count_kv": 4,
+              "attention.value_length": h // 2, "attention.key_length": h // 2, "rope.dimension_count": h // 2,
+              "rope.freq_base": 1e6, "rope.scaling.type": "linear", "attention.sliding_window": 512, "expert_count": 4,
+              "feed_forward_length": F + 256, "vocab_size": V + 1, "context_length": 8192, "block_count": 41}
+        for 경우 in ("K", "Q8_0", *변형, "배율없음", "분리", "표", "정규화", "혼합", "마지막", "잘못된폭", "전문가", "Q8혼합"):
+            설정 = 기본.copy()
+            if 경우 in 변형:
+                설정[경우] = 변형[경우]
+            if 경우 == "배율없음":
+                del 설정["attention.scale"]
+            메타 = [("general.architecture", "granite"), ("tokenizer.ggml.model", "gpt2"), ("tokenizer.ggml.pre", "refact")]
+            메타.extend(("granite." + k, x) for k, x in 설정.items())
+            t, v = (8, 8) if 경우 in ("Q8_0", "Q8혼합") else (12, 14)
+            텐서 = [("token_embd.weight", [D, V], t if 경우 == "표" else v), ("output_norm.weight", [D], 0)]
+            if 경우 == "분리":
+                텐서.append(("output.weight", [D, V], v))
+            for l in range(L):
+                행렬 = [("attn_norm", [D], 0), ("ffn_norm", [D], 8 if 경우 == "정규화" else 0),
+                      ("attn_q", [D, D], v if 경우 == "혼합" else t), ("attn_k", [D, 8 * h], t),
+                      ("attn_v", [D, 8 * h], v if l % 2 else t), ("attn_output", [D, D], t),
+                      ("ffn_gate", [D, F], t), ("ffn_up", [D, F], t), ("ffn_down", [F, D], v if l % 2 else t)]
+                if l == L - 1:
+                    if 경우 in ("마지막", "Q8혼합"):
+                        행렬[-1] = ("ffn_down", [F, D], 14 if t == 8 else 8)
+                    if 경우 == "잘못된폭":
+                        행렬[-1] = ("ffn_down", [F, D // 2], v)
+                    if 경우 == "전문가":
+                        행렬[-1] = ("ffn_down", [F, D, 2], v)
+                텐서.extend((f"blk.{l}.{이름}.weight", 모양, 형식) for 이름, 모양, 형식 in 행렬)
+            with open(경로, "wb") as f:
+                f.write(머리텐서(메타, 텐서))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            통과 = 경우 in ("K", "Q8_0")
+            맞음 = r.returncode == (0 if 통과 else 1)
+            if 맞음 and 통과:
+                m = json.loads(r.stdout)
+                판 = "Q8" if t == 8 else "K"
+                꼬리 = "_h64" if h == 64 else ""
+                맞음 = (m["arch"] == "granite" and m["module"] == f"granite{판}_{D}x32x8x{F}x{V}{꼬리}"
+                      and m["gen"] == ["granite큰", 경우, str(D), "32", "8", str(F), str(V)]
+                      and m["gen_opts"] == (["--헤드", "64", "--RoPE", "64"] if h == 64 else [])
+                      and m["vulkan_reason"] and m["exact_only"] and not m["kv8_ok"]
+                      and not m["speculative_ok"] and not m["tokenizer_reason"])
+            if not 맞음:
+                raise SystemExit(f"Granite 너비 {D} {경우} 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf8', 'replace')}")
+            수 += 1
+    print(f"통과  Granite 3.3 — 2B · 8B의 K · Q8_0과 잘못된 머리 {수}가지")
+    return 수
+
+
 def LFM2시험(서버, 자료):
     """실제 층 배치와 같은 머리로 합성곱과 어텐션의 자리, 입출력 공유, 끝 층까지 검사한다."""
     수 = 0
@@ -1682,9 +1743,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + Granite시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "granite" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

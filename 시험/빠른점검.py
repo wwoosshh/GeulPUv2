@@ -202,6 +202,9 @@ def 계약자체(출력):
     rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "참조lfm2시험.py")],
                     os.path.join(출력, "참조lfm2시험.txt"))
     알림("lfm2 CPU 참조", rc == 0, 꼬리)
+    rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "granite참조시험.py")],
+                    os.path.join(출력, "granite참조시험.txt"))
+    알림("granite CPU 참조", rc == 0, 꼬리)
     rc, 꼬리 = 돌리기([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "시험", "전문가참조시험.py")],
                     os.path.join(출력, "전문가참조시험.txt"))
     알림("전문가별 가중치와 행렬곱 CPU 참조", rc == 0, 꼬리)

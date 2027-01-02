@@ -186,6 +186,12 @@ def 참조들(gguf, 경우, 생각끔):
     env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=[loopcontrols, 생성블록])
     env.filters["tojson"] = tojson
     env.globals["raise_exception"] = raise_exception
+    if "<|start_of_role|>" in 틀글 and "strftime_now(" in 틀글:
+        def 날짜(꼴):
+            if 꼴 != "%B %d, %Y":
+                raise ValueError(꼴)
+            return "July 26, 2024"
+        env.globals["strftime_now"] = 날짜
     틀 = env.from_string(틀글)
     기본 = dict(add_generation_prompt=True, bos_token=bos, eos_token=eos, date_string="26 Jul 2024")
     try:

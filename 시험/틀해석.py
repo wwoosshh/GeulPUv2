@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """0.12.0 12-G1 — jinja 템플릿 해석기(엔진/진해석.gl — 엔진/시험_틀해석.gl)를 jinja2 와 견준다(GPU 없이). jinja2 의 환경은 transformers 가
 채팅 템플릿에 쓰는 것과 같다 — ImmutableSandboxedEnvironment(trim_blocks · lstrip_blocks · loopcontrols · generation 태그), tojson =
-json.dumps(ensure_ascii=False, …), 전역 raise_exception. strftime_now 는 두지 않는다(GeulPU 는 같은 요청이 같은 토큰이 되게 날짜를
-고정한다 — 맥락의 date_string).
+json.dumps(ensure_ascii=False, …), 전역 raise_exception. Granite의 strftime_now는 고정 날짜나 요청에서 지정한 글을 쓴다.
 
   python 시험/틀해석.py <시험_틀해석 실행 파일> [--틀 파일 …] [--hf 개수] [--보기]
 
@@ -57,6 +56,19 @@ def 참조그리기(env, 틀, 맥락들):
     """[(id, 맥락)] → {id: 글 | {"error": 까닭}}"""
     out = {}
     try:
+        if "<|start_of_role|>" in 틀 and "strftime_now(" in 틀:
+            import jinja2
+            env = env.overlay()
+            env.globals = env.globals.copy()
+
+            @jinja2.pass_context
+            def 날짜(ctx, format):
+                if format != "%B %d, %Y":
+                    raise ValueError(format)
+                값 = ctx.get("date_string", "26 Jul 2024")
+                return "July 26, 2024" if 값 == "26 Jul 2024" else 값
+
+            env.globals["strftime_now"] = 날짜
         t = env.from_string(틀)
     except Exception as e:                       # noqa: BLE001 — 템플릿 문법 오류도 '오류'로 견준다
         return {i: {"error": f"{type(e).__name__}: {e}"} for i, _ in 맥락들}
@@ -122,6 +134,12 @@ def 견주기(이름, 참조, 글, 보기):
     ("공백-기본", "A\n{% if true %}\n  B\n{% endif %}\nC\n", [사람]),
     ("공백-빼기", "A  {%- if true -%}  B  {%- endif -%}  C", [사람]),
     ("공백-더하기", "A\n    {%+ if true %}B{% endif +%}\nC", [사람]),
+    ("Granite-날짜", "<|start_of_role|>{{ strftime_now('%B %d, %Y') }}",
+     [{}, {"date_string": "26 Jul 2024"}, {"date_string": "February 01, 2030"}]),
+    ("Granite-형식", "<|start_of_role|>{{ strftime_now('%X') }}", [사람]),
+    ("다른틀-날짜", "{{ strftime_now is defined }}", [사람]),
+    ("미지정-포함", "{{ 'citations' in controls }}|{{ 'citations' not in controls }}", [사람]),
+    ("없음-포함", "{{ 'citations' in none }}", [사람]),
     ("공백-줄앞", "x\n    {% for t in tags %}\n    [{{ t }}]\n    {% endfor %}\ny", [사람]),
     ("공백-같은줄", "a {% if true %} b {% endif %} c", [사람]),
     ("공백-변수빼기", "a  {{- name -}}  b\n{{ age }}\n", [사람]),
@@ -348,7 +366,7 @@ def main():
     묶음 = []
     if not 틀파일들 and not hf:
         for 이름, 틀, cs in 기능:
-            묶음.append((이름, 틀, [("0", c) for c in cs]))
+            묶음.append((이름, 틀, [(str(i), c) for i, c in enumerate(cs)]))
     for p in 틀파일들:
         틀, bos, eos = 파일템플릿(p)
         if 틀:

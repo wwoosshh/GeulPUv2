@@ -1,13 +1,20 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.5 2027-01-02 v0.7.0 2026-10-20 e691921bf79f697c -->
-<p><sub>Doc version <b>v1.0.5</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.6 2027-01-02 v0.7.0 2026-10-20 113a772e82a98a10 -->
+<p><sub>Doc version <b>v1.0.6</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.6 — IBM Granite 3.3 Instruct (2027-01-02)
+
+### Added
+
+- **Granite 3.3 Instruct 2B and 8B** now run in CUDA exact mode with Q4_K_M and Q8_0 GGUF files. All 40 layers ran on a 16 GB V100 for each of the four files. All 4,719,264 logits matched the CPU reference bit for bit. Each of three prompts produced the same reply twice on each file. See [per-file results](docs/support.md).
+- Granite's default chat template uses a fixed date for reproducible prompts. Set `chat_template_kwargs.date_string` to provide your own date text.
 
 ## 1.0.5 — LFM2 and LFM2.5 (2027-01-02)
 

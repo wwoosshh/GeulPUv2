@@ -351,6 +351,11 @@ EXE = ".exe" if os.name == "nt" else ""
      "qwen2큰 Q4_0 1536 12 2 8960 151936 --K낱말 --Q41down"),
     ("ll-Q41down", "Llama-3.2-1B-Instruct-Q4_0.gguf", "llamaQ4_2048x32x8x8192x128256_h64_K_Q41down",
      "llama큰 Q4_0 2048 32 8 8192 128256 --헤드 64 --RoPE 64 --K낱말 --Q41down"),
+    *[(f"granite-3.3-{크기}-{양자화}", f"granite-3.3-{크기}-instruct-{양자화}.gguf",
+       f"granite{판}_{D}x32x8x{F}x49159" + ("_h64" if D == 2048 else ""),
+       f"granite큰 {형식} {D} 32 8 {F} 49159" + (" --헤드 64 --RoPE 64" if D == 2048 else ""))
+      for 크기, D, F in (("2b", 2048, 8192), ("8b", 4096, 12800))
+      for 양자화, 판, 형식 in (("Q4_K_M", "K", "K"), ("Q8_0", "Q8", "Q8_0"))],
     # LFM2와 LFM2.5의 같은 크기는 생성 모듈을 공유하되 원본마다 회귀 결과를 남긴다.
     *[(f"{이름}-{양자화}", f"{이름}-{양자화}.gguf", f"lfm2{판}_{D}x{D//64}x8x{F}x{V}_h64",
        f"lfm2큰 {형식} {D} {D//64} 8 {F} {V} --헤드 64 --RoPE 64")
