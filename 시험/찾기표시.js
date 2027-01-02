@@ -180,6 +180,8 @@ for (const [architecture, q, want] of [
   ['qwen35moe', 'UD-IQ3_S', 'check'], ['qwen35moe', 'UD-IQ3_XXS', 'check'],
   ['qwen35moe', 'IQ2_S', 'quant'], ['qwen35moe', 'IQ3_M', 'quant'], ['qwen35', 'UD-IQ4_NL', 'quant'],
   ['qwen35moe', 'MXFP4_MOE', 'check'], ['qwen35moe', 'IQ4_XS', 'check'], ['qwen35', 'MXFP4_MOE', 'quant'],
+  // Saluki는 파일 이름만으로 층별 형식을 알 수 없다. 받기 전에 머리로 판정한다.
+  ['qwen35', 'IQ2-mix', 'check'], ['qwen35', 'IQ2-mix-MTP', 'check'], ['qwen35', 'IQ2-mix-MTP-abliterated', 'check'],
   ['qwen35', 'Q4_K_L', 'check'], ['qwen35', 'Q5_K_L', 'check'], ['qwen35moe', 'Q6_K_L', 'check'],
   ['qwen3moe', 'Q4_K_L', 'quant'], ['qwen3', 'Q5_K_L', 'quant'],
   ['qwen35moe', 'Q5_K_P', 'check'], ['qwen35moe', 'Q6_K_P', 'check'], ['qwen35moe', 'Q8_K_P', 'check'],
