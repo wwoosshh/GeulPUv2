@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.23.0 2026-11-10 da33335658aeea8f -->
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.23.0 2026-11-10 bf53ce35ba6fa8fe -->
 <p><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -20,7 +20,7 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 
 The development build after v1.0.4 ran all layers and repeated chats on a 16 GB V100 in CUDA exact mode.
 Counts show how many logits per file matched the CPU reference bit for bit. Both LFM2 350M files
-answered 2 to the question 2 + 2. [Chat results by file](../문서/모델지원작업.md)
+and LiquidAI’s LFM2.5 1.2B Instruct Q8_0 answered 2 to the question 2 + 2. [Chat results by file](../문서/모델지원작업.md)
 
 | Model | GGUF | Layers | Matching logits |
 |:--|:--|--:|--:|
@@ -28,7 +28,7 @@ answered 2 to the question 2 + 2. [Chat results by file](../문서/모델지원�
 | LFM2 700M | Q4_K_M · Q8_0 | 16 | 1,572,864 |
 | LFM2 1.2B | Q4_K_M · Q8_0 | 16 | 1,572,864 |
 | LFM2.5 350M | Q4_K_M · Q8_0 | 16 | 1,572,864 |
-| LFM2.5 1.2B Instruct · LiquidAI | Q4_K_M | 16 | 1,572,864 |
+| LFM2.5 1.2B Instruct · LiquidAI | Q4_K_M · Q8_0 | 16 | 1,572,864 |
 
 ## 1. Environments — OS and GPU backend
 

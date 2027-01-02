@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 472de043ae184a15 -->
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 00d6ffe94325090a -->
 <p align="center"><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -105,9 +105,9 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | LFM2 700M | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 | LFM2 1.2B | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 | LFM2.5 350M | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
-| LFM2.5 1.2B Instruct · LiquidAI | Q4_K_M | V100 · 16 layers · 실파일 16층 · CPU ✓ |
+| LFM2.5 1.2B Instruct · LiquidAI | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 
-[Verification log](문서/모델지원작업.md) · This change comes after v1.0.4. Both LFM2 350M files answered 2 when asked for 2 + 2.
+[Verification log](문서/모델지원작업.md) · This change comes after v1.0.4. Both LFM2 350M files and LiquidAI’s LFM2.5 1.2B Instruct Q8_0 repeated an incorrect arithmetic answer.
 
 ### Added in v1.0.4 · CUDA exact mode
 
