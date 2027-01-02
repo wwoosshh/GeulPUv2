@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.7 2027-01-02 v0.5.0 2026-10-18 4a82201a76ef0a80 -->
-<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.5.0 2026-10-18 837d2b98fe77a0bc -->
+<p><sub>Doc version <b>v1.0.7+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -727,6 +727,22 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       Layers 2, 6, 10, 14, 18 and 22 use full causal attention, base 10⁶ and the divisors in `rope_freqs.weight`.
     - Merge the integer attention result into floats. Multiply all 128 channels of a head by its single sigmoid gate.
       Convert the result to integer form for the output projection.
+
+23. **GPT-OSS 20B** (development, `gpt-oss`). The [independent CPU reference](../시험/참조gptoss.py)
+    and [CUDA kernels](../커널/생성GPT.gl) use this order.
+
+    - Set RMSNorm ε to 10⁻⁵. Add each projection bias to Q, K and V. Rotate Q and K in pairs across the two halves
+      of each 64-dimensional head. Use a RoPE base of 150,000 and YaRN with original length 4,096 and factor 32
+      even for short contexts.
+    - The 64 query heads share eight KV heads. Even layers, numbered from zero, attend to the last 128 tokens
+      including the current token. Odd layers attend to the entire prefix. Initialize each head's running maximum
+      to its sink score, its denominator to one and its weighted sum to zero. Merge groups of 1,024 tokens in order.
+      Add the output projection bias before the residual.
+    - Add the router biases to all 32 scores. Select the four largest scores, breaking ties by lower expert index.
+      Subtract their maximum, exponentiate and divide by `(e0 + e2) + (e1 + e3)`.
+    - Each expert has separate MXFP4 gate, up and down projections. Add the bias indexed by the original expert ID
+      to each projection. Set `g = min(gate, 7)` and `u = clamp(up, −7, 7)`. Feed `(g × sigmoid(1.702 × g)) × (u + 1)`
+      into the down projection. Weight the four outputs by the router probabilities, sum them and add the residual.
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 
