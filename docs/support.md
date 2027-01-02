@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.23.0 2026-11-10 1b6a395a11000fc0 -->
+<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.23.0 2026-11-10 60b27190bd3316f7 -->
 <p><sub>Doc version <b>v1.0.7+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -24,6 +24,7 @@ This addition is pending release after v1.0.7. We tested CUDA exact mode on a si
 |:--|:--|:--|:--|:--|
 | [ggml-org MXFP4](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf) | Q8_0 | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
 | [Unsloth Q8_0](https://huggingface.co/unsloth/gpt-oss-20b-GGUF/blob/d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4/gpt-oss-20b-Q8_0.gguf) | Q8_0 | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
+| [Unsloth Q4_K_M](https://huggingface.co/unsloth/gpt-oss-20b-GGUF/blob/d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4/gpt-oss-20b-Q4_K_M.gguf) | Q5_0 · Q8_0 · Q4_K | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
 
 All 32 experts per layer fit in GPU memory with one slot and a 1,024-token context.
 Both standard and streaming responses separate the final answer from analysis.
