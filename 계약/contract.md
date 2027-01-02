@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.5.0 2026-10-18 05032a61ea8fb942 -->
-<p><sub>Doc version <b>v1.0.5+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.6 2027-01-02 v0.5.0 2026-10-18 b4d09016034f381c -->
+<p><sub>Doc version <b>v1.0.6</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -701,7 +701,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       the down projection, then add that result to the residual stream. After the last layer, apply `token_embd_norm`
       and project with the shared embedding weights to obtain logits.
 
-21. **Granite 3.3 Instruct** (development, 2B and 8B). The [CPU reference](../시험/참조granite.py)
+21. **Granite 3.3 Instruct** (v1.0.6, 2B and 8B). The [CPU reference](../시험/참조granite.py)
     and [scaling kernels](../커널/생성Granite.gl) apply the four scales in the
     [model definition](https://github.com/huggingface/transformers/blob/main/src/transformers/models/granite/modeling_granite.py) in this order.
 
