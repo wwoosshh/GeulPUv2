@@ -14,7 +14,7 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.7.0 2026-10-20 f7e303ca9b71ea48 -->
+<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.7.0 2026-10-20 d06cc7aeae9670a4 -->
 <p align="center"><sub>문서 기준 <b>v1.0.9+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
@@ -110,6 +110,7 @@ CUDA 정밀 모드에서 36층 생성과 반복 대화를 확인했습니다.
 | XHToken GGUF | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
 | Spark-X2.5 4B | Q4_K_M | — |
+| Spark-X2.6 4B | Q4_K_M | — |
 
 [파일별 검증과 제약](지원범위.md)
 

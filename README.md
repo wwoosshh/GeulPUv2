@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.5.0 2026-10-18 c455da3a2d986726 -->
+<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.5.0 2026-10-18 9af5dac5bae3c837 -->
 <p align="center"><sub>Doc version <b>v1.0.9+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -110,6 +110,7 @@ CUDA exact mode passed 36-layer generation and repeated chat.
 | XHToken GGUF | CUDA · V100 16 GB | Vulkan |
 |:--|:--|:--|
 | Spark-X2.5 4B | Q4_K_M | — |
+| Spark-X2.6 4B | Q4_K_M | — |
 
 [File checks and limits](docs/support.md)
 

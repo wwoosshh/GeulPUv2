@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.23.0 2026-11-10 3a6a35eb6f9e3dff -->
+<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.23.0 2026-11-10 44c90620e389c2a3 -->
 <p><sub>Doc version <b>v1.0.9+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -21,6 +21,7 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 | XHToken GGUF | Embedding and output | Head gate and attention output | Logits matching the CPU reference |
 |:--|:--|:--|--:|
 | [X2.5 4B Q4_K_M](https://huggingface.co/XHToken/Spark-X2.5-4B-GGUF/blob/54bbe6ab3cecc6e75d3890380dbd77e142b3627d/Spark-X2.5-4B-Q4_K_M.gguf) | Shared Q6_K | Q4_K · Q4_K | 3,145,728 / 3,145,728 |
+| [X2.6 4B Q4_K_M](https://huggingface.co/XHToken/Spark-X2.6-4B-GGUF/blob/0a9d1b456a1d36262a7f2bf2196ca9458ce5b314/Spark-X2.6-4B-Q4_K_M.gguf) | BF16 · Q8_0 | BF16 · Q8_0 | 3,145,728 / 3,145,728 |
 
 On one 16 GB V100, CUDA exact mode ran all 36 layers. Generation and KV matched across input splits and repeats.
 Inputs of 524 and 1,036 tokens crossed the window and reduction boundaries. We checked repeated chat and compared standard and streaming arithmetic replies.
