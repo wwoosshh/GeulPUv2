@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.2 2027-01-02 v0.23.0 2026-11-10 0c2a0d7ccff949bc -->
-<p><sub>Doc version <b>v1.0.2</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.2+dev 2027-01-02 v0.23.0 2026-11-10 6949d9b61df5d533 -->
+<p><sub>Doc version <b>v1.0.2+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -153,6 +153,8 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 > **Qwen3 MoE · v1.0.1**　`qwen3moe` accepts K quants, IQ4_XS and Q8_0 in CUDA exact mode. Full 48-layer Q4_K_M files for Qwen3-30B-A3B and Qwen3-Coder-30B-A3B-Instruct passed generation and repeated chat tests on an H100.
 > The 48-layer 30B-A3B IQ4_XS, Q5_K_M, Q6_K and Q8_0 files also passed generation and repeated chat on an H100. Expert gate and up formats must match. Vulkan is unsupported. [Architecture notes in Korean](../구조/qwen3moe/기록.md)
 
+> **Development build · [Underdog Saluki 27B](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62)**　The base `IQ2-mix.gguf` file uses IQ1_M embeddings and a separate IQ3_S output. Its projections mix IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, Q2_K, Q4_K, IQ4_XS and Q8_0. We tested generation through all 64 layers and repeated chat in CUDA exact mode on a 16 GB V100 with a 1,024-token context and one slot. We inspected only the headers of the two MTP files.
+>
 > **v1.0.2 · [Ingot-I](https://huggingface.co/dendriteholdings/Ingot-I-Affine-9B/tree/c025f0e55faaaa2ffbae1ecb5f446c8adc75b1a8) · [Ingot-II](https://huggingface.co/dendriteholdings/Ingot-II-Affine-9B/tree/ca21ba1a1bef4dd4a9fa189b1f95bc1911dc8814) · [Ingot-III](https://huggingface.co/dendriteholdings/Ingot-III-Affine-9B/tree/14d5bd5f01a53cd22ee80c9c3b775549e939ad90) Affine 9B**　These three GGUFs require CUDA exact mode. I and III use IQ3_XXS for both embeddings and output. II uses Q2_K embeddings and IQ4_XS output. All three mix IQ3_S, IQ3_XXS, IQ4_XS, Q6_K and Q8_0 projections. Each passed 32-layer generation and repeated chat on a V100. All 5,959,680 logits per file matched the CPU reference bit for bit.
 >
 > **Qwen3.5 · v1.0.1**　The bartowski 0.8B Q4_K_L and Q5_K_L files and the 2B Q4_K_L file share a Q8_0 matrix between embeddings and output. All three passed 24-layer tests on a V100.

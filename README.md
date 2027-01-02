@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.2 2027-01-02 v0.5.0 2026-10-18 c46d7087715638f9 -->
-<p align="center"><sub>Doc version <b>v1.0.2</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.2+dev 2027-01-02 v0.5.0 2026-10-18 efeec45f18e0e9bb -->
+<p align="center"><sub>Doc version <b>v1.0.2+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -94,6 +94,14 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Development build · CUDA exact mode
+
+| Model · 모델 | GGUF | Embedding → output · 입력 → 출력 | CUDA |
+|:--|:--|:--|:--|
+| [Underdog Saluki 27B](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
+
+We tested all 64 layers and repeated chat in the base file with a 1,024-token context and inspected only the headers of the two MTP files. This model requires a newer build than v1.0.2.
 
 ### Added in v1.0.2 · CUDA exact mode
 
