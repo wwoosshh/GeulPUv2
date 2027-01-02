@@ -867,6 +867,15 @@ def 큐35혼합시험(서버, 자료):
         (False, {"blk.3.attn_k.weight": 23}, {}), (False, {}, {"feed_forward_length": 12544}),
         (False, {}, {"attention.head_count_kv": 2}),
     ]
+    # Ingot-I · III의 IQ3_XXS 입출력은 Q2_K 낱말표를 쓸 때와 달리 ssm_out을 Q6_K로 제한한다.
+    초소 = {"token_embd.weight": 18, "output.weight": 18, "blk.3.attn_output.weight": 18,
+          **{f"blk.{l}.ssm_out.weight": 14 for l in range(3)}}
+    경우.extend([(True, 초소, {}), (True, {**초소, "blk.3.attn_output.weight": 23}, {}),
+               (False, {**초소, "blk.0.ssm_out.weight": 23}, {}), (False, {**초소, "blk.0.ssm_out.weight": 18}, {}),
+               (False, {**초소, "blk.3.attn_output.weight": 14}, {}), (False, {**초소, "output.weight": None}, {}),
+               (False, {**초소, "output.weight": 21}, {}), (False, {**초소, "token_embd.weight": 21}, {}),
+               (False, {**초소, "blk.3.attn_k.weight": 18}, {}), (False, {**초소, "blk.3.ffn_up.weight": 21}, {}),
+               (False, 초소, {"attention.head_count_kv": 2}), (False, 초소, {"feed_forward_length": 12544})])
     경로 = os.path.join(자료, "qwen35-mixed-iq.gguf")
     for i, (통과, 형식, 설정) in enumerate(경우):
         값 = {**기본, **설정}
@@ -897,11 +906,12 @@ def 큐35혼합시험(서버, 자료):
             raise SystemExit(f"qwen35 혼합 IQ {i} 판정 오류 — {r.stderr.decode('utf8', 'replace')}")
         if 통과:
             m = json.loads(r.stdout)
-            if (m["module"] != "qwen35KI_4096x16x4x12288x248320_GU_QKV_IQ3S_IQ3X_Q2E"
-                    or m["gen_opts"] != ["--분리GU", "--분리QKV", "--IQ3S", "--IQ3X", "--Q2K", "--Q2K낱말"]
+            꼬리, 옵션 = ("XE", ["--IQ3X낱말"]) if 형식.get("token_embd.weight") == 18 else ("Q2E", ["--Q2K", "--Q2K낱말"])
+            if (m["module"] != "qwen35KI_4096x16x4x12288x248320_GU_QKV_IQ3S_IQ3X_" + 꼬리
+                    or m["gen_opts"] != ["--분리GU", "--분리QKV", "--IQ3S", "--IQ3X", *옵션]
                     or m["quant"] != "KI" or m["layers"] != 층수 or not m["exact_only"] or not m["vulkan_reason"]):
                 raise SystemExit(f"qwen35 혼합 IQ {i} 모듈 오류 — {m}")
-    print(f"통과  qwen35 9B Q2_K 낱말표와 혼합 IQ {len(경우)} 가지")
+    print(f"통과  qwen35 9B Q2_K · IQ3_XXS 낱말표와 혼합 IQ {len(경우)} 가지")
     return len(경우)
 
 
