@@ -14,7 +14,7 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.7.0 2026-10-20 3c4d24e715ab146f -->
+<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.7.0 2026-10-20 329f3daa1a4afc19 -->
 <p align="center"><sub>문서 기준 <b>v1.0.3+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
@@ -101,7 +101,9 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | Model · 모델 | GGUF | Verification · 검증 |
 |:--|:--|:--|
 | Gemma 2 2B | Q4_K_M · Q8_0 | V100 · 26 layers · 실파일 26층 · CPU ✓ · Chat ✓ |
-| Gemma 2 9B · 27B | Q4_K_M · Q8_0 | Header only · 머리만 |
+| Gemma 2 9B | Q4_K_M | V100 · 42 layers · 실파일 42층 · CPU ✓ · Chat ✓ |
+| Gemma 2 9B | Q8_0 | Header only · 머리만 |
+| Gemma 2 27B | Q4_K_M · Q8_0 | Header only · 머리만 |
 
 [검증 기록](문서/모델지원작업.md) · 실파일마다 생성과 반복 대화를 확인했습니다. v1.0.3에는 포함되지 않습니다.
 
