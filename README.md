@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.5.0 2026-10-18 6e5b8cde225944f5 -->
+<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.5.0 2026-10-18 d2696136df726d1a -->
 <p align="center"><sub>Doc version <b>v1.0.3+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -100,11 +100,10 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 
 | Model · 모델 | GGUF | Verification · 검증 |
 |:--|:--|:--|
-| Gemma 2 2B | Q4_K_M | V100 · 26 layers · 실파일 26층 · CPU ✓ · Chat ✓ |
-| Gemma 2 2B | Q8_0 | Header only · 머리만 |
+| Gemma 2 2B | Q4_K_M · Q8_0 | V100 · 26 layers · 실파일 26층 · CPU ✓ · Chat ✓ |
 | Gemma 2 9B · 27B | Q4_K_M · Q8_0 | Header only · 머리만 |
 
-[Verification log](문서/모델지원작업.md) · We verified generation and repeated chat with the original 2B Q4_K_M file. These changes are outside v1.0.3.
+[Verification log](문서/모델지원작업.md) · Each full file passed generation and repeated chat checks. These changes are outside v1.0.3.
 
 ### Added in v1.0.3 · CUDA exact mode
 

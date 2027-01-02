@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.23.0 2026-11-10 c62fc2462d34da11 -->
+<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.23.0 2026-11-10 b248d95d362cf602 -->
 <p><sub>Doc version <b>v1.0.3+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -18,8 +18,8 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 
 ### Gemma 2 in the development build
 
-These changes came after v1.0.3. On V100 in CUDA exact mode, the original 2B Q4_K_M file passed generation through all 26 layers and repeated chat.
-All 6,144,000 logits matched the CPU reference bit for bit. Checks for 2B Q8_0 and 9B and 27B Q4_K_M and Q8_0 cover headers only.
+These changes came after v1.0.3. We verified all layers and repeated chat on V100 in CUDA exact mode for 2B Q4_K_M · Q8_0.
+All 6,144,000 logits per file matched the CPU reference bit for bit. Checks for 9B · 27B Q4_K_M · Q8_0 cover headers only.
 The app checks each file's structure and formats before downloading. [Verification log](../문서/모델지원작업.md)
 
 ## 1. Environments — OS and GPU backend
