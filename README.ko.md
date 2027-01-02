@@ -14,7 +14,7 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.2+dev 2027-01-02 v0.7.0 2026-10-20 f19a26657f071019 -->
+<!-- geulpu-doc v1.0.2+dev 2027-01-02 v0.7.0 2026-10-20 dde3e6de9265fca5 -->
 <p align="center"><sub>문서 기준 <b>v1.0.2+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
@@ -100,8 +100,9 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | Model · 모델 | GGUF | Embedding → output · 입력 → 출력 | CUDA |
 |:--|:--|:--|:--|
 | [Underdog Saluki 27B](https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/tree/d258ed882da9a5105cc9dfce55af15b6cb63ae62) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
+| [Saluki 27B · MTP](https://huggingface.co/Kujirachan/Underdog-Saluki-27B-1.0-MTP-GGUF/tree/5d92db9b7aa466a7c8f55e26dac2e366c36e8e5b) | IQ2-mix | IQ1_M → IQ3_S | V100 16GB |
 
-일반판의 64층 생성과 반복 대화를 문맥 1,024토큰으로 확인했습니다. MTP 두 파일은 머리만 검사했습니다. v1.0.2에서는 사용할 수 없습니다.
+일반판과 MTP판의 64층 생성과 반복 대화를 문맥 1,024토큰으로 확인했습니다. MTP의 마지막 예측층은 건너뜁니다. MTP Abliterated는 머리만 검사했습니다. v1.0.2에서는 사용할 수 없습니다.
 
 ### v1.0.2 추가 지원 · CUDA 정밀 모드
 
