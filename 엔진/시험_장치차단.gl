@@ -1,0 +1,57 @@
+(* 시험_그룹인자가 실제 계획 · 배치 코드를 쓰되 드라이버에 연결하지 않게 한다.
+   컴파일러는 호출하지 않는 외부 함수도 가져온다. 쿠다선언.gl과 같은 서명을 두고
+   장치 호출이 하나라도 생기면 해당 함수에서 시험을 실패시킨다. *)
+[문자열 이름을 장치호출오류]는 -> 중간정수 {
+    파일에_쓰기(표준오류(), "CPU 시험이 장치 함수를 호출했다: %s\n", 이름).
+    1로 종료하다.
+    반환 1.
+}
+
+[중간정수 깃발을 cuInit]는 -> 중간정수 { 반환 장치호출오류("cuInit"). }
+[공허 참조 장치를 중간정수 번호를 cuDeviceGet]는 -> 중간정수 { 반환 장치호출오류("cuDeviceGet"). }
+[공허 참조 버퍼를 중간정수 길이를 중간정수 장치를 cuDeviceGetName]는 -> 중간정수 { 반환 장치호출오류("cuDeviceGetName"). }
+[공허 참조 값을 중간정수 속성을 중간정수 장치를 cuDeviceGetAttribute]는 -> 중간정수 { 반환 장치호출오류("cuDeviceGetAttribute"). }
+[공허 참조 문맥을 중간정수 장치를 cuDevicePrimaryCtxRetain]는 -> 중간정수 { 반환 장치호출오류("cuDevicePrimaryCtxRetain"). }
+[공허 참조 문맥을 cuCtxSetCurrent]는 -> 중간정수 { 반환 장치호출오류("cuCtxSetCurrent"). }
+[cuCtxSynchronize]는 -> 중간정수 { 반환 장치호출오류("cuCtxSynchronize"). }
+[공허 참조 모듈을 공허 참조 이미지를 cuModuleLoadData]는 -> 중간정수 { 반환 장치호출오류("cuModuleLoadData"). }
+[공허 참조 함수를 공허 참조 모듈을 공허 참조 이름을 cuModuleGetFunction]는 -> 중간정수 { 반환 장치호출오류("cuModuleGetFunction"). }
+[공허 참조 주소를 공허 참조 바이트수를 공허 참조 모듈을 공허 참조 이름을 cuModuleGetGlobal_v2]는 -> 중간정수 { 반환 장치호출오류("cuModuleGetGlobal_v2"). }
+[공허 참조 주소를 정수 바이트수를 cuMemAlloc_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemAlloc_v2"). }
+[정수 주소를 cuMemFree_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemFree_v2"). }
+[정수 주소를 중간정수 값을 정수 바이트수를 cuMemsetD8_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemsetD8_v2"). }
+[정수 대상을 공허 참조 원본을 정수 바이트수를 cuMemcpyHtoD_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyHtoD_v2"). }
+[공허 참조 대상을 정수 원본을 정수 바이트수를 cuMemcpyDtoH_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyDtoH_v2"). }
+[정수 대상을 정수 원본을 정수 바이트수를 cuMemcpyDtoD_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyDtoD_v2"). }
+[공허 참조 함수를 중간정수 gx를 중간정수 gy를 중간정수 gz를 중간정수 bx를 중간정수 by를 중간정수 bz를 중간정수 공유를 공허 참조 흐름을 공허 참조 인자들을 공허 참조 덤을 cuLaunchKernel]는 -> 중간정수 { 반환 장치호출오류("cuLaunchKernel"). }
+[공허 참조 함수를 중간정수 gx를 중간정수 gy를 중간정수 gz를 중간정수 bx를 중간정수 by를 중간정수 bz를 중간정수 공유를 공허 참조 흐름을 공허 참조 인자들을 cuLaunchCooperativeKernel]는 -> 중간정수 { 반환 장치호출오류("cuLaunchCooperativeKernel"). }
+[공허 참조 블록수를 공허 참조 함수를 중간정수 스레드수를 정수 동적공유를 cuOccupancyMaxActiveBlocksPerMultiprocessor]는 -> 중간정수 { 반환 장치호출오류("cuOccupancyMaxActiveBlocksPerMultiprocessor"). }
+[공허 참조 이벤트를 중간정수 깃발을 cuEventCreate]는 -> 중간정수 { 반환 장치호출오류("cuEventCreate"). }
+[공허 참조 이벤트를 공허 참조 흐름을 cuEventRecord]는 -> 중간정수 { 반환 장치호출오류("cuEventRecord"). }
+[공허 참조 이벤트를 cuEventSynchronize]는 -> 중간정수 { 반환 장치호출오류("cuEventSynchronize"). }
+[공허 참조 밀리초를 공허 참조 시작을 공허 참조 끝을 cuEventElapsedTime]는 -> 중간정수 { 반환 장치호출오류("cuEventElapsedTime"). }
+[공허 참조 이벤트를 cuEventDestroy_v2]는 -> 중간정수 { 반환 장치호출오류("cuEventDestroy_v2"). }
+[공허 참조 그래프를 중간정수 깃발을 cuGraphCreate]는 -> 중간정수 { 반환 장치호출오류("cuGraphCreate"). }
+[공허 참조 마디를 공허 참조 그래프를 공허 참조 기댐을 정수 기댐수를 공허 참조 인자를 cuGraphAddKernelNode]는 -> 중간정수 { 반환 장치호출오류("cuGraphAddKernelNode"). }
+[공허 참조 실행본을 공허 참조 그래프를 정수 깃발을 cuGraphInstantiateWithFlags]는 -> 중간정수 { 반환 장치호출오류("cuGraphInstantiateWithFlags"). }
+[공허 참조 실행본을 공허 참조 흐름을 cuGraphLaunch]는 -> 중간정수 { 반환 장치호출오류("cuGraphLaunch"). }
+[공허 참조 실행본을 공허 참조 마디를 공허 참조 인자를 cuGraphExecKernelNodeSetParams]는 -> 중간정수 { 반환 장치호출오류("cuGraphExecKernelNodeSetParams"). }
+[공허 참조 실행본을 cuGraphExecDestroy]는 -> 중간정수 { 반환 장치호출오류("cuGraphExecDestroy"). }
+[공허 참조 그래프를 cuGraphDestroy]는 -> 중간정수 { 반환 장치호출오류("cuGraphDestroy"). }
+[중간정수 코드를 공허 참조 글을 cuGetErrorString]는 -> 중간정수 { 반환 장치호출오류("cuGetErrorString"). }
+[공허 참조 남음을 공허 참조 전체를 cuMemGetInfo_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemGetInfo_v2"). }
+[공허 참조 문맥을 중간정수 깃발을 중간정수 장치를 cuCtxCreate_v2]는 -> 중간정수 { 반환 장치호출오류("cuCtxCreate_v2"). }
+[정수 대상을 공허 참조 대상문맥을 정수 원본을 공허 참조 원본문맥을 정수 바이트수를 cuMemcpyPeer]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyPeer"). }
+[정수 대상을 공허 참조 대상문맥을 정수 원본을 공허 참조 원본문맥을 정수 바이트수를 공허 참조 흐름을 cuMemcpyPeerAsync]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyPeerAsync"). }
+[공허 참조 대상을 정수 원본을 정수 바이트수를 공허 참조 흐름을 cuMemcpyDtoHAsync_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyDtoHAsync_v2"). }
+[정수 대상을 공허 참조 원본을 정수 바이트수를 공허 참조 흐름을 cuMemcpyHtoDAsync_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemcpyHtoDAsync_v2"). }
+[공허 참조 주소를 정수 바이트수를 중간정수 깃발을 cuMemHostAlloc]는 -> 중간정수 { 반환 장치호출오류("cuMemHostAlloc"). }
+[공허 참조 흐름을 공허 참조 이벤트를 중간정수 깃발을 cuStreamWaitEvent]는 -> 중간정수 { 반환 장치호출오류("cuStreamWaitEvent"). }
+[공허 참조 흐름을 중간정수 깃발을 cuStreamCreate]는 -> 중간정수 { 반환 장치호출오류("cuStreamCreate"). }
+[공허 참조 될을 중간정수 장치를 중간정수 피어장치를 cuDeviceCanAccessPeer]는 -> 중간정수 { 반환 장치호출오류("cuDeviceCanAccessPeer"). }
+[공허 참조 피어문맥을 중간정수 깃발을 cuCtxEnablePeerAccess]는 -> 중간정수 { 반환 장치호출오류("cuCtxEnablePeerAccess"). }
+[공허 참조 판을 cuDriverGetVersion]는 -> 중간정수 { 반환 장치호출오류("cuDriverGetVersion"). }
+[공허 참조 값을 중간정수 속성을 공허 참조 함수를 cuFuncGetAttribute]는 -> 중간정수 { 반환 장치호출오류("cuFuncGetAttribute"). }
+[공허 참조 함수를 중간정수 속성을 중간정수 값을 cuFuncSetAttribute]는 -> 중간정수 { 반환 장치호출오류("cuFuncSetAttribute"). }
+[공허 참조 주소를 공허 참조 호스트를 중간정수 깃발을 cuMemHostGetDevicePointer_v2]는 -> 중간정수 { 반환 장치호출오류("cuMemHostGetDevicePointer_v2"). }
+[공허 참조 호스트를 cuMemFreeHost]는 -> 중간정수 { 반환 장치호출오류("cuMemFreeHost"). }
