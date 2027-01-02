@@ -1,0 +1,75 @@
+(* GPT-OSS 20B의 두 행렬 배치. 24층 또는 앞부분만 있는 검사 모형을 구별한다. *)
+[문자열 까닭을 GPT거부]는 {
+    파일에_쓰기(표준오류(), "GPT-OSS 20B: %s\n", 까닭). 1로 종료하다.
+}
+
+[GGUF 참조 g를 문자열 이름을 정수 형식을 정수 k를 정수 n을 정수 e를 GPT모양]는 {
+    정수 i = 텐서찾기(g, 이름).
+    (정수목록_값(g→텐서형식, i) != 형식 또는 정수목록_값(g→텐서차원0, i) != k 또는
+     정수목록_값(g→텐서차원1, i) != n 또는 정수목록_값(g→텐서차원2, i) != e)이면 { GPT거부(이름). }
+}
+
+[GGUF 참조 g를 정수 l를 문자열 가지를 GPT전문가모양]는 {
+    GPT모양(g, 서식글("blk.%lld.ffn_%s_exps.weight", l, 가지), GGUF_MXFP4, 2880, 2880, 32).
+    GPT모양(g, 서식글("blk.%lld.ffn_%s_exps.bias", l, 가지), GGUF_F32, 2880, 32, 1).
+}
+
+[GGUF 참조 g를 정수 l를 문자열 가지를 정수 형식을 정수 k를 정수 n을 GPT투영모양]는 {
+    GPT모양(g, 서식글("blk.%lld.attn_%s.weight", l, 가지), 형식, k, n, 1).
+    GPT모양(g, 서식글("blk.%lld.attn_%s.bias", l, 가지), GGUF_F32, n, 1, 1).
+}
+
+[GGUF 참조 g를 GPT구조확인]는 -> 정수 {
+    정수 전체 = 메타정수(g, "gpt-oss.block_count").
+    실수 eps = 메타실수(g, "gpt-oss.attention.layer_norm_rms_epsilon").
+    (아닌 문자열_같은가(메타글(g, "general.architecture"), "gpt-oss") 또는 전체 < 1 또는 전체 > 24 또는
+     메타정수(g, "gpt-oss.embedding_length") != 2880 또는 메타정수(g, "gpt-oss.feed_forward_length") != 2880 또는
+     메타정수(g, "gpt-oss.expert_feed_forward_length") != 2880 또는 메타정수(g, "gpt-oss.expert_count") != 32 또는
+     메타정수(g, "gpt-oss.expert_used_count") != 4 또는 메타정수(g, "gpt-oss.context_length") != 131072 또는
+     메타정수(g, "gpt-oss.attention.head_count") != 64 또는 메타정수(g, "gpt-oss.attention.head_count_kv") != 8 또는
+     메타정수(g, "gpt-oss.attention.key_length") != 64 또는 메타정수(g, "gpt-oss.attention.value_length") != 64 또는
+     메타정수(g, "gpt-oss.attention.sliding_window") != 128 또는 아닌 (eps >= 0.0000099999 그리고 eps <= 0.0000100001))이면 {
+        GPT거부("너비 2880, 전문가 32개 중 4개, 64머리와 128토큰 창을 쓰는 20B만 받는다").
+    }
+    (메타실수(g, "gpt-oss.rope.freq_base") != 150000.0 또는
+     아닌 문자열_같은가(메타글(g, "gpt-oss.rope.scaling.type"), "yarn") 또는
+     메타실수(g, "gpt-oss.rope.scaling.factor") != 32.0 또는
+     메타정수(g, "gpt-oss.rope.scaling.original_context_length") != 4096 또는
+     (메타있음(g, "gpt-oss.rope.scaling.yarn_beta_fast") 그리고 메타실수(g, "gpt-oss.rope.scaling.yarn_beta_fast") != 32.0) 또는
+     (메타있음(g, "gpt-oss.rope.scaling.yarn_beta_slow") 그리고 메타실수(g, "gpt-oss.rope.scaling.yarn_beta_slow") != 1.0) 또는
+     (메타있음(g, "gpt-oss.rope.dimension_count") 그리고 메타정수(g, "gpt-oss.rope.dimension_count") != 64))이면 {
+        GPT거부("YaRN 32배, 원래 길이 4096, 머리 크기 64가 필요하다").
+    }
+    문자열 인과 = "gpt-oss.attention.causal".
+    (메타있음(g, 인과) 그리고 (정수목록_값(g→메타형식, 메타찾기(g, 인과)) != 7 또는 메타정수(g, 인과) != 1))이면 {
+        GPT거부("인과 어텐션만 받는다").
+    }
+    (메타있음(g, "gpt-oss.vocab_size") 그리고 메타정수(g, "gpt-oss.vocab_size") != 201088)이면 {
+        GPT거부("어휘수가 201088이 아니다").
+    }
+    정수목록_길이(g→텐서형식) != 3 + 19 * 전체이면 { GPT거부("텐서 개수가 맞지 않다"). }
+    정수 f = 정수목록_값(g→텐서형식, 텐서찾기(g, "token_embd.weight")).
+    (f != GGUF_Q8_0 그리고 f != GGUF_Q5_0)이면 { GPT거부("낱말표는 Q8_0 또는 Q5_0이어야 한다"). }
+    GPT모양(g, "token_embd.weight", f, 2880, 201088, 1).
+    GPT모양(g, "output.weight", GGUF_Q8_0, 2880, 201088, 1).
+    GPT모양(g, "output_norm.weight", GGUF_F32, 2880, 1, 1).
+    정수 o = GGUF_Q8_0.
+    f == GGUF_Q5_0이면 { o = GGUF_Q4_K. }
+    반복 (정수 l는 0부터 전체 전까지) {
+        GPT모양(g, 서식글("blk.%lld.attn_norm.weight", l), GGUF_F32, 2880, 1, 1).
+        GPT모양(g, 서식글("blk.%lld.post_attention_norm.weight", l), GGUF_F32, 2880, 1, 1).
+        GPT모양(g, 서식글("blk.%lld.attn_sinks.weight", l), GGUF_F32, 64, 1, 1).
+        정수 v = f.
+        (l < 3 또는 l >= 21 또는 l % 3 == 2)이면 { v = GGUF_Q8_0. }
+        GPT투영모양(g, l, "q", f, 2880, 4096).
+        GPT투영모양(g, l, "k", f, 2880, 512).
+        GPT투영모양(g, l, "v", v, 2880, 512).
+        GPT투영모양(g, l, "output", o, 4096, 2880).
+        GPT모양(g, 서식글("blk.%lld.ffn_gate_inp.weight", l), GGUF_F32, 2880, 32, 1).
+        GPT모양(g, 서식글("blk.%lld.ffn_gate_inp.bias", l), GGUF_F32, 32, 1, 1).
+        GPT전문가모양(g, l, "gate").
+        GPT전문가모양(g, l, "up").
+        GPT전문가모양(g, l, "down").
+    }
+    반환 f.
+}
