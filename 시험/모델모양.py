@@ -114,6 +114,8 @@ def 머리텐서(메타, 텐서들):
     for 열쇠, 값 in 메타:
         if isinstance(값, str):
             몸 += 글(열쇠) + struct.pack("<I", 8) + 글(값)
+        elif isinstance(값, tuple):  # GGUF UINT32 배열. 기존 list는 BOOL 배열이다.
+            몸 += 글(열쇠) + struct.pack("<IIQ", 9, 4, len(값)) + struct.pack(f"<{len(값)}I", *값)
         elif isinstance(값, list):
             몸 += 글(열쇠) + struct.pack("<IIQ", 9, 7, len(값)) + bytes(값)
         elif isinstance(값, int):
@@ -1491,6 +1493,65 @@ def 젬마4전문가시험(서버, 자료):
     return 수
 
 
+def LFM2시험(서버, 자료):
+    """실제 층 배치와 같은 머리로 합성곱과 어텐션의 자리, 입출력 공유, 끝 층까지 검사한다."""
+    수 = 0
+    for L, D, F, V in [(16, 1024, 4608, 65536), (16, 1536, 6912, 65536), (16, 2048, 8192, 65536), (30, 2048, 10752, 128000)]:
+        H = D // 64
+        어텐션 = [2, 5, 8, 10, 12, 14] if L == 16 else [2, 5, 9, 13, 17, 21, 24, 27]
+        머리 = tuple(8 if i in 어텐션 else 0 for i in range(L))
+        for 경우 in ("K", "Q8_0", "층수", "스칼라", "논리배열", "잘못된KV", "다른KV", "어텐션위치", "탭", "잘못된탭",
+                    "입력", "출력", "정규화", "혼합", "문", "공유", "확장", "머리", "회전", "마지막", "전문가"):
+            t = 8 if 경우 == "Q8_0" else 12
+            v = 8 if t == 8 else 14
+            kv = {"층수": 머리[:-1], "스칼라": 8, "논리배열": [int(x > 0) for x in 머리],
+                  "잘못된KV": 머리[:2] + (3,) + 머리[3:], "다른KV": 머리[:5] + (4,) + 머리[6:],
+                  "어텐션위치": 머리[1:] + (0,)}.get(경우, 머리)
+            설정 = {"embedding_length": D, "feed_forward_length": F, "block_count": L, "attention.head_count": H,
+                  "attention.head_count_kv": kv, "context_length": 128000 if L == 16 else 131072,
+                  "vocab_size": V, "shortconv.l_cache": 4 if 경우 == "탭" else 3,
+                  "attention.layer_norm_rms_epsilon": 1e-5, "rope.freq_base": 1e6 if L == 16 else 1e7}
+            설정.update({"확장": {"rope.scaling.type": "linear"}, "회전": {"rope.dimension_count": 32},
+                       "머리": {"attention.value_length": 128}}.get(경우, {}))
+            메타 = [("general.architecture", "lfm2"), ("tokenizer.ggml.model", "gpt2"), ("tokenizer.ggml.pre", "lfm2")]
+            메타.extend(("lfm2." + k, x) for k, x in 설정.items())
+            텐서 = [("token_embd.weight", [D, V], v), ("token_embd_norm.weight", [D], 0)]
+            if 경우 == "공유":
+                텐서.append(("output.weight", [D, V], v))
+            for l in range(L):
+                행렬 = [("attn_norm", [D], 0), ("ffn_norm", [D], 0), ("ffn_gate", [D, F], t),
+                      ("ffn_up", [D, F], v if 경우 == "문" else t), ("ffn_down", [F, D], v)]
+                if l in 어텐션:
+                    행렬 += [("attn_q", [D, D], t), ("attn_k", [D, 512], t), ("attn_v", [D, 512], v if l == 2 else t),
+                           ("attn_output", [D, D], t), ("attn_q_norm", [128 if 경우 == "정규화" else 64], 0),
+                           ("attn_k_norm", [64], 0)]
+                else:
+                    행렬 += [("shortconv.conv", [3, D], 1 if 경우 == "잘못된탭" else 0),
+                           ("shortconv.in_proj", [D, 2*D if 경우 == "입력" else 3*D], 8 if 경우 == "혼합" else t),
+                           ("shortconv.out_proj", [D, D, 2] if 경우 == "전문가" else [D, F if 경우 == "출력" else D], t)]
+                텐서.extend((f"blk.{l}.{이름}.weight", 모양, 형식) for 이름, 모양, 형식 in 행렬)
+            if 경우 == "마지막":
+                텐서.pop()
+            경로 = os.path.join(자료, "lfm2.gguf")
+            with open(경로, "wb") as f:
+                f.write(머리텐서(메타, 텐서))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            통과 = 경우 in ("K", "Q8_0")
+            맞음 = r.returncode == (0 if 통과 else 1)
+            if 맞음 and 통과:
+                m = json.loads(r.stdout)
+                판 = "Q8" if t == 8 else "K"
+                맞음 = (m["arch"] == "lfm2" and m["module"] == f"lfm2{판}_{D}x{H}x8x{F}x{V}_h64"
+                      and m["gen"] == ["lfm2큰", 경우, str(D), str(H), "8", str(F), str(V)]
+                      and m["gen_opts"] == ["--헤드", "64", "--RoPE", "64"] and m["vulkan_reason"]
+                      and m["exact_only"] and not m["kv8_ok"] and not m["speculative_ok"] and not m["tokenizer_reason"])
+            if not 맞음:
+                raise SystemExit(f"LFM2 {L}층 너비 {D} {경우} 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf8', 'replace')}")
+            수 += 1
+    print(f"통과  LFM2 — 350M · 700M · 1.2B · 2.6B의 K · Q8_0과 잘못된 머리 {수}가지")
+    return 수
+
+
 def 젬마2시험(서버, 자료):
     """Gemma 2 — 실제 세 크기, 서로 다른 V · down 형식, 점수 캡과 마지막 층을 확인한다."""
     수 = 0
@@ -1621,9 +1682,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

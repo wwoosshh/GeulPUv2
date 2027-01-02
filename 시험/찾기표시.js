@@ -211,6 +211,13 @@ for (const [files, want] of [[ornith.files, 'check'], [rest, 'split'], ...reject
   const sup = lib.fdSupport({ gguf: ornith.gguf, siblings: files.map(rfilename => ({ rfilename })) });
   if (sup.k !== want) bad.push('Ornith 단일 파일 구분 오류 ' + sup.k + ' 기대 ' + want);
 }
+// LFM2 일반 모델도 KV 배열, 합성곱 및 낱말표 공유를 확인해야 한다. MoE는 별개다.
+for (const [arch, q, want] of [['lfm2', 'Q4_K_M', 'check'], ['lfm2', 'Q8_0', 'check'], ['lfm2', 'Q5_K_M', 'check'],
+                               ['lfm2', 'IQ4_XS', 'quant'], ['lfm2', 'Q4_0', 'quant'], ['lfm2', 'F16', 'quant'],
+                               ['lfm2moe', 'Q4_K_M', 'arch']]) {
+  const sup = lib.fdSupport({ gguf: { architecture: arch, total: 1170340608 }, siblings: [{ rfilename: 'LFM2.5-1.2B-Instruct-' + q + '.gguf' }] });
+  if (sup.k !== want) bad.push(arch + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
+}
 // Gemma 2 — 파일 이름만으로 두 캡과 행렬별 형식을 확정하지 않는다.
 for (const [q, want] of [['Q4_K_M', 'check'], ['Q5_K_M', 'check'], ['Q6_K', 'check'], ['Q8_0', 'check'],
                          ['Q4_0', 'quant'], ['IQ4_XS', 'quant'], ['F16', 'quant']]) {

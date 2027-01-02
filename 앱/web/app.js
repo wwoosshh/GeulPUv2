@@ -5060,8 +5060,8 @@ function fdSupport(m) {
     if (fdSmallG3(m) && okf.every(f => ['K', 'IQ4_XS'].includes(quantFamily(quantFromName(f))))) return { k: 'check', t: T('확인 필요'), why: T('Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.') };
     if (!okf.some(f => !fdUD(f))) return { k: 'check', t: T('확인 필요'), why: T('unsloth의 UD 파일은 이름의 형식 안에 다른 형식이 섞여 있을 수 있어, 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
-  // Gemma 2의 두 소프트캡, phi3의 RoPE 변형과 exaone4의 이동 창 · 공유 출력은 파일 머리까지 본다.
-  if (a === 'phi3' || a === 'exaone4' || a === 'gemma2') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
+  // LFM2의 합성곱과 KV 배열, Gemma 2의 두 소프트캡, phi3의 RoPE 변형과 exaone4의 이동 창 · 공유 출력은 파일 머리까지 본다.
+  if (a === 'phi3' || a === 'exaone4' || a === 'gemma2' || a === 'lfm2') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
   if (a === 'gemma3' && !(inRange(p, G3OK) || fdSmallG3(m))) {
     return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }

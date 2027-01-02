@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.4 2027-01-02 v0.5.0 2026-10-18 14c28cbe2ff3e56c -->
-<p><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.5 2027-01-02 v0.5.0 2026-10-18 7ce3f1eeae5f4b30 -->
+<p><sub>Doc version <b>v1.0.5</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -684,6 +684,22 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     - Apply the softcap from item 12 with c = 50 to each scaled score z. Compute y = z × fp32(2/50), then FMA(100, σ(y), −50).
       Masked keys contribute to neither the maximum nor the sum. Prefill and decoding follow the same order.
     - The output projection shares the embedding weights. Use c = 30 for the final logits. [CPU reference](../시험/참조gemma4.py)
+
+20. **LFM2 and LFM2.5** (v1.0.5, dense text `lfm2`). See the [model definition](https://github.com/huggingface/transformers/blob/main/src/transformers/models/lfm2/modeling_lfm2.py)
+    and [GGUF implementation](https://github.com/ggml-org/llama.cpp/blob/master/src/models/lfm2.cpp). The
+    [CPU reference](../시험/참조lfm2.py) and [convolution kernel](../커널/생성LFM2.gl) fix the following evaluation order.
+
+    - The embedding and output projections share weights. RMS normalization uses ε = 10⁻⁵. Apply `attn_norm` before
+      each layer's mixer. In `lfm2.attention.head_count_kv`, zero selects convolution and a positive value gives the KV head count.
+    - **Convolution.** Split the input projection into equal parts B, C and x, in that order. Round uₜ = Bₜ × xₜ to fp32 per channel.
+      Start with the oldest tap, computing s = w₀ × uₜ₋₂, then s ← fma(w₁, uₜ₋₁, s), then s ← fma(w₂, uₜ, s).
+      The output projection takes Cₜ × s. Missing history is zero. Carry the last two rows of u separately for each layer and slot.
+      Chunk boundaries preserve this order. Clearing a slot resets its history to zero.
+    - **Attention.** Apply weighted RMS normalization to each 64-dimensional Q and K head before applying RoPE across all
+      64 dimensions. Leave V unchanged. The causal grouped-query attention score scale is 1/8.
+    - Both paths add the output projection to the residual stream. Apply `ffn_norm`, gate and up projections, SwiGLU and
+      the down projection, then add that result to the residual stream. After the last layer, apply `token_embd_norm`
+      and project with the shared embedding weights to obtain logits.
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 
