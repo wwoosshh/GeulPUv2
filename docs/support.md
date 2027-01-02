@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.6 2027-01-02 v0.23.0 2026-11-10 4c7d2adfd6635547 -->
-<p><sub>Doc version <b>v1.0.6</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.23.0 2026-11-10 3e746207879f7424 -->
+<p><sub>Doc version <b>v1.0.6+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,19 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Development · LiquidAI LFM3 1.7B
+
+This model is outside v1.0.6. We tested the [official GGUF](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/tree/cd0c74c575b5c416f3011b5b4c298077f26ca8c2) in CUDA exact mode only.
+
+| File | 16 GB V100 | CPU reference | Chat |
+|:--|:--|:--|:--|
+| Q4_K_M | Generation and KV matched across all 24 layers | 3,072,000 logits matched bit for bit | Each of three prompts gave the same answer and stop reason twice |
+
+Ordinary and streaming responses agreed on both content and reasoning with thinking enabled and disabled.
+For “What is 2 + 2? Give only the number.” Q4_K_M returned 4 with thinking enabled and 2 with thinking disabled.
+With thinking disabled, llama.cpp b13741 also returned 2 for the same file and input tokens.
+When the prompt was shortened to “What is 2 + 2?”, GeulPU returned 4. A repeatable response can still be incorrect.
 
 ### v1.0.6 · IBM Granite 3.3 Instruct
 
