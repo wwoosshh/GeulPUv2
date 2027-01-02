@@ -236,6 +236,12 @@ for (const [arch, q, want] of [['lfm3', 'Q4_K_M', 'check'], ['lfm3', 'Q8_0', 'ch
   const sup = lib.fdSupport({ gguf: { architecture: arch, total: 1700000000 }, siblings: [{ rfilename: 'LFM3-1.7B-' + q + '.gguf' }] });
   if (sup.k !== want) bad.push(arch + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
 }
+for (const [total, q, want] of [[4100000000, 'Q4_K_M', 'check'], [4450000000, 'Q4_K_M', 'check'],
+                                 [4100000000, 'Q4_K_S', 'quant'], [4450000000, 'Q8_0', 'quant'],
+                                 [12000000000, 'Q4_K_M', 'size']]) {
+  const sup = lib.fdSupport({ gguf: { architecture: 'spark2_5', total }, siblings: [{ rfilename: 'Spark-X2.5-4B-' + q + '.gguf' }] });
+  if (sup.k !== want) bad.push('spark2_5 ' + total + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
+}
 // LFM2 일반 모델도 KV 배열, 합성곱 및 낱말표 공유를 확인해야 한다. MoE는 별개다.
 for (const [arch, q, want] of [['lfm2', 'Q4_K_M', 'check'], ['lfm2', 'Q8_0', 'check'], ['lfm2', 'Q5_K_M', 'check'],
                                ['lfm2', 'IQ4_XS', 'quant'], ['lfm2', 'Q4_0', 'quant'], ['lfm2', 'F16', 'quant'],

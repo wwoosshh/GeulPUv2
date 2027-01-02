@@ -1710,6 +1710,95 @@ def GPT시험(서버, 자료):
     return 수
 
 
+def Spark모형(분리):
+    """X2.5의 공유 표와 X2.6의 별도 출력, 두 4B Q4_K_M의 층별 텐서."""
+    설정 = {"block_count": 36, "embedding_length": 2560, "feed_forward_length": 10240,
+          "context_length": 1048576, "vocab_size": 131072, "attention.head_count": 16,
+          "attention.head_count_kv": 4, "attention.layer_norm_rms_epsilon": 1e-6,
+          "attention.key_length": 256, "attention.value_length": 256,
+          "attention.sliding_window": 512, "attention.sliding_window_pattern": [True, True, True, False] * 9,
+          "rope.dimension_count": 64, "rope.freq_base": 5000000.0,
+          "rope.dimension_count_swa": 256, "rope.freq_base_swa": 10000.0}
+    meta = {"general.architecture": "spark2_5", "general.file_type": 15,
+            "tokenizer.ggml.model": "gpt2", "tokenizer.ggml.pre": "spark2_5",
+            "tokenizer.ggml.bos_token_id": 0, "tokenizer.ggml.eos_token_id": 1}
+    meta.update({"spark2_5." + k: v for k, v in 설정.items()})
+    a = {"token_embd.weight": (30 if 분리 else 14, (2560, 131072)), "output_norm.weight": (0, (2560,))}
+    if 분리:
+        a["output.weight"] = (8, (2560, 131072))
+    q6 = {0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 31, 32, 33, 34, 35}
+    for i in range(36):
+        p = f"blk.{i}."
+        a[p + "attn_norm.weight"] = (0, (2560,))
+        a[p + "attn_qkv.weight"] = (14 if i in q6 else 12, (2560, 6144))
+        a[p + "attn_gate.weight"] = (30 if 분리 else 12, (2560, 16))
+        a[p + "attn_output.weight"] = (8 if 분리 else 12, (4096, 2560))
+        a[p + "ffn_norm.weight"] = (0, (2560,))
+        a[p + "ffn_gate.weight"] = (12, (2560, 10240))
+        a[p + "ffn_up.weight"] = (12, (2560, 10240))
+        a[p + "ffn_down.weight"] = (14 if i in q6 else 12, (10240, 2560))
+    return meta, a
+
+
+def Spark시험(서버, 자료):
+    """공유 Q6_K 및 분리 BF16/Q8_0, 이동 창과 부분 회전을 검사한다."""
+    수 = 0
+    for 분리 in (False, True):
+        변형 = {"spark2_5." + k: v for k, v in {
+            "block_count": 32, "embedding_length": 4096, "feed_forward_length": 8192,
+            "context_length": 4096, "vocab_size": 128000, "attention.head_count": 10,
+            "attention.head_count_kv": 8, "attention.key_length": 128, "attention.value_length": 128,
+            "attention.layer_norm_rms_epsilon": 1e-5, "attention.sliding_window": 1024,
+            "attention.sliding_window_pattern": [True, True, True, False] * 8 + [True] * 4,
+            "rope.dimension_count": 256, "rope.freq_base": 10000.0,
+            "rope.dimension_count_swa": 64, "rope.freq_base_swa": 5000000.0,
+            "rope.scaling.type": "linear"}.items()}
+        변형.update({"general.file_type": 14, "tokenizer.ggml.pre": "qwen2",
+                   "tokenizer.ggml.model": "llama", "tokenizer.ggml.bos_token_id": 1,
+                   "tokenizer.ggml.eos_token_id": 0})
+        잘못 = {"blk.0.attn_qkv.weight": (14, (2560, 4608)), "blk.5.attn_qkv.weight": (14, (2560, 6144)),
+              "blk.3.attn_gate.weight": (12 if 분리 else 30, (2560, 16)),
+              "blk.4.attn_gate.weight": (30 if 분리 else 12, (2560, 256)),
+              "blk.8.attn_output.weight": (12 if 분리 else 8, (4096, 2560)),
+              "blk.20.ffn_up.weight": (12, (2560, 10240, 2)), "blk.11.ffn_gate.weight": (14, (2560, 10240)),
+              "blk.35.ffn_down.weight": (12, (10240, 2560)), "blk.34.ffn_norm.weight": (30, (2560,)),
+              "token_embd.weight": (14 if 분리 else 30, (2560, 131072)), "output.weight": (14, (2560, 131072))}
+        for 경우 in ("정상", *변형, *잘못, "누락", "잘린창", "출력반전"):
+            meta, a = Spark모형(분리)
+            if 경우 in 변형:
+                meta[경우] = 변형[경우]
+            elif 경우 in 잘못:
+                a[경우] = 잘못[경우]
+            elif 경우 == "누락":
+                del a["blk.35.attn_gate.weight"]
+            elif 경우 == "잘린창":
+                meta["spark2_5.attention.sliding_window_pattern"].pop()
+            elif 경우 == "출력반전":
+                if 분리:
+                    del a["output.weight"]
+                else:
+                    a["output.weight"] = (8, (2560, 131072))
+            경로 = os.path.join(자료, "spark2_5.gguf")
+            with open(경로, "wb") as out:
+                out.write(머리텐서(meta.items(), [(n, dims, t) for n, (t, dims) in a.items()]))
+            r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+            맞음 = r.returncode == (0 if 경우 == "정상" else 1)
+            if 맞음 and 경우 == "정상":
+                m = json.loads(r.stdout)
+                suffix = "KW16" if 분리 else "K"
+                opts = (["--W16"] if 분리 else []) + ["--헤드", "256", "--RoPE", "256"]
+                맞음 = (m["arch"] == "spark2_5" and m["quant"] == "Q4_K_M"
+                      and m["module"] == f"spark2_5{suffix}_2560x16x4x10240x131072_h256"
+                      and m["gen"] == ["spark2_5큰", "K", "2560", "16", "4", "10240", "131072"]
+                      and m["gen_opts"] == opts and m["layers"] == 36 and m["exact_only"] and not m["kv8_ok"]
+                      and not m["speculative_ok"] and m["vulkan_reason"] and not m["tokenizer_reason"])
+            if not 맞음:
+                raise SystemExit(f"Spark 분리={분리} {경우} 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf8', 'replace')}")
+            수 += 1
+    print(f"통과  Spark-X2.5 · X2.6 4B — Q4_K_M과 잘못된 머리 {수}가지")
+    return 수
+
+
 def LFM2전문가모형(q8):
     """LiquidAI 8B-A1B의 24개 층과 Q4_K_M 또는 Q8_0 텐서 배치를 재현한다."""
     attention = (2, 6, 10, 14, 18, 21)
@@ -1995,9 +2084,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM2전문가시험(서버, 자료) + LFM3시험(서버, 자료) + Granite시험(서버, 자료) + GPT시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM2전문가시험(서버, 자료) + LFM3시험(서버, 자료) + Spark시험(서버, 자료) + Granite시험(서버, 자료) + GPT시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm2moe" in 이름들 and "lfm3" in 이름들 and "granite" in 이름들 and "gpt-oss" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm2moe" in 이름들 and "lfm3" in 이름들 and "spark2_5" in 이름들 and "granite" in 이름들 and "gpt-oss" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

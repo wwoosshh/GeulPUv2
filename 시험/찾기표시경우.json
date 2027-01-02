@@ -159,6 +159,15 @@
    ]
   },
   {
+   "name": "spark2_5",
+   "vulkan_reason": "Spark-X 4B는 CUDA 정밀 모드에서만 실행합니다.",
+   "exact_only": true,
+   "moe": false,
+   "quants": [
+    "Q4_K_M"
+   ]
+  },
+  {
    "name": "lfm2moe",
    "vulkan_reason": "LFM2.5 MoE 8B-A1B는 CUDA 정밀 모드에서만 실행합니다.",
    "exact_only": true,
@@ -450,7 +459,7 @@
     "Spark-X2.6-4B-Q8_0.gguf",
     "Spark-X2.6-4B.gguf"
    ],
-   "expect": "arch"
+   "expect": "check"
   },
   {
    "id": "LiquidAI/LFM3-1.7B-GGUF",
@@ -1833,7 +1842,7 @@
     "Spark-X2.6-1.7B-Q8_0.gguf",
     "Spark-X2.6-1.7B.gguf"
    ],
-   "expect": "arch"
+   "expect": "size"
   },
   {
    "id": "gradium/phonon-40m-multilingual",
@@ -2758,7 +2767,7 @@
     "Spark-X2.6-4B-abliterated-FIT-QUALITY-3G-Q5_K_M.gguf",
     "Spark-X2.6-4B-abliterated-FIT-REFERENCE-3G-Q6_K.gguf"
    ],
-   "expect": "arch"
+   "expect": "check"
   },
   {
    "id": "mradermacher/Ornith1.0-9B-3MPER0RR-abliterated-GGUF",
@@ -3272,7 +3281,7 @@
     "Spark-X2.6-4B-GSQ-RCO-IQ3_S.gguf",
     "Spark-X2.6-4B-GSQ-RCO-IQ4_XS.gguf"
    ],
-   "expect": "arch"
+   "expect": "quant"
   },
   {
    "id": "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
@@ -4977,7 +4986,7 @@
     "Spark-X2.6-4B-Q6_K.gguf",
     "Spark-X2.6-4B-Q8_0.gguf"
    ],
-   "expect": "arch"
+   "expect": "check"
   },
   {
    "id": "bartowski/Spark-X2.6-4B-GGUF",
@@ -5012,7 +5021,7 @@
     "Spark-X2.6-4B-bf16.gguf",
     "Spark-X2.6-4B-imatrix.gguf"
    ],
-   "expect": "arch"
+   "expect": "check"
   },
   {
    "id": "HuggingFaceBio/Carbon-X-GGUF",

@@ -1,0 +1,86 @@
+(* Spark-X2.5 · X2.6 4B의 Q4_K_M. X2.6은 원래 설정과 달리 GGUF에서 출력이 분리되어 있다. *)
+참거짓 Spark분리 = 거짓.
+
+[문자열 까닭을 Spark거부]는 {
+    파일에_쓰기(표준오류(), "Spark-X 4B: %s\n", 까닭). 1로 종료하다.
+}
+
+[정수 l를 Spark창]는 -> 정수 {
+    l % 4 == 3이면 { 반환 0. }
+    반환 512.
+}
+
+[GGUF 참조 g를 문자열 이름을 정수 K를 정수 N을 정수 형식을 Spark행렬]는 {
+    텐서모양확인(g, 이름, K, N).
+    K텐서형식(g, 이름) != 형식이면 { Spark거부(이름). }
+}
+
+[GGUF 참조 g를 Spark설정읽기]는 -> 정수 {
+    층수 = 메타정수(g, "spark2_5.block_count").
+    너비 = 메타정수(g, "spark2_5.embedding_length").
+    확장폭 = 메타정수(g, "spark2_5.feed_forward_length").
+    어휘수 = 메타정수(g, "spark2_5.vocab_size").
+    머리수 = 메타정수(g, "spark2_5.attention.head_count").
+    KV머리수 = 메타정수(g, "spark2_5.attention.head_count_kv").
+    모델위치 = 메타정수(g, "spark2_5.context_length").
+    (층수 != 36 또는 너비 != 2560 또는 확장폭 != 10240 또는 어휘수 != 131072 또는
+     머리수 != 16 또는 KV머리수 != 4 또는 모델위치 != 1048576 또는
+     메타정수(g, "spark2_5.attention.key_length") != 256 또는 메타정수(g, "spark2_5.attention.value_length") != 256 또는
+     메타정수(g, "general.file_type") != 15)이면 { Spark거부("36층 4B Q4_K_M만 받는다"). }
+    실수 eps = 메타실수(g, "spark2_5.attention.layer_norm_rms_epsilon").
+    로프밑 = 메타실수(g, "spark2_5.rope.freq_base_swa").
+    (아닌 (eps >= 0.0000009999999 그리고 eps <= 0.0000010000001) 또는
+     로프밑 != 10000.0 또는 메타실수(g, "spark2_5.rope.freq_base") != 5000000.0 또는
+     메타정수(g, "spark2_5.rope.dimension_count_swa") != 256 또는 메타정수(g, "spark2_5.rope.dimension_count") != 64 또는
+     메타있음(g, "spark2_5.rope.scaling.type") 또는 메타정수(g, "spark2_5.attention.sliding_window") != 512)이면 {
+        Spark거부("RMS, 회전 또는 이동 창 설정이 다르다").
+    }
+    정수 무늬 = 메타배열(g, "spark2_5.attention.sliding_window_pattern").
+    (배열원소형식 != 7 또는 배열개수 != 층수)이면 { Spark거부("층마다 이동 창 여부가 필요하다"). }
+    (아닌 문자열_같은가(메타글(g, "tokenizer.ggml.model"), "gpt2") 또는
+     아닌 문자열_같은가(메타글(g, "tokenizer.ggml.pre"), "spark2_5") 또는
+     메타정수(g, "tokenizer.ggml.bos_token_id") != 0 또는 메타정수(g, "tokenizer.ggml.eos_token_id") != 1)이면 {
+        Spark거부("Spark 전용 토크나이저 설정이 다르다").
+    }
+    qwen3모델 = 거짓. llama모델 = 거짓. eps5모델 = 거짓. eps6모델 = 참.
+    큰모델 = 참. 머리크기 = 256. 돌림 = 256. 질의폭 = 머리크기 * 머리수. 어텐션머리 = 256.
+    QKV폭 = 질의폭 + 2 * 머리크기 * KV머리수. 얀원래 = 0.
+    Spark분리 = 텐서있음(g, "output.weight").
+    K모델 = 참. K형식있음 = 참. K아이큐 = 거짓. W16있음 = Spark분리. W16BF16아님 = 거짓.
+    K낱말형식 = GGUF_Q6_K. K머리형식 = K낱말형식. 가중형식 = GGUF_Q4_K.
+    정수 문형식 = GGUF_Q4_K.
+    정수 수 = 2 + 층수 * 8.
+    Spark분리이면 {
+        수 += 1. K낱말형식 = GGUF_BF16. K머리형식 = GGUF_Q8_0.
+        문형식 = GGUF_BF16. 가중형식 = GGUF_Q8_0.
+        Spark행렬(g, "output.weight", 너비, 어휘수, K머리형식).
+    }
+    정수목록_길이(g→텐서형식) != 수이면 { Spark거부("텐서 수가 맞지 않는다"). }
+    반복 (정수 i는 0부터 수 전까지) {
+        정수목록_값(g→텐서차원2, i) != 1이면 { Spark거부("전문가 텐서는 받지 않는다"). }
+    }
+    Spark행렬(g, "token_embd.weight", 너비, 어휘수, K낱말형식).
+    실수텐서확인(g, "output_norm.weight", 너비).
+    반복 (정수 l는 0부터 층수 전까지) {
+        정수 창 = 1.
+        Spark창(l) == 0이면 { 창 = 0. }
+        (g→자료[무늬 + l] & 255) != 창이면 { Spark거부("이동 창 세 층 뒤에 전체 한 층이 와야 한다"). }
+        정수 f = GGUF_Q4_K.
+        (l < 4 또는 l % 3 == 0 또는 l >= 30)이면 { f = GGUF_Q6_K. }
+        실수텐서확인(g, 층이름(l, "attn_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "ffn_norm.weight"), 너비).
+        문자열 이름 = 층이름(l, "attn_qkv.weight").
+        Spark행렬(g, 이름, 너비, QKV폭, f).
+        Spark행렬(g, 층이름(l, "attn_gate.weight"), 너비, 머리수, 문형식).
+        Spark행렬(g, 층이름(l, "attn_output.weight"), 질의폭, 너비, 가중형식).
+        Spark행렬(g, 층이름(l, "ffn_gate.weight"), 너비, 확장폭, GGUF_Q4_K).
+        Spark행렬(g, 층이름(l, "ffn_up.weight"), 너비, 확장폭, GGUF_Q4_K).
+        Spark행렬(g, 층이름(l, "ffn_down.weight"), 확장폭, 너비, f).
+        정수 qkv = 텐서찾기(g, 이름).
+        정수 kv = 머리크기 * KV머리수.
+        합친행렬구간(g, qkv, 층이름(l, "attn_q.weight"), 0, 질의폭).
+        합친행렬구간(g, qkv, 층이름(l, "attn_k.weight"), 질의폭, kv).
+        합친행렬구간(g, qkv, 층이름(l, "attn_v.weight"), 질의폭 + kv, kv).
+    }
+    반환 0.
+}

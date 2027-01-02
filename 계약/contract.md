@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.9 2027-01-02 v0.5.0 2026-10-18 03741e95f130cccb -->
-<p><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.10 2027-01-02 v0.5.0 2026-10-18 c68322947f2dc5b8 -->
+<p><sub>Doc version <b>v1.0.10</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -755,6 +755,22 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       Divide each by `(((s0 + s1) + s2) + s3) + fp32(10⁻⁶)`, rounding each addition to fp32.
     - Apply SwiGLU and the down projection in each expert. Combine the four weighted outputs in the order
       specified in item 11, step 6 and add the residual. There is no shared expert.
+
+25. **Spark-X2.5 and X2.6 4B** (v1.0.10, `spark2_5`). The [CPU reference](../시험/참조spark.py) and
+    [head gate kernel](../커널/생성Spark.gl) use the following order.
+
+    - All 36 layers use RMSNorm with ε = 10⁻⁶. Project the same normalized input to QKV and to 16 gates.
+      Split consecutive spans of 4,096, 1,024 and 1,024 values into Q, K and V. Skip per-head normalization.
+    - At zero-based layers where the index modulo four is three, use full attention. Rotate only the first
+      64 components of Q and K, pairing (i, i + 32) with base 5,000,000. Other layers attend to the latest
+      512 positions including the current one. Rotate all 256 components in pairs (i, i + 128) with base
+      10,000. Leave V unchanged.
+    - Query head h reads KV head ⌊h/4⌋. Scale scores by 1/16. After reducing attention, multiply each of
+      the 256 output values by the same gate for head h using the sigmoid in item 9. Apply the output
+      projection and add the residual.
+    - Apply the second RMSNorm, GeGLU with the tanh approximation, the down projection and the residual
+      addition. After the final RMSNorm, X2.5 reuses its Q6_K input table. X2.6 uses a separate Q8_0
+      output matrix and BF16 input embeddings.
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 
