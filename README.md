@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.5.0 2026-10-18 47e63fe8c72b52eb -->
+<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.5.0 2026-10-18 7fdb59d3d12c2557 -->
 <p align="center"><sub>Doc version <b>v1.0.5+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -108,6 +108,7 @@ The following files were tested on the development branch. They are not included
 | Granite 3.3 2B | Q4_K_M | V100 · 40 layers · 실파일 40층 · CPU ✓ |
 | Granite 3.3 2B | Q8_0 | V100 · 40 layers · 실파일 40층 · CPU ✓ |
 | Granite 3.3 8B | Q4_K_M | V100 · 40 layers · 실파일 40층 · CPU ✓ |
+| Granite 3.3 8B | Q8_0 | V100 · 40 layers · 실파일 40층 · CPU ✓ |
 
 ### Added in v1.0.5 · CUDA exact mode
 
