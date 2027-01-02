@@ -1,0 +1,116 @@
+(* Gemma 2 2B · 9B · 27B. Gemma 공통의 네 정규화 · GeGLU · 임베딩과 출력, Gemma 3 의 단일 헤드 크기 모듈 준비를 쓴다.
+   Q · K · V 를 정규화하지 않는다. 커널의 젬마2표시가 점수 소프트캡 50 을 보장한다. *)
+
+[GGUF 참조 g를 문자열 이름을 정수 값으로 젬마2정수확인]는 {
+    (메타있음(g, 이름) 그리고 메타정수(g, 이름) != 값)이면 {
+        파일에_쓰기(표준오류(), "Gemma 2: %s 값은 %lld만 받는다\n", 이름, 값).
+        1로 종료하다.
+    }
+}
+
+[GGUF 참조 g를 문자열 이름을 실수 값으로 젬마2실수확인]는 {
+    (메타있음(g, 이름) 그리고 메타실수(g, 이름) != 값)이면 {
+        파일에_쓰기(표준오류(), "Gemma 2: %s 값은 %g만 받는다\n", 이름, 값).
+        1로 종료하다.
+    }
+}
+
+[GGUF 참조 g를 설정읽기젬마2]는 -> 정수 {
+    qwen3모델 = 거짓.
+    llama모델 = 거짓.
+    eps5모델 = 거짓.
+    eps6모델 = 거짓.
+    젬마이름 = "Gemma 2".
+    젬마덧없음().
+    젬마2 = 참.
+    젬마3최소씀 = 거짓.
+    층수 = 메타정수(g, "gemma2.block_count").
+    너비 = 메타정수(g, "gemma2.embedding_length").
+    머리수 = 메타정수(g, "gemma2.attention.head_count").
+    확장폭 = 메타정수(g, "gemma2.feed_forward_length").
+    모델위치 = 메타정수(g, "gemma2.context_length").
+    정수 헤드 = 메타정수(g, "gemma2.attention.key_length").
+    정수 kv = 메타정수(g, "gemma2.attention.head_count_kv").
+    참거짓 둘 = 층수 == 26 그리고 너비 == 2304 그리고 머리수 == 8 그리고 kv == 4 그리고 확장폭 == 9216 그리고 헤드 == 256.
+    참거짓 아홉 = 층수 == 42 그리고 너비 == 3584 그리고 머리수 == 16 그리고 kv == 8 그리고 확장폭 == 14336 그리고 헤드 == 256.
+    참거짓 큰 = 층수 == 46 그리고 너비 == 4608 그리고 머리수 == 32 그리고 kv == 16 그리고 확장폭 == 36864 그리고 헤드 == 128.
+    (아닌 (둘 또는 아홉 또는 큰) 또는 메타정수(g, "gemma2.attention.value_length") != 헤드 또는 모델위치 != 8192)이면 {
+        파일에_쓰기(표준오류(), "Gemma 2: 문맥 8192인 2B · 9B · 27B의 표준 모양만 받는다\n"). 1로 종료하다.
+    }
+    젬마헤드전체 = 헤드.
+    젬마헤드윈도 = 헤드.
+    젬마KV윈도 = kv.
+    젬마KV전체 = kv.
+    젬마눈금비트 = 젬마비트(1.0 / 16.0).
+    큰이면 { 젬마눈금비트 = 젬마비트(1.0 / 12.0). }
+    젬마창 = 메타정수(g, "gemma2.attention.sliding_window").
+    젬마캡 = 메타실수(g, "gemma2.final_logit_softcapping").
+    (젬마창 != 4096 또는 젬마캡 != 30.0 또는 메타실수(g, "gemma2.attn_logit_softcapping") != 50.0
+     또는 젬마비트(메타실수(g, "gemma2.attention.layer_norm_rms_epsilon")) != 젬마비트(0.000001))이면 {
+        파일에_쓰기(표준오류(), "Gemma 2: 윈도 4096 · 점수 캡 50 · 로짓 캡 30 · RMSNorm eps 10⁻⁶만 받는다\n"). 1로 종료하다.
+    }
+    젬마2정수확인(g, "gemma2.embedding_length_per_layer_input", 0).
+    젬마2정수확인(g, "gemma2.expert_count", 0).
+    젬마2정수확인(g, "gemma2.attention.shared_kv_layers", 0).
+    젬마2정수확인(g, "gemma2.attention.key_length_swa", 헤드).
+    젬마2정수확인(g, "gemma2.attention.value_length_swa", 헤드).
+    젬마2정수확인(g, "gemma2.rope.dimension_count", 헤드).
+    젬마2정수확인(g, "gemma2.rope.dimension_count_swa", 헤드).
+    젬마2실수확인(g, "gemma2.rope.freq_base", 10000.0).
+    젬마2실수확인(g, "gemma2.rope.freq_base_swa", 10000.0).
+    젬마2실수확인(g, "gemma2.rope.scaling.factor", 1.0).
+    젬마2실수확인(g, "gemma2.rope.scale_linear", 1.0).
+    메타있음(g, "gemma2.rope.scaling.type")이면 {
+        문자열 종류 = 메타글(g, "gemma2.rope.scaling.type").
+        (아닌 문자열_같은가(종류, "none") 그리고 아닌 문자열_같은가(종류, "linear"))이면 {
+            파일에_쓰기(표준오류(), "Gemma 2: RoPE 스케일링은 받지 않는다\n"). 1로 종료하다.
+        }
+    }
+    젬마밑전체 = 10000.0. 젬마밑윈도 = 10000.0.
+    젬마로프인자 = 없음. 로프인자 = 없음.
+    참거짓 배열 = 거짓.
+    문자열 무늬 = "gemma2.attention.sliding_window_pattern".
+    메타있음(g, 무늬)이면 {
+        배열 = 정수목록_값(g→메타형식, 메타찾기(g, 무늬)) == 9.
+        아닌 배열이면 { 젬마2정수확인(g, 무늬, 2). }
+    }
+    젬마윈도 = 초기할당(층수 을, 8).
+    반복 (정수 l는 0부터 층수 전까지) {
+        젬마윈도[l] = 1 - (l % 2).
+        (배열 그리고 층메타정수(g, 무늬, l) != 젬마윈도[l])이면 {
+            파일에_쓰기(표준오류(), "Gemma 2: 0층부터 윈도와 전체 어텐션이 교대해야 한다\n"). 1로 종료하다.
+        }
+        (아닌 텐서있음(g, 층이름(l, "attn_v.weight")) 또는 텐서있음(g, 층이름(l, "attn_q_norm.weight"))
+         또는 텐서있음(g, 층이름(l, "attn_k_norm.weight")) 또는 텐서있음(g, 층이름(l, "layer_output_scale.weight")))이면 {
+            파일에_쓰기(표준오류(), "Gemma 2: 층 %lld의 V 누락 또는 Q · K 정규화나 층 배율이 있다\n", l). 1로 종료하다.
+        }
+    }
+    젬마모양공통(g).
+    (어휘수 != 256000 또는 텐서있음(g, "output.weight") 또는 텐서있음(g, "rope_freqs.weight"))이면 {
+        파일에_쓰기(표준오류(), "Gemma 2: 출력과 공유하는 256000행 낱말표와 기본 RoPE만 받는다\n"). 1로 종료하다.
+    }
+    정수 형식 = K텐서형식(g, "blk.0.attn_q.weight").
+    (형식 != GGUF_Q8_0 그리고 아닌 K형식인가(형식))이면 {
+        파일에_쓰기(표준오류(), "Gemma 2: Q8_0 또는 K 양자화만 받는다\n"). 1로 종료하다.
+    }
+    젬마설정공통(g).
+    반환 0.
+}
+
+[모듈구조젬마2]는 -> 문자열 { 반환 "gemma2". }
+
+[gemma2구조들등록]는 {
+    구조표 참조 d = 기본구조표("gemma2").
+    젬마구조칸들(d).
+    d→설정읽기 = 설정읽기젬마2.
+    d→형식들 = "Q8_0 K".
+    d→모듈구조 = 모듈구조젬마2.
+    d→모듈꼬리 = 모듈꼬리젬마3.
+    d→생성옵션 = 생성옵션젬마3.
+    d→표시판 = "젬마2표시".
+    d→모듈준비 = 모듈준비젬마3.
+    d→렌즈됨 = 거짓.
+    d→알림글 = "Gemma 2: 생성 스텝은 행마다 · 추측 디코딩 · 프롬프트 캐시 · 슬롯 사이 복사는 아직 없다".
+    d→벌칸까닭 = "Gemma 2는 아직 CUDA(NVIDIA GPU)에서만 실행합니다.".
+    구조넣기(d).
+}

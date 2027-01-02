@@ -128,6 +128,16 @@
    ]
   },
   {
+   "name": "gemma2",
+   "vulkan_reason": "Gemma 2는 아직 CUDA(NVIDIA GPU)에서만 실행합니다.",
+   "exact_only": true,
+   "moe": false,
+   "quants": [
+    "Q8_0",
+    "K"
+   ]
+  },
+  {
    "name": "gemma3",
    "vulkan_reason": "Gemma 3는 아직 CUDA(NVIDIA GPU)에서만 실행합니다.",
    "exact_only": true,

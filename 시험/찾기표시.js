@@ -211,6 +211,12 @@ for (const [files, want] of [[ornith.files, 'check'], [rest, 'split'], ...reject
   const sup = lib.fdSupport({ gguf: ornith.gguf, siblings: files.map(rfilename => ({ rfilename })) });
   if (sup.k !== want) bad.push('Ornith 단일 파일 구분 오류 ' + sup.k + ' 기대 ' + want);
 }
+// Gemma 2 — 파일 이름만으로 두 캡과 행렬별 형식을 확정하지 않는다.
+for (const [q, want] of [['Q4_K_M', 'check'], ['Q5_K_M', 'check'], ['Q6_K', 'check'], ['Q8_0', 'check'],
+                         ['Q4_0', 'quant'], ['IQ4_XS', 'quant'], ['F16', 'quant']]) {
+  const sup = lib.fdSupport({ gguf: { architecture: 'gemma2', total: 2614341888 }, siblings: [{ rfilename: 'gemma-2-2b-it-' + q + '.gguf' }] });
+  if (sup.k !== want) bad.push('gemma2 ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
+}
 // 작은 Gemma 3 의 k-양자화 파일은 이름으로 혼합 형식을 알 수 없어 엔진이 머리에서 가른다.
 for (const total of [268098176, 999885952]) {
   for (const [q, want] of [['Q4_K_M', 'check'], ['Q6_K', 'check'], ['Q5_K_M', 'check'], ['IQ4_XS', 'check'], ['IQ4_NL', 'quant'], ['Q8_0', 'ok'], ['BF16', 'ok']]) {

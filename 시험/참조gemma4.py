@@ -7,6 +7,7 @@ GeGLU · 소프트캡 · 슬라이딩 윈도 · 가중치 없는 v 정규화 · 
 0.24.0 — Gemma 3(GGUF 구조 gemma3 — 계약 4.14: 헤드 256 의 270M · 1B · 4B · 12B 와 헤드 128 의 27B)도 읽는다(아래 설정 — 4.12 에서 다른
 것만).
 
+Gemma 2 는 Q · K 정규화 없이 점수에 소프트캡 50, 출력에 30 을 적용한다. --엔진 으로 대조한다.
   python -I 시험/참조gemma4.py <gemma4 gguf> --수학 <폴더> <출력.json> [--빠른] [--저장된]
   python -I 시험/참조gemma4.py <gemma4 gguf> --엔진 <시험_7B 출력 폴더> <출력.json> [--입력 <시험_7B 의 입력 파일>]
 
@@ -44,13 +45,13 @@ def 설정(g):
     선형 스케일링 s 로 나눈다 · v 는 정규화하지 않는다 · 점수 스케일 fp32(1/√헤드 크기) — 층이 62 개인 파일(27B)은 fp32(1/√(너비 ÷ 헤드 수)))."""
     m = g.meta
     구조 = m["general.architecture"]
-    assert 구조 in ("gemma4", "gemma3"), 구조
+    assert 구조 in ("gemma4", "gemma3", "gemma2"), 구조
     k = lambda x, d=None: m.get(구조 + "." + x, d)                   # noqa: E731
     L = k("block_count")
     hkv = k("attention.head_count_kv")
     hd = k("attention.key_length")
-    무늬 = k("attention.sliding_window_pattern")
-    assert 구조 == "gemma3" or isinstance(무늬, (list, tuple)), "Gemma 4 의 sliding_window_pattern 은 층마다의 배열"
+    무늬 = k("attention.sliding_window_pattern", 2 if 구조 == "gemma2" else None)
+    assert 구조 != "gemma4" or isinstance(무늬, (list, tuple)), "Gemma 4 의 sliding_window_pattern 은 층마다의 배열"
     s = {"구조": 구조, "층": L, "너비": k("embedding_length"), "머리": k("attention.head_count"),
          "KV머리": list(hkv) if isinstance(hkv, (list, tuple)) else [hkv] * L, "윈도층": GM.윈도층들(무늬, L),
          "헤드": {True: k("attention.key_length_swa", hd), False: hd},
@@ -58,6 +59,7 @@ def 설정(g):
          "θ": {True: float(k("rope.freq_base_swa", 10000.0)), False: float(k("rope.freq_base", 10000.0))},
          "창": k("attention.sliding_window"), "eps": float(k("attention.layer_norm_rms_epsilon")),
          "캡": float(k("final_logit_softcapping", 0.0) or 0.0),
+         "qk정규화": 구조 != "gemma2", "점수캡": None,
          "v정규화": True, "눈금": 1.0,                                # Gemma 4 — v 도 정규화(가중치 없이) · 점수 배율 1
          "층입력": int(k("embedding_length_per_layer_input", 0) or 0),  # 계약 4.12 의 9 — 층마다의 입력(PLE)의 너비 n(0 이면 없다)
          "자기KV": L - int(k("attention.shared_kv_layers", 0) or 0),    # 계약 4.12 의 8 — L₀: 그 뒤의 층은 KV 공유
@@ -73,6 +75,25 @@ def 설정(g):
     assert L0 == L or (L0 >= 2 and s["윈도층"][L0 - 2] and not s["윈도층"][L0 - 1]), (
         "KV 공유: 층 L₀ − 2 는 슬라이딩 윈도 층, L₀ − 1 은 전체 어텐션 층이어야 한다(계약 4.12 의 8)")
     assert s["층입력"] % 32 == 0, "층마다의 입력의 너비는 32 의 배수"
+    if 구조 == "gemma2":
+        # GGUF 에 주기와 점수 배율이 없을 때도 짝수 번째 층(0 부터)이 윈도 층이고, 27B 만 1/√144 다.
+        모양 = (s["너비"], k("feed_forward_length"), s["머리"], hkv, hd)
+        assert (L, *모양) in ((26, 2304, 9216, 8, 4, 256), (42, 3584, 14336, 16, 8, 256),
+                              (46, 4608, 36864, 32, 16, 128)), (L, 모양)
+        assert s["헤드"][True] == hd == k("attention.value_length") == k("attention.value_length_swa", hd)
+        assert s["자기KV"] == L and "output.weight" not in g.tensors
+        assert g.tensors["token_embd.weight"][1] == (s["너비"], 256000)
+        assert s["창"] == 4096 and s["윈도층"] == [True, False] * (L // 2) and k("context_length") == 8192
+        assert s["인자"] is None and all(t == 10000.0 for t in s["θ"].values())
+        assert k("rope.scaling.type", "none") in ("none", "linear")
+        assert k("rope.scaling.factor", 1.0) == k("rope.scale_linear", 1.0) == 1.0
+        assert not s["층입력"] and not s["전문가"] and f32(s["eps"]) == f32(1e-6)
+        assert not any(t.endswith((".attn_q_norm.weight", ".attn_k_norm.weight", ".layer_output_scale.weight")) for t in g.tensors)
+        assert all(f"blk.{l}.attn_v.weight" in g.tensors for l in range(L))
+        s["점수캡"] = k("attn_logit_softcapping")
+        assert s["점수캡"] == 50.0 and s["캡"] == 30.0
+        s["눈금"] = C.점수눈금(144 if L == 46 else hd)
+        s["v정규화"] = False
     if 구조 == "gemma3":
         assert s["인자"] is None, "Gemma 3 의 rope_freqs 는 받지 않는다"
         assert hd in (128, 256) and s["헤드"][True] == hd, "Gemma 3 는 모든 층이 같은 헤드(256, 27B 는 128)"
@@ -196,11 +217,12 @@ def 앞으로(g, 경우, 말=True, 행=None, 렌즈행=None, 잔차=False):
         cos, sin = 표[w]
         h = C.rms정규화(x, g.풀기(p + "attn_norm.weight"), eps)
         q = R7.곱(h, R7.가중(g, p + "attn_q.weight"), z0(H * hd))
-        q = C.머리정규화(q, g.풀기(p + "attn_q_norm.weight"), eps, hd)
+        if s["qk정규화"]:
+            q = C.머리정규화(q, g.풀기(p + "attn_q_norm.weight"), eps, hd)
         if 원 == l:
             k0 = R7.곱(h, R7.가중(g, p + "attn_k.weight"), z0(Hkv * hd))
             v0 = R7.곱(h, R7.가중(g, p + "attn_v.weight"), z0(Hkv * hd)) if p + "attn_v.weight" in g.tensors else k0
-            kk = C.머리정규화(k0, g.풀기(p + "attn_k_norm.weight"), eps, hd)
+            kk = C.머리정규화(k0, g.풀기(p + "attn_k_norm.weight"), eps, hd) if s["qk정규화"] else k0
             vv = C.머리정규화(v0, np.ones(hd, f32), eps, hd) if s["v정규화"] else v0  # 계약 4.12 — v 는 가중치 없이(× 1 은 정확). 4.14 — 그대로
             if l >= s["자기KV"] - 2 and s["자기KV"] < NL:
                 kv[l] = []
@@ -216,7 +238,8 @@ def 앞으로(g, 경우, 말=True, 행=None, 렌즈행=None, 잔차=False):
                     kv[l].append((kh, vh))
             else:
                 kh, vh = kv[원][si]
-            ys.append(np.concatenate([C.어텐션(qh[a], kh[a // G_], vh[a // G_], 눈금=s["눈금"], 창=s["창"] if w else None)
+            ys.append(np.concatenate([C.어텐션(qh[a], kh[a // G_], vh[a // G_], 눈금=s["눈금"], 창=s["창"] if w else None,
+                                            점수캡=s["점수캡"])
                                       for a in range(H)], 1))
         o = R7.곱(np.concatenate(ys, 0), R7.가중(g, p + "attn_output.weight"), z0(D))
         x = C.더(x, C.rms정규화(o, g.풀기(p + "post_attention_norm.weight"), eps))
