@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.3+dev 2027-01-02 v0.5.0 2026-10-18 c587b3211cd48ff9 -->
-<p><sub>Doc version <b>v1.0.3+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.4 2027-01-02 v0.5.0 2026-10-18 14c28cbe2ff3e56c -->
+<p><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -674,7 +674,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     y + RMSNorm(d, `post_ffw_norm`). Each residual addition rounds once to fp32. All RMSNorm operations use ε = 10⁻⁵.
     The final RMSNorm uses `output_norm` and the output projection shares the token embeddings. [CPU reference](../시험/참조exaone4.py)
 
-19. **Gemma 2** (development build, `gemma2`). See Google's [model configurations](https://github.com/google/gemma_pytorch/blob/main/gemma/config.py)
+19. **Gemma 2** (v1.0.4, `gemma2`). See Google's [model configurations](https://github.com/google/gemma_pytorch/blob/main/gemma/config.py)
     and [attention implementation](https://github.com/google/gemma_pytorch/blob/main/gemma/model.py). Embedding scaling, the four
     normalizations, GeGLU and residual connections follow item 12. RMSNorm uses ε = 10⁻⁶. Q, K and V have no separate normalization.
 
