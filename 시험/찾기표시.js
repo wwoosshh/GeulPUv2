@@ -218,6 +218,12 @@ for (const [arch, q, want] of [['granite', 'Q4_K_M', 'check'], ['granite', 'Q8_0
   if (sup.k !== want) bad.push(arch + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
 }
 // LFM2 일반 모델도 KV 배열, 합성곱 및 낱말표 공유를 확인해야 한다. MoE는 별개다.
+for (const [arch, q, want] of [['lfm3', 'Q4_K_M', 'check'], ['lfm3', 'Q8_0', 'check'], ['lfm3', 'Q5_K_M', 'quant'],
+                               ['lfm3', 'Q4_K_S', 'quant'], ['lfm3', 'F16', 'quant'], ['lfm3moe', 'Q4_K_M', 'arch']]) {
+  const sup = lib.fdSupport({ gguf: { architecture: arch, total: 1700000000 }, siblings: [{ rfilename: 'LFM3-1.7B-' + q + '.gguf' }] });
+  if (sup.k !== want) bad.push(arch + ' ' + q + ': ' + sup.k + ' (기대 ' + want + ')');
+}
+// LFM2 일반 모델도 KV 배열, 합성곱 및 낱말표 공유를 확인해야 한다. MoE는 별개다.
 for (const [arch, q, want] of [['lfm2', 'Q4_K_M', 'check'], ['lfm2', 'Q8_0', 'check'], ['lfm2', 'Q5_K_M', 'check'],
                                ['lfm2', 'IQ4_XS', 'quant'], ['lfm2', 'Q4_0', 'quant'], ['lfm2', 'F16', 'quant'],
                                ['lfm2moe', 'Q4_K_M', 'arch']]) {

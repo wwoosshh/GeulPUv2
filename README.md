@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.6 2027-01-02 v0.5.0 2026-10-18 d2bf359c6f4930a1 -->
-<p align="center"><sub>Doc version <b>v1.0.6</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.7 2027-01-02 v0.5.0 2026-10-18 0abd930f5406c7b0 -->
+<p align="center"><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ For random sampling, keep the seed fixed too. Changing the model or quantization
 
 Run on a GPU under **Windows 10 or 11 x64** or **Linux x86-64** (glibc 2.34+). Use CUDA on NVIDIA or Vulkan 1.3 on compatible GPUs including AMD and Intel. A CUDA fallback covers compute capability 7.x, including the V100. macOS and CPU-only inference are unsupported.
 
-Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.6**. Vulkan memory figures refer to shared memory per workgroup.
+Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.7**. Vulkan memory figures refer to shared memory per workgroup.
 
 | Model | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -83,6 +83,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
 | Phi-3 Mini 4K / 3.5 Mini / 4 Mini / 4 | Q8_0 · K · IQ · FP ↓ | — | — |
 | Qwen4-35B-A3B | K | — | — |
+| LFM3 · 1.7B | Q4_K_M · Q8_0 | — | — |
 | Granite 3.3 Instruct · 2B / 8B | Q4_K_M · Q8_0 | — | — |
 | LFM2 · 350M / 700M / 1.2B | Q4_K_M · Q8_0 | — | — |
 | LFM2.5 · 350M / 1.2B Instruct / 2.6B | Q4_K_M · Q8_0 | — | — |
@@ -99,6 +100,11 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### v1.0.7 · LiquidAI LFM3 1.7B
+
+Chat ran on the original Q4_K_M and Q8_0 files in CUDA exact mode on a 16 GB V100.
+With thinking disabled, Q4_K_M answered some arithmetic prompts incorrectly. See [test results and limitations](docs/support.md).
 
 ### Added in v1.0.6 · CUDA exact mode
 

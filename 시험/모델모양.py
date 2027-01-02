@@ -1554,6 +1554,90 @@ def Granite시험(서버, 자료):
     return 수
 
 
+def LFM3모형(n=5, k=True):
+    kv = [4 if i in range(2, 24, 2) else 0 for i in range(n)]
+    창 = [i in range(4, 24, 4) for i in range(n)]
+    m = {"block_count": n, "embedding_length": 2048, "feed_forward_length": 7680, "attention.head_count": 16,
+         "context_length": 262144, "shortconv.l_cache": 7, "attention.sliding_window": 256,
+         "rope.freq_base": 1e6, "rope.freq_base_swa": 1e4, "rope.dimension_count": 128,
+         "attention.key_length": 128, "attention.value_length": 128, "attention.head_count_kv": kv,
+         "attention.sliding_window_pattern": 창, "attention.layer_norm_rms_epsilon": 1e-5}
+    meta = {"general.architecture": "lfm3", **{"lfm3." + key: v for key, v in m.items()}}
+    t, v = (12, 14) if k else (8, 8)
+    a = {"token_embd.weight": (v, (2048, 128000), 0), "output_norm.weight": (0, (2048,), 0),
+         "rope_freqs.weight": (0, (64,), 0)}
+    for i, h in enumerate(kv):
+        b = {"attn_norm": (0, 2048), "post_attention_norm": (0, 2048), "ffn_norm": (0, 2048),
+             "post_ffw_norm": (0, 2048), "ffn_down": (v, 7680, 2048), "ffn_gate": (t, 2048, 7680),
+             "ffn_up": (t, 2048, 7680)}
+        if h:
+            b.update({"attn_gate": (t, 2048, 16), "attn_q": (t, 2048, 2048), "attn_k": (t, 2048, 512),
+                      "attn_v": (v, 2048, 512), "attn_k_norm": (0, 128), "attn_q_norm": (0, 128),
+                      "attn_output": (t, 2048, 2048)})
+        else:
+            b.update({"shortconv.conv": (0, 7, 2048), "shortconv.in_proj": (t, 2048, 6144), "shortconv.out_proj": (t, 2048, 2048)})
+        for name, (q, *shape) in b.items():
+            a[f"blk.{i}.{name}.weight"] = (q, tuple(shape), 0)
+    return meta, a
+
+
+def LFM3시험(서버, 자료):
+    """LFM3 1.7B는 배열 형식과 마지막 층까지 확인한다."""
+    수 = 0
+    변형 = {"attention.head_count": 32, "attention.key_length": 64, "attention.value_length": 64,
+          "shortconv.l_cache": 3, "attention.sliding_window": 4096, "attention.causal": 0,
+          "rope.dimension_count": 64, "rope.freq_base": 1e4, "rope.freq_base_swa": 1e6,
+          "vocab_size": 65536, "rope.scaling.type": "linear", "expert_count": 8,
+          "attention.layer_norm_rms_epsilon": 1e-6, "feed_forward_length": 8192,
+          "embedding_length": 1024, "context_length": 32768, "block_count": 25}
+    텐서오류 = {"표": ("token_embd", 12, (2048, 128000)), "문": ("blk.22.attn_gate", 12, (2048, 2048)),
+              "어텐션": ("blk.22.attn_v", 8, (2048, 512)), "탭": ("blk.23.shortconv.conv", 0, (3, 2048)),
+              "후정규": ("blk.23.post_ffw_norm", 8, (2048,)), "주파수": ("rope_freqs", 0, (128,)),
+              "출력": ("output", 14, (2048, 128000)), "Q8혼합": ("blk.23.ffn_down", 14, (7680, 2048))}
+    for 경우 in ("K", "Q8_0", *변형, *텐서오류, "KV누락", "KV개수", "KV형식", "창누락", "창순서", "창형식", "마지막층"):
+        meta, a = LFM3모형(24, 경우 not in ("Q8_0", "Q8혼합"))
+        meta.update({"tokenizer.ggml.model": "gpt2", "tokenizer.ggml.pre": "lfm2"})
+        kv = "lfm3.attention.head_count_kv"
+        창 = "lfm3.attention.sliding_window_pattern"
+        if 경우 == "KV개수":
+            meta[kv][-1] = 4
+        if 경우 != "KV형식":
+            meta[kv] = tuple(meta[kv])
+        if 경우 == "KV누락":
+            meta[kv] = meta[kv][:-1]
+        elif 경우 == "창누락":
+            meta[창] = meta[창][:-1]
+        elif 경우 == "창순서":
+            meta[창][22] = True
+        elif 경우 == "창형식":
+            meta[창] = tuple(meta[창])
+        elif 경우 in 변형:
+            meta["lfm3." + 경우] = 변형[경우]
+        elif 경우 in 텐서오류:
+            key, t, dims = 텐서오류[경우]
+            a[key + ".weight"] = (t, dims, 0)
+        elif 경우 == "마지막층":
+            del a["blk.23.shortconv.out_proj.weight"]
+        경로 = os.path.join(자료, "lfm3.gguf")
+        with open(경로, "wb") as f:
+            f.write(머리텐서(list(meta.items()), [(name, dims, t) for name, (t, dims, _) in a.items()]))
+        r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+        통과 = 경우 in ("K", "Q8_0")
+        맞음 = r.returncode == (0 if 통과 else 1)
+        if 통과 and 맞음:
+            m = json.loads(r.stdout)
+            판 = "Q8" if 경우 == "Q8_0" else "K"
+            맞음 = (m["arch"] == "lfm3" and m["module"] == f"lfm3{판}_2048x16x4x7680x128000"
+                  and m["gen"] == ["lfm3큰", 경우, "2048", "16", "4", "7680", "128000"]
+                  and m["gen_opts"] == [] and m["vulkan_reason"] and m["exact_only"] and not m["kv8_ok"]
+                  and not m["speculative_ok"] and not m["tokenizer_reason"])
+        if not 맞음:
+            raise SystemExit(f"LFM3 {경우} 오류 {r.returncode} — {(r.stdout + r.stderr).decode('utf8', 'replace')}")
+        수 += 1
+    print(f"통과  LFM3 — 1.7B K · Q8_0과 잘못된 머리 {수}가지")
+    return 수
+
+
 def LFM2시험(서버, 자료):
     """실제 층 배치와 같은 머리로 합성곱과 어텐션의 자리, 입출력 공유, 끝 층까지 검사한다."""
     수 = 0
@@ -1743,9 +1827,9 @@ def 엔진시험(exe, 자료, 서버):
             print("모델 모양(엔진): 건너뜀 — 서버(--구조들)가 뜨지 못했다(GPU 드라이버가 없는 기기)")
             return
         이름들 = [x.get("name") for x in 엔진.get("archs", [])]
-        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + Granite시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
+        혼합수 = 엑사큰시험(서버, 자료) + 엑사시험(서버, 자료) + 파이4미니시험(서버, 자료) + 파이3시험(서버, 자료) + 큐2혼합시험(서버, 자료) + 표준최소시험(서버, 자료) + 젬마4전문가시험(서버, 자료) + 젬마4층입력시험(서버, 자료) + 젬마4낱말시험(서버, 자료) + 젬마2시험(서버, 자료) + LFM2시험(서버, 자료) + LFM3시험(서버, 자료) + Granite시험(서버, 자료) + 젬마3혼합시험(서버, 자료) + 큐35출력시험(서버, 자료) + 큐3전문가시험(서버, 자료)
         q3 = next((x for x in 엔진.get("archs", []) if x.get("name") == "qwen3moe"), {})
-        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "granite" in 이름들 and q3.get("moe") and q3.get("exact_only")
+        맞음 = "qwen2" in 이름들 and "qwen35" in 이름들 and "gemma2" in 이름들 and "lfm2" in 이름들 and "lfm3" in 이름들 and "granite" in 이름들 and q3.get("moe") and q3.get("exact_only")
         print(f"{'통과' if 맞음 else '틀림'}  engine.archs — {이름들}", flush=True)
         if not 맞음:
             틀림.append("engine.archs")

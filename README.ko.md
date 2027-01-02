@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.6 2027-01-02 v0.7.0 2026-10-20 ca228143d0d2d4e0 -->
-<p align="center"><sub>문서 기준 <b>v1.0.6</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.7 2027-01-02 v0.7.0 2026-10-20 2b976e0413eee0a3 -->
+<p align="center"><sub>문서 기준 <b>v1.0.7</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 
 **Windows 10·11 x64**와 **Linux x86-64**(glibc 2.34 이상)에서 GPU로 실행합니다. NVIDIA는 CUDA를, AMD·Intel 등은 Vulkan 1.3을 사용합니다. V100 등 계산 능력 7.x에서는 CUDA 대체 명령을 쓸 수 있습니다. macOS와 CPU 단독 추론은 지원하지 않습니다.
 
-아래 표는 **v1.0.6 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
+아래 표는 **v1.0.7 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
 
 | 모델 | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -83,6 +83,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
 | Phi-3 Mini 4K / 3.5 Mini / 4 Mini / 4 | Q8_0 · K · IQ · FP ↓ | — | — |
 | Qwen4-35B-A3B | K | — | — |
+| LFM3 · 1.7B | Q4_K_M · Q8_0 | — | — |
 | Granite 3.3 Instruct · 2B / 8B | Q4_K_M · Q8_0 | — | — |
 | LFM2 · 350M / 700M / 1.2B | Q4_K_M · Q8_0 | — | — |
 | LFM2.5 · 350M / 1.2B Instruct / 2.6B | Q4_K_M · Q8_0 | — | — |
@@ -99,6 +100,11 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **K**는 Q4_K_M · Q5_K_M · Q6_K 계열, **FP**는 F16 · BF16 · F32입니다. **—**는 미지원입니다.
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
+
+### v1.0.7 · LiquidAI LFM3 1.7B
+
+V100 16GB의 CUDA 정밀 모드에서 Q4_K_M과 Q8_0 원본으로 대화했습니다.
+Q4_K_M은 생각을 끄면 일부 산술 질문에 오답을 냈습니다. [파일별 검증과 제약](지원범위.md)을 확인하세요.
 
 ### v1.0.6 추가 지원 · CUDA 정밀 모드
 

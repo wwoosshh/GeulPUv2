@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.6 2027-01-02 v0.5.0 2026-10-18 b4d09016034f381c -->
-<p><sub>Doc version <b>v1.0.6</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.7 2027-01-02 v0.5.0 2026-10-18 4a82201a76ef0a80 -->
+<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -714,6 +714,19 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       `fp32(x + fp32(0.22f × y))` for both the attention output projection and the FFN down projection,
       where y is the respective projection output.
     - After the final RMSNorm, project with the shared table to obtain 49,159 logits. Multiply them by 1/8 for 2B or 1/16 for 8B.
+
+22. **LiquidAI LFM3 1.7B** (v1.0.7, dense text architecture `lfm3`). The [independent CPU reference](../시험/참조lfm3.py)
+    and the [convolution and gate kernels](../커널/생성LFM3.gl) fix this order.
+
+    - RMSNorm uses ε = 10⁻⁵. Normalize before and after the attention or convolution branch and before and after the SwiGLU FFN.
+      Add each branch to its residual after the second normalization. Input and output share the embedding table.
+    - In the 13 convolution layers split the projection into B, C and x. Retain six rows of B × x per slot, initially zero.
+      Multiply the oldest row by tap zero, then use six fused multiply-adds through the current row. Multiply the result by C.
+    - Attention uses 16 heads of 128 channels and four KV heads. Normalize Q and K per head and rotate half-split pairs.
+      Zero-based layers 4, 8, 12, 16 and 20 use base 10⁴ and a 256-token window including the current token.
+      Layers 2, 6, 10, 14, 18 and 22 use full causal attention, base 10⁶ and the divisors in `rope_freqs.weight`.
+    - Merge the integer attention result into floats. Multiply all 128 channels of a head by its single sigmoid gate.
+      Convert the result to integer form for the output projection.
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 
