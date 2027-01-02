@@ -358,6 +358,10 @@ EXE = ".exe" if os.name == "nt" else ""
       for 양자화, 판, 형식 in (("Q4_K_M", "K", "K"), ("Q8_0", "Q8", "Q8_0"))],
     *[(f"GPT-OSS-20B-{양자화}", f"gpt-oss-20b-{양자화}.gguf", "gptossQ8_2880x64x8x2880x201088_h64",
        "gpt-oss큰 Q8_0 2880 64 8 2880 201088 --헤드 64 --W16") for 양자화 in ("MXFP4", "Q8_0", "Q4_K_M")],
+    ("LFM2.5-8B-A1B-Q4_K_M", "LFM2.5-8B-A1B-Q4_K_M.gguf", "lfm2moeKW16_2048x32x8x7168x128000_h64_MoEK",
+     "lfm2moe큰 K 2048 32 8 7168 128000 --W16 --헤드 64 --RoPE 64 --MoE K"),
+    ("LFM2.5-8B-A1B-Q8_0", "LFM2.5-8B-A1B-Q8_0.gguf", "lfm2moeQ8_2048x32x8x7168x128000_h64_MoEQ8",
+     "lfm2moe큰 Q8_0 2048 32 8 7168 128000 --헤드 64 --RoPE 64 --MoE Q8_0 --W16"),
     *[(f"LFM3-1.7B-{양자화}", f"LFM3-1.7B-{양자화}.gguf", f"lfm3{판}_2048x16x4x7680x128000",
        f"lfm3큰 {형식} 2048 16 4 7680 128000")
       for 양자화, 판, 형식 in (("Q4_K_M", "K", "K"), ("Q8_0", "Q8", "Q8_0"))],
