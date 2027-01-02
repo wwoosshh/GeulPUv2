@@ -157,6 +157,8 @@ EXE = ".exe" if os.name == "nt" else ""
      "qwen35큰 KI 4096 16 4 12288 248320 --분리GU --분리QKV --IQ3S --IQ3X --IQ3X낱말"),
     ("qwen35-9B-IQ3-III", "구조회귀/Ingot-III-Affine-9B.gguf", "qwen35KI_4096x16x4x12288x248320_GU_QKV_IQ3S_IQ3X_XE",
      "qwen35큰 KI 4096 16 4 12288 248320 --분리GU --분리QKV --IQ3S --IQ3X --IQ3X낱말"),
+    ("qwen35-27B-IQ2-mix", "구조회귀/Underdog-Saluki-27B-1.0-IQ2-mix.gguf", "qwen35KI_5120x24x4x17408x248320_GU_IQ1M_IQ2_IQ3_Q2K",
+     "qwen35큰 KI 5120 24 4 17408 248320 --분리GU --IQ1 --IQ1M낱말 --IQ2 --IQ2XX --IQ3S --IQ3X --Q2K"),
     ("qwen35-Q8", "v12/models/Qwen3.5-0.8B-Q8_0.gguf", "qwen35Q8_1024x8x2x3584x248320",
      "qwen35큰 Q8_0 1024 8 2 3584 248320"),
     ("qwen35-K", "v12/models/Qwen3.5-4B-Q4_K_M.gguf", "qwen35K_2560x16x4x9216x248320",

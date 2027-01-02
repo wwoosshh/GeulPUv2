@@ -208,6 +208,19 @@
         표준IQ3S = 표준Q2K 또는 (입력판 == GGUF_IQ3_XXS 그리고 출력판 == GGUF_IQ3_XXS).
         표준IQ3X = 표준IQ3S.
     }
+    (* Saluki 27B의 낱말표와 별도 출력. QKV는 K 구간의 열 시작과 QKV폭을 쓴다.
+       Q8_0 전용 분리 판이 필요한 9B와 구별한다. *)
+    (아닌 MoE모델 그리고 문자열_같은가(현재구조→이름, "qwen35") 그리고
+     너비 == 5120 그리고 머리수 == 24 그리고 KV머리수 == 4 그리고 확장폭 == 17408 그리고 어휘수 == 248320 그리고
+     GDNk머리 == 16 그리고 선형간격 == 4 그리고 텐서있음(g, "output.weight") 그리고
+     K텐서형식(g, "token_embd.weight") == GGUF_IQ1_M 그리고 K텐서형식(g, "output.weight") == GGUF_IQ3_S)이면 {
+        표준IQ1 = GGUF_IQ1_M.
+        표준IQ2 = GGUF_IQ2_S.
+        표준IQ2XX = 참.
+        표준IQ3S = 참.
+        표준IQ3X = 참.
+        표준Q2K = 참.
+    }
     K모델 = 표준IQ3S 또는 큐35판형식(가중형식).
     분리QKV35 = 거짓.
     K아이큐 = 표준IQ3S.
@@ -337,7 +350,10 @@
                 행렬형식35(g, l, "ssm_alpha.weight") == GGUF_Q8_0이면 { 고전35[6 * 층수 + l] = 1. }
             }
         }
-        (표준IQ3S 그리고 (아닌 분리모듈35() 또는 아닌 분리QKV35))이면 {
+        (표준IQ1 != 0 그리고 아닌 분리모듈35())이면 {
+            파일에_쓰기(표준오류(), "Qwen3.5: 27B 혼합 IQ 판은 gate · up이 분리된 파일만 받는다\n"). 1로 종료하다.
+        }
+        (표준IQ3S 그리고 표준IQ1 == 0 그리고 (아닌 분리모듈35() 또는 아닌 분리QKV35))이면 {
             파일에_쓰기(표준오류(), "Qwen3.5: 혼합 IQ3 판은 gate · up과 QKV가 모두 분리된 9B만 받는다\n"). 1로 종료하다.
         }
     }
@@ -391,8 +407,27 @@
     f != GGUF_Q8_0이면 { 파일에_쓰기(표준오류(), "%s: 형식 %s — 이 행렬은 Q8_0 이어야 한다(β · α 는 F16 · BF16 · F32 도)%s\n", 이름, GGUF형식이름(f), GGUF형식덧말(f)). 1로 종료하다. }
 }
 
-(* 혼합 IQ3 판을 쓰는 9B는 투영별로 원본에서 확인한 형식만 받는다. *)
+(* Saluki 27B의 본체에서 투영별로 확인한 형식. 예측층은 대상에서 뺀다. *)
+[문자열 꼬리를 정수 f를 혼합판27]는 -> 참거짓 {
+    (문자열_같은가(꼬리, "ssm_alpha.weight") 또는 문자열_같은가(꼬리, "ssm_beta.weight"))이면 { 반환 f == GGUF_Q8_0. }
+    문자열_같은가(꼬리, "attn_q.weight")이면 { 반환 f == GGUF_IQ2_XXS 또는 f == GGUF_Q2_K. }
+    참거짓 IQ3 = f == GGUF_IQ3_S 또는 f == GGUF_IQ3_XXS.
+    참거짓 IQ2 = IQ2형식인가(f) 또는 f == GGUF_IQ2_XXS.
+    참거짓 IQ1 = IQ1형식인가(f).
+    참거짓 공통 = IQ3 또는 IQ2 또는 f == GGUF_Q2_K.
+    문자열_같은가(꼬리, "attn_k.weight")이면 { 반환 공통 또는 f == GGUF_IQ1_M 또는 f == GGUF_IQ4_XS 또는 f == GGUF_Q4_K. }
+    문자열_같은가(꼬리, "attn_v.weight")이면 { 반환 IQ3 또는 IQ1 또는 f == GGUF_IQ2_S 또는 f == GGUF_IQ4_XS 또는 f == GGUF_Q4_K. }
+    문자열_같은가(꼬리, "attn_output.weight")이면 { 반환 IQ3 또는 IQ1 또는 f == GGUF_IQ2_XXS 또는 f == GGUF_IQ2_XS. }
+    문자열_같은가(꼬리, "ssm_out.weight")이면 { 반환 공통 또는 f == GGUF_IQ4_XS. }
+    문자열_같은가(꼬리, "ffn_down.weight")이면 { 반환 IQ3 또는 IQ1 또는 f == GGUF_IQ2_XXS 또는 f == GGUF_IQ4_XS. }
+    문자열_같은가(꼬리, "ffn_gate.weight")이면 { 반환 공통 또는 IQ1 또는 f == GGUF_Q4_K. }
+    문자열_같은가(꼬리, "ffn_up.weight")이면 { 반환 공통 또는 IQ1 또는 f == GGUF_IQ4_XS. }
+    반환 (문자열_같은가(꼬리, "attn_qkv.weight") 또는 문자열_같은가(꼬리, "attn_gate.weight")) 그리고 (공통 또는 IQ1).
+}
+
+(* 혼합 IQ 판은 투영별로 원본에서 확인한 형식만 받는다. *)
 [문자열 꼬리를 정수 f를 혼합판35]는 -> 참거짓 {
+    표준IQ1 != 0이면 { 반환 혼합판27(꼬리, f). }
     (문자열_같은가(꼬리, "attn_k.weight") 또는 문자열_같은가(꼬리, "attn_v.weight") 또는
      문자열_같은가(꼬리, "ssm_alpha.weight") 또는 문자열_같은가(꼬리, "ssm_beta.weight"))이면 {
         반환 f == GGUF_Q6_K 또는 f == GGUF_Q8_0.
