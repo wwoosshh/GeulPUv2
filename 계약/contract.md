@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.5.0 2026-10-18 4614be89a7176284 -->
-<p><sub>Doc version <b>v1.0.8+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.9 2027-01-02 v0.5.0 2026-10-18 03741e95f130cccb -->
+<p><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -744,7 +744,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
       to each projection. Set `g = min(gate, 7)` and `u = clamp(up, −7, 7)`. Feed `(g × sigmoid(1.702 × g)) × (u + 1)`
       into the down projection. Weight the four outputs by the router probabilities, sum them and add the residual.
 
-24. **LFM2.5-8B-A1B** (development, `lfm2moe`). The [independent CPU reference](../시험/참조lfm2moe.py)
+24. **LFM2.5-8B-A1B** (v1.0.9, `lfm2moe`). The [independent CPU reference](../시험/참조lfm2moe.py)
     and [CUDA router](../커널/생성MLA.gl) use this order.
 
     - Apply the mixing rules in item 20. Layers 2, 6, 10, 14, 18 and 21 use attention, counting from zero.
