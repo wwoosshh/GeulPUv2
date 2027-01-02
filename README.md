@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.9 2027-01-02 v0.5.0 2026-10-18 957d9a32793995a3 -->
-<p align="center"><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.5.0 2026-10-18 c455da3a2d986726 -->
+<p align="center"><sub>Doc version <b>v1.0.9+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -102,6 +102,16 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Development · Spark-X 4B
+
+CUDA exact mode passed 36-layer generation and repeated chat.
+
+| XHToken GGUF | CUDA · V100 16 GB | Vulkan |
+|:--|:--|:--|
+| Spark-X2.5 4B | Q4_K_M | — |
+
+[File checks and limits](docs/support.md)
 
 ### v1.0.9 · LiquidAI LFM2.5-8B-A1B
 

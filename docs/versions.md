@@ -12,12 +12,12 @@ The baseline is the app version at the last content edit. First seen refers to t
 
 | 문서 · Document | 기준 · Baseline | 수정 · Edited | 최초 · First seen | 상태 · Status |
 |:--|:--|:--|:--|:--|
-| [README.md](../README.md) | v1.0.9 | 2027-01-02 | v0.5.0 · 2026-10-18 | 현재 · Current |
-| [README.ko.md](../README.ko.md) | v1.0.9 | 2027-01-02 | v0.7.0 · 2026-10-20 | 현재 · Current |
+| [README.md](../README.md) | v1.0.9+dev | 2027-01-02 | v0.5.0 · 2026-10-18 | 개발 · Dev |
+| [README.ko.md](../README.ko.md) | v1.0.9+dev | 2027-01-02 | v0.7.0 · 2026-10-20 | 개발 · Dev |
 | [docs/user-guide.md](user-guide.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 이전 · Older |
 | [사용안내.md](../사용안내.md) | v1.0.1 | 2027-01-02 | v0.7.0 · 2026-10-20 | 이전 · Older |
-| [docs/support.md](support.md) | v1.0.9 | 2027-01-02 | v0.23.0 · 2026-11-10 | 현재 · Current |
-| [지원범위.md](../지원범위.md) | v1.0.9 | 2027-01-02 | v0.23.0 · 2026-11-10 | 현재 · Current |
+| [docs/support.md](support.md) | v1.0.9+dev | 2027-01-02 | v0.23.0 · 2026-11-10 | 개발 · Dev |
+| [지원범위.md](../지원범위.md) | v1.0.9+dev | 2027-01-02 | v0.23.0 · 2026-11-10 | 개발 · Dev |
 | [docs/debugger-guide.md](debugger-guide.md) | v1.0.0+dev | 2027-01-01 | v0.6.0 · 2026-10-20 | 이전 · Older |
 | [디버거안내.md](../디버거안내.md) | v1.0.0+dev | 2027-01-01 | v0.6.0 · 2026-10-20 | 이전 · Older |
 | [docs/research-guide.md](research-guide.md) | v1.0.0+dev | 2027-01-01 | v0.5.0 · 2026-10-18 | 이전 · Older |

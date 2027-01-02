@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.9 2027-01-02 v0.23.0 2026-11-10 d84088479c2181b1 -->
-<p><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.23.0 2026-11-10 3a6a35eb6f9e3dff -->
+<p><sub>Doc version <b>v1.0.9+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,17 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Development · Spark-X 4B
+
+| XHToken GGUF | Embedding and output | Head gate and attention output | Logits matching the CPU reference |
+|:--|:--|:--|--:|
+| [X2.5 4B Q4_K_M](https://huggingface.co/XHToken/Spark-X2.5-4B-GGUF/blob/54bbe6ab3cecc6e75d3890380dbd77e142b3627d/Spark-X2.5-4B-Q4_K_M.gguf) | Shared Q6_K | Q4_K · Q4_K | 3,145,728 / 3,145,728 |
+
+On one 16 GB V100, CUDA exact mode ran all 36 layers. Generation and KV matched across input splits and repeats.
+Inputs of 524 and 1,036 tokens crossed the window and reduction boundaries. We checked repeated chat and compared standard and streaming arithmetic replies.
+Other sizes and conversions remain untested. Vulkan, fast mode and speculative decoding are unsupported.
+[Verification log](../문서/모델지원작업.md)
 
 ### v1.0.9 · LiquidAI LFM2.5-8B-A1B
 
