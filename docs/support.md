@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.7 2027-01-02 v0.23.0 2026-11-10 812f53c3396c8de9 -->
-<p><sub>Doc version <b>v1.0.7</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.23.0 2026-11-10 a90c756ddae69ece -->
+<p><sub>Doc version <b>v1.0.7+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,18 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Development build · GPT-OSS 20B
+
+This addition is pending release after v1.0.7. We tested CUDA exact mode on a single 16 GB V100.
+
+| File | Main matrices | Experts | Generation and KV cache | Chat |
+|:--|:--|:--|:--|:--|
+| [ggml-org MXFP4](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf) | Q8_0 | MXFP4 | All 24 layers matched across runs | Three repeated prompts and matching streamed arithmetic reply |
+
+All 32 experts per layer fit in GPU memory with one slot and a 1,024-token context.
+Both standard and streaming responses separate the final answer from analysis.
+Tool calls and the 120B model remain unverified.
 
 ### v1.0.7 · LiquidAI LFM3 1.7B
 

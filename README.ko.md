@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.7 2027-01-02 v0.7.0 2026-10-20 2b976e0413eee0a3 -->
-<p align="center"><sub>문서 기준 <b>v1.0.7</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.7+dev 2027-01-02 v0.7.0 2026-10-20 65af1cd1be8bd1d9 -->
+<p align="center"><sub>문서 기준 <b>v1.0.7+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -100,6 +100,16 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **K**는 Q4_K_M · Q5_K_M · Q6_K 계열, **FP**는 F16 · BF16 · F32입니다. **—**는 미지원입니다.
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
+
+### 개발판 · GPT-OSS 20B
+
+| GPT-OSS 20B | CUDA · V100 16 GB | Vulkan |
+|:--|:--|:--|
+| ggml-org MXFP4 | ✓ | — |
+
+24층 생성과 대화, 스트리밍을 확인했습니다.
+
+v1.0.7에는 포함되지 않습니다. [파일별 검증과 제약](지원범위.md)을 확인하세요.
 
 ### v1.0.7 · LiquidAI LFM3 1.7B
 
