@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.5.0 2026-10-18 b1bfd83bb2ffa83c -->
+<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.5.0 2026-10-18 81ead1768f98b371 -->
 <p align="center"><sub>Doc version <b>v1.0.6+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -102,8 +102,8 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 
 ### Development · LiquidAI LFM3 1.7B
 
-This model is outside v1.0.6. Chat ran on the original Q4_K_M file in CUDA exact mode on a 16 GB V100.
-With thinking disabled, the model answered some arithmetic prompts incorrectly. See [test results and limitations](docs/support.md).
+This model is outside v1.0.6. Chat ran on the original Q4_K_M and Q8_0 files in CUDA exact mode on a 16 GB V100.
+With thinking disabled, Q4_K_M answered some arithmetic prompts incorrectly. See [test results and limitations](docs/support.md).
 
 ### Added in v1.0.6 · CUDA exact mode
 

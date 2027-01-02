@@ -1,6 +1,6 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.23.0 2026-11-10 3e746207879f7424 -->
+<!-- geulpu-doc v1.0.6+dev 2027-01-02 v0.23.0 2026-11-10 000839e00b5d01b8 -->
 <p><sub>Doc version <b>v1.0.6+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
@@ -23,11 +23,13 @@ This model is outside v1.0.6. We tested the [official GGUF](https://huggingface.
 | File | 16 GB V100 | CPU reference | Chat |
 |:--|:--|:--|:--|
 | Q4_K_M | Generation and KV matched across all 24 layers | 3,072,000 logits matched bit for bit | Each of three prompts gave the same answer and stop reason twice |
+| Q8_0 | Generation and KV matched across all 24 layers | 3,072,000 logits matched bit for bit | Each of three prompts gave the same answer and stop reason twice |
 
 Ordinary and streaming responses agreed on both content and reasoning with thinking enabled and disabled.
 For “What is 2 + 2? Give only the number.” Q4_K_M returned 4 with thinking enabled and 2 with thinking disabled.
 With thinking disabled, llama.cpp b13741 also returned 2 for the same file and input tokens.
 When the prompt was shortened to “What is 2 + 2?”, GeulPU returned 4. A repeatable response can still be incorrect.
+Q8_0 answered 4 with either setting on the same arithmetic prompt.
 
 ### v1.0.6 · IBM Granite 3.3 Instruct
 
