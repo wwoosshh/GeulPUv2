@@ -847,6 +847,64 @@ def 파이3시험(서버, 자료):
     return 수
 
 
+def 큐35혼합시험(서버, 자료):
+    """9B KI 모듈의 입력·출력, 전용 판과 QKV · gate/up 분리 조건."""
+    기본 = {"block_count": 5, "nextn_predict_layers": 1, "context_length": 262144,
+          "embedding_length": 4096, "feed_forward_length": 12288,
+          "attention.head_count": 16, "attention.head_count_kv": 4, "attention.layer_norm_rms_epsilon": 1e-6,
+          "attention.key_length": 256, "attention.value_length": 256, "rope.freq_base": 1e7, "rope.dimension_count": 64,
+          "ssm.conv_kernel": 4, "ssm.state_size": 128, "ssm.group_count": 16, "ssm.time_step_rank": 32,
+          "ssm.inner_size": 4096, "full_attention_interval": 4}
+    # GGUF 형식 번호 10 Q2_K, 18 IQ3_XXS, 21 IQ3_S, 23 IQ4_XS.
+    경우 = [
+        (True, {}, {}), (True, {"blk.0.ffn_gate.weight": 23, "blk.3.attn_q.weight": 21}, {}),
+        (True, {"blk.3.attn_k.weight": 8, "blk.3.attn_v.weight": 14}, {"block_count": 33}),
+        (False, {"token_embd.weight": 18}, {}), (False, {"output.weight": 18}, {}),
+        (False, {"output.weight": None}, {}), (False, {"blk.3.attn_v.weight": 14}, {}),
+        (False, {"blk.3.ffn_up.weight": 21}, {}), (False, {"blk.3.attn_q.weight": 10}, {}),
+        (False, {"blk.0.ssm_beta.weight": 21}, {}), (False, {"blk.1.attn_gate.weight": 1}, {}),
+        (False, {"blk.2.ssm_out.weight": 18}, {}), (False, {"blk.3.ffn_down.weight": 10}, {}),
+        (False, {"blk.3.attn_k.weight": 23}, {}), (False, {}, {"feed_forward_length": 12544}),
+        (False, {}, {"attention.head_count_kv": 2}),
+    ]
+    경로 = os.path.join(자료, "qwen35-mixed-iq.gguf")
+    for i, (통과, 형식, 설정) in enumerate(경우):
+        값 = {**기본, **설정}
+        메타 = [("general.architecture", "qwen35"), ("tokenizer.ggml.model", "gpt2"), ("tokenizer.ggml.pre", "qwen35")]
+        메타.extend(("qwen35." + k, v) for k, v in 값.items())
+        확장, kv = 값["feed_forward_length"], 256 * 값["attention.head_count_kv"]
+        층수 = 값["block_count"] - 1
+        목록 = [("token_embd.weight", [4096, 248320], 10), ("output.weight", [4096, 248320], 23),
+              ("output_norm.weight", [4096], 0)]
+        for l in range(층수):
+            행렬 = [("attn_norm.weight", [4096], 0), ("post_attention_norm.weight", [4096], 0),
+                  ("ffn_gate.weight", [4096, 확장], 21), ("ffn_up.weight", [4096, 확장], 23 if l == 3 else 21),
+                  ("ffn_down.weight", [확장, 4096], 18)]
+            if l % 4 == 3:
+                행렬 += [("attn_q.weight", [4096, 8192], 18), ("attn_k.weight", [4096, kv], 14),
+                       ("attn_v.weight", [4096, kv], 8), ("attn_output.weight", [4096, 4096], 21),
+                       ("attn_q_norm.weight", [256], 0), ("attn_k_norm.weight", [256], 0)]
+            else:
+                행렬 += [("attn_qkv.weight", [4096, 8192], 21), ("attn_gate.weight", [4096, 4096], 18),
+                       ("ssm_alpha.weight", [4096, 32], 14), ("ssm_beta.weight", [4096, 32], 8),
+                       ("ssm_out.weight", [4096, 4096], 23), ("ssm_conv1d.weight", [4, 8192], 0),
+                       ("ssm_a", [32], 0), ("ssm_dt.bias", [32], 0), ("ssm_norm.weight", [128], 0)]
+            목록.extend((f"blk.{l}.{n}", d, t) for n, d, t in 행렬)
+        with open(경로, "wb") as f:
+            f.write(머리텐서(메타, [(n, d, 형식.get(n, t)) for n, d, t in 목록 if 형식.get(n, t) is not None]))
+        r = subprocess.run([서버, "--모델확인", "--머리만", 경로], capture_output=True, timeout=30)
+        if r.returncode != (0 if 통과 else 1):
+            raise SystemExit(f"qwen35 혼합 IQ {i} 판정 오류 — {r.stderr.decode('utf8', 'replace')}")
+        if 통과:
+            m = json.loads(r.stdout)
+            if (m["module"] != "qwen35KI_4096x16x4x12288x248320_GU_QKV_IQ3S_IQ3X_Q2E"
+                    or m["gen_opts"] != ["--분리GU", "--분리QKV", "--IQ3S", "--IQ3X", "--Q2K", "--Q2K낱말"]
+                    or m["quant"] != "KI" or m["layers"] != 층수 or not m["exact_only"] or not m["vulkan_reason"]):
+                raise SystemExit(f"qwen35 혼합 IQ {i} 모듈 오류 — {m}")
+    print(f"통과  qwen35 9B Q2_K 낱말표와 혼합 IQ {len(경우)} 가지")
+    return len(경우)
+
+
 def 큐35출력시험(서버, 자료):
     """Qwen3.8 27B 모양의 GDN 세 층과 어텐션 한 층. 별도 출력과 낱말표를 구별한다."""
     메타 = [("general.architecture", "qwen35"), ("tokenizer.ggml.model", "gpt2"), ("tokenizer.ggml.pre", "qwen35")]
@@ -911,7 +969,7 @@ def 큐35출력시험(서버, 자료):
             if o["module"] != 모듈 or o["gen_opts"] != 옵션:
                 raise SystemExit(f"qwen35 {l}층 gate {gate} · up {up} 모듈 오류 — {o}")
     print(f"통과  qwen35 혼합 출력 {len(경우)} 가지 · gate와 up {len(분리)} 가지")
-    return (len(경우) + len(분리) + 큐35첫Q8시험(서버, 자료, 메타, 층)
+    return (len(경우) + len(분리) + 큐35혼합시험(서버, 자료) + 큐35첫Q8시험(서버, 자료, 메타, 층)
             + 큐35전문가낱말시험(서버, 자료, 메타, 층)
             + 큐35구간시험(서버, 자료, 메타, 층, False))
 
