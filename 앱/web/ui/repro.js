@@ -69,6 +69,7 @@ async function checkCapsule(file) {
         diff.has('kv8') ? T('재현 파일과 KV 캐시 설정이 다릅니다 — 설정의 KV 캐시 8비트를 재현 파일과 같게 하고 모델을 다시 불러오세요') : null,
         diff.has('fast_attention') ? T('재현 파일과 빠른 어텐션 설정이 다릅니다 — 설정의 빠른 어텐션을 재현 파일과 같게 하고 모델을 다시 불러오세요') : null,
         diff.has('bf16') ? T`재현 파일과 빠른 모드의 행렬곱이 다릅니다(재현 파일 ${bf16Name(md.bf16)} · 여기 ${bf16Name(sv.bf16)}) — BF16 텐서 코어의 값은 GPU 계열이 같아야 비트까지 같습니다. 설정으로는 맞출 수 없습니다` : null,
+        diff.has('rope_context') ? T`LongRoPE 문맥 설정이 다릅니다. 이전 길이 ${md.rope_context}에 맞춰 모델을 다시 불러오세요. 현재 길이는 ${sv.rope_context}입니다.` : null,
         diff.has('yarn') ? T`재현 파일과 YaRN 배가 다릅니다(재현 파일 ${yTxt(md.yarn || 0)} · 지금 ${yTxt(sv.yarn || 0)}) — 설정의 문맥 길이를 재현 파일을 만들 때와 같게 하고 모델을 다시 불러오세요` : null,
       ].filter(Boolean),
   };

@@ -1,12 +1,12 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.23.0 2026-11-10 42c556ea4f12cec4 -->
-<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.23.0 2026-11-10 4afee074c96f0ba2 -->
+<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
 This page lists, in tables, **which environments** (OS and GPU) GeulPU runs on and **which model architectures, weight formats and
-model files** it runs there. The tables describe v1.0.0. Later changes are marked **development build**. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
+model files** it runs there. These tables cover v1.0.1. Some formats work only with the specific combinations listed below. The tables come from the engine's architecture registry ([구조/등록.gl](../구조/등록.gl) and
 each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](../앱/data/models.json)) and the check records
 ([문서/0.26.0.md](../문서/0.26.0.md), [문서/0.25.0.md](../문서/0.25.0.md), [문서/0.24.0.md](../문서/0.24.0.md) and others).
 
@@ -46,8 +46,11 @@ the file is executed as it is).
 | `llama` | Llama 3.1 · 3.2 · Mistral 7B v0.3 · DeepSeek-R1-Distill-Llama · HyperCLOVAX-SEED · MiniCPM5 · Mi:dm 2.0 · Kanana 1.5 | same | ✓ | ✓ | ✓ ¹ | exact · fast ⁵ | ✓ ² | ✓ | ✓ | ✓ |
 | `qwen35` | Qwen3.5 · Qwen3.8 (full-attention and linear-attention layers mixed) | Q8_0 · k-quants · IQ4_XS · F16 · BF16 · F32 | ✓ | — | — | exact · fast | — | — | — | — |
 | `qwen35moe` | Qwen3.5 · 3.6 MoE | same | ✓ | — | — | exact | — | — | — | — |
-| `gemma4` | Gemma 4 E2B · E4B · 12B · 26B-A4B · 31B | all matrices Q8_0 or all k-quants ⁴ | ✓ | — | — | exact | — | — | — | ✓ |
-| `gemma3` | Gemma 3 270M · 1B · 4B · 12B · 27B (0.24.0 — fine-tunes of those sizes too) | same ³ | ✓ | — | — | exact | — | — | — | — |
+| `qwen3moe` | Qwen3-30B-A3B · Qwen3-Coder-30B-A3B-Instruct | Verified files below | ✓ | — | — | exact | — | — | — | — |
+| `phi3` | Phi-3 Mini 4K · Phi-3.5 Mini · Phi-4 Mini · Phi-4 14B | Verified files below | ✓ | — | — | exact | — | — | — | — |
+| `exaone4` | EXAONE 4.0 1.2B · 32B | Verified files below | ✓ | — | — | exact | — | — | — | — |
+| `gemma4` | Gemma 4 E2B · E4B · 12B · 26B-A4B · 31B | Q8_0 · K · selected BF16 and mixed files ⁴ | ✓ | — | — | exact | — | — | — | ✓ |
+| `gemma3` | Gemma 3 270M · 1B · 4B · 12B · 27B (0.24.0 — fine-tunes of those sizes too) | Q8_0 · K · selected mixed files ³ | ✓ | — | — | exact | — | — | — | — |
 | `deepseek2` | GLM-4.7-Flash · Kanana-2-30B-A3B (0.24.0 — MLA attention + MoE) | k-quants (per-head matrices also Q8_0 · Q5_0 · k-quants) | ✓ | — | — | exact | — | — | — | — |
 | `qwen4exp` | Qwen4-35B-A3B (1.0.0 — hyper-connections, n-gram embeddings and MoE; sparse attention for contexts beyond 2,048 tokens) | k-quants | ✓ | — | — | exact | — | — | — | — |
 | `inkling2_loop` | Inkling-2-Mini (1.0.0 — layer looping, block attention residuals and MoE) | Q8_0 · k-quants ⁶ | ✓ | — | — | exact | — | — | — | — |
@@ -56,12 +59,10 @@ the file is executed as it is).
    (not F16 · BF16 · F32 or IQ4_XS).
 2. The 8-bit KV cache and fast attention need a k-quant or IQ4_XS file of a model with head size 128 and query width equal to the
    hidden width (`qwen3`'s fast attention is F2B, with an exponent per block).
-3. Use Q8_0 for Gemma 3 270M and 1B in v1.0.0. The **development build** also passed V100 tests with Q4_K_M, Q5_K_M and Q6_K at both sizes.
-   These files use Q5_0, Q5_1 or Q8_0 for q, k, v, gate and up, Q4_K, Q5_K or Q6_K for o and down, and Q8_0 for embeddings and output. [Test log](../문서/모델지원작업.md)
-4. Gemma 4 E2B and E4B (per-layer inputs and KV sharing — 0.24.0) run from k-quant files only — the matrices of the per-layer
-   inputs come along as F32 and BF16. 26B-A4B (MoE — 0.24.0) runs from k-quant files only too — the downs whose depth is not a multiple
-   of 256 are stored by the file as Q8_0 or Q5_0 (Q5_0 becomes Q8_0 blocks at load — the same values). Q8_0, F16 and BF16 files of
-   these three sizes are not supported yet.
+3. Gemma 3 270M and 1B support Q8_0. Both sizes also passed V100 tests with Q4_K_M, Q5_K_M and Q6_K.
+   The 270M IQ4_XS file also passed on the V100. Its 1B counterpart has only been checked with a synthetic header.
+   In these mixed files, q, k, v, gate and up use Q5_0, Q5_1, IQ4_NL or Q8_0. The output projection and down projection use Q4_K, Q5_K, Q6_K or IQ4_XS. Embeddings and the output head use Q8_0. [Test log](../문서/모델지원작업.md)
+4. Gemma 4 E2B and E4B use per-layer inputs and KV sharing. For 26B-A4B down projections whose depth is not a multiple of 256, the loader preserves Q5_0 values in Q8_0 blocks. See below for QAT, Q8_0, BF16 and mixed expert combinations.
 5. Fast mode for files whose matrices are all BF16 multiplies on BF16 tensor cores on NVIDIA GPUs of compute capability 8.0 or higher,
    and models with head size 128 run attention on tensor cores as well (1.0.0 — items 1.4 and 2.3 of [contract.md](../계약/contract.md)).
    The output is the same within a GPU family (Ampere · Ada, and Hopper · Blackwell) and differs between families. The setting is
@@ -76,20 +77,123 @@ Qwen3-Coder XML, MiniCPM XML, Gemma 4's `<|tool_call>call:`, `<tool_call>` JSON 
 `<function=name>` (Kanana 1.5), GLM's `<arg_key>` form (GLM-4.5 · 4.7 — 0.24.0) and Inkling 2's thinking, text and tool-call blocks
 (1.0.0). Details in [문서/에이전트.md](../문서/에이전트.md).
 
+> **Gemma 4 · v1.0.1**　In CUDA exact mode, Google's E2B, 12B and 26B-A4B QAT files use Q4_0 layers and tied Q6_K embeddings. E2B also uses a Q6_K per-layer embedding table.
+> Unsloth 12B Q4_0 passed with six Q4_1 FFN down projections. Q4_1 is limited to the down projection in dense Q4_0 models without per-layer inputs.
+> Two Unsloth 26B-A4B files use Q8_0 dense matrices and tied embeddings. UD-IQ4_NL combines IQ3_S and IQ4_NL experts. On a 16 GB V100, a subset of experts used host memory.
+> MXFP4_MOE combines MXFP4 and Q5_1 experts and was verified on an H100. Both files switch formats in the final layer. [Layer layouts](../구조/gemma4/기록.md)
+> Google's 26B-A4B QAT model keeps expert weights in Q4_0. All 30 layers passed generation and repeated chat tests on a 16 GB V100.
+> On an H100, the full 30-layer Unsloth 26B-A4B Q8_0 file passed generation and repeated chat in exact mode. The router uses F32 weights. BF16 passed the same tests after merging both shards into one GGUF.
+> The app requires a single file. BF16 used host memory for some experts on a 47 GB H100 slice. Tests for F16 and F32 experts used a two-layer synthetic file.
+> E2B and E4B accept Q8_0 and floating-point files (F16, BF16 and F32) with per-layer inputs and KV sharing. Full-file tests covered Q8_0 and BF16 at both sizes. [Test log in Korean](../문서/모델지원작업.md)
+>
+> Dense K-quant layers can use one Q8_0 matrix for both embeddings and output.
+> Full 48-layer [humanizer 12B](https://huggingface.co/jialinyyzz/humanizer) Q4_K_M and Q6_K files passed generation and repeated rewriting tests in CUDA exact mode. This combination excludes per-layer inputs, KV sharing, MoE and separate output heads.
+
+> **v1.0.1 · EXAONE 4.0 1.2B**　We tested LG AI Research’s BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS files on a V100 in CUDA exact mode.
+> The BF16 and Q8_0 files each use one format for all matrices. The K and IQ4_XS files share a Q6_K embedding table with the output. [Architecture details](../구조/exaone4/기록.md)
+
+> **v1.0.1 · EXAONE 4.0 32B**　The official Q8_0, Q4_K_M, Q5_K_M, Q6_K and IQ4_XS files passed all 64 layers and repeated chat on an H100. All logits matched the CPU reference for a 20-token input with a 1,024-token context.
+> Q4_K_M also passed a 5,543-token prompt with sliding attention and cache reuse at an 8,192-token context. A full 128K prompt and split BF16 files remain untested.
+
+> **v1.0.1 · Phi**　Each file passed full-layer generation, CPU logit comparison and repeated chat in CUDA exact mode.
+>
+> | Model | Verified GGUF files | GPU |
+> |---|---|---|
+> | Phi-3 Mini 4K Instruct | Microsoft q4 · F16 | V100 |
+> | Phi-3 Mini 4K Instruct | bartowski Q8_0 · Q4_K_M · IQ4_XS · IQ4_NL · Q3_K_M · IQ3_M · IQ3_S | V100 |
+> | Phi-3 Mini 4K Instruct | bartowski IQ3_XS · IQ3_XXS · Q2_K · IQ2_M · IQ2_S · IQ2_XS · IQ2_XXS | V100 |
+> | Phi-3.5 Mini Instruct | bartowski Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS | V100 |
+> | Phi-4 Mini Instruct | Unsloth BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K | V100 |
+> | Phi-4 Mini Instruct | bartowski Q4_0 · Q4_1 · Q4_K_S · Q4_K_L · Q5_K_S · Q5_K_L · Q6_K_L | V100 |
+> | Phi-4 Mini Instruct | bartowski Q2_K · Q2_K_L · Q3_K_S · Q3_K_M · Q3_K_L · Q3_K_XL | V100 |
+> | Phi-4 Mini Instruct | bartowski IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ3_XXS · IQ2_M | V100 |
+> | Phi-4 14B | bartowski Q4_K_M · Q4_K_L · Q5_K_L · Q6_K_L · Q4_0 · Q4_1 · Q3_K_M · Q3_K_XL · Q2_K · Q2_K_L | V100 |
+> | Phi-4 14B | bartowski IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ2_XS · IQ2_M · IQ2_S | V100 |
+> | Phi-4 14B | bartowski F16 | H100 |
+>
+> Microsoft q4 uses a mix of K quantizations. IQ3_M uses IQ3_S embeddings. Q2_K uses Q3_K for the attention output and FFN down projections.
+> Q3_K_M uses Q3_K embeddings and a separate Q6_K output. Phi-4 Q4_K_L, Q5_K_L and Q6_K_L use separate Q8_0 embeddings and output weights.
+>
+> **Chat quality**　On Phi-3 Mini 4K, IQ3_XS · IQ3_XXS · IQ2_M each hit the 128-token limit on one of three prompts. Q2_K · IQ2_S · IQ2_XS each hit it twice. IQ2_XXS reached the limit on all three. Phi-3.5 Mini IQ4_XS reached the same limit on the greeting. These files remain available for manual use and are excluded from automatic recommendations.
+>
+> We tested Phi-3.5 Mini Q4_K_M on short inputs with context settings of 1,024 and 8,192 to exercise both LongRoPE tables. A 4,605-token prompt at the 8,192 setting also passed generation and cache reuse tests. We tested Q8_0, Q5_K_M, Q6_K and IQ4_XS using 20 input tokens with an 8,192-token context. The listed Phi-4 Mini files passed ordinary chat tests with a 1,024-token context. Tool calling is unsupported. Neither Mini model has been tested on a full 128K input.
+>
+> **v1.0.1 · Qwen and Llama**　Q4_0 files can use Q4_1 for individual FFN down projections in CUDA exact mode.
+> V100 tests covered Qwen3 0.6B, Qwen2.5 1.5B Instruct and Llama 3.2 1B Instruct with tied Q6_K embeddings. A second Qwen3 0.6B file used Q4_0 embeddings and a separate Q6_K output.
+> For Qwen2.5 0.5B Instruct we verified Q4_0, Q4_K_M and Q5_K_M files with tied Q8_0 embeddings.
+> The Q4_0 file uses some Q4_1 down projections. The Q4_K_M and Q5_K_M files use Q5_0 and Q5_1 for most projections, respectively.
+> The bartowski Q2_K and Q3_K_M files for this model mix IQ4_NL with Q5 formats. The Q2_K file uses Q3_K down projections. This file contains no Q2_K tensors.
+> This model expands some integers to eight bits without changing their values, so VRAM use can exceed the file size. [Test log in Korean](../문서/모델지원작업.md)
+
+> **Q2_K · v1.0.1**　Full Qwen3 0.6B, Qwen2.5 1.5B Instruct and Llama 3.2 1B Instruct files passed generation and repeated chat on a V100 in CUDA exact mode.
+> The loader keeps q, k, gate and up weights packed at two bits. It expands accompanying Q3_K layers to the Q6_K layout.
+> For Qwen3 0.6B, we verified both tied Q6_K embeddings and Q2_K embeddings with a separate Q6_K output head. Q2_K output heads, attention output projections, FFN down projections and experts are unsupported.
+
+> **IQ3_M and IQ3_XS · v1.0.1**　In CUDA exact mode, we verified both bartowski formats for Qwen3 0.6B and Qwen2.5 1.5B Instruct, IQ3_M for Llama 3.2 1B Instruct and IQ3_XS for Qwen2.5 0.5B Instruct.
+> All six full files passed generation and repeated chat on a V100. Every logit matched the CPU reference.
+> IQ3_S and IQ3_XXS matrices expand to 134 bytes per 256 weights. The 0.5B IQ3_XS file uses IQ4_NL and Q5_0 with IQ3_S down projections.
+
+> **IQ4_NL · v1.0.1**　Unsloth Qwen3 0.6B and Llama 3.2 1B Instruct passed full generation and repeated chat on a V100 in CUDA exact mode. Both use tied Q6_K embeddings. Llama uses Q5_K for the value projections. The bartowski Qwen3 0.6B file also passed with IQ4_NL input embeddings and a separate Q6_K output head. IQ4_NL keeps its four-bit indices and one FP16 scale per 32 weights.
+>
+> **IQ2 and UD mixes · v1.0.1**　The following full files passed generation on a V100 in CUDA exact mode. Every logit matched the CPU reference. IQ2_S and IQ2_XS expand to 138 bytes per 256 weights, IQ2_XXS to 134 bytes. Allow more VRAM than the file size.
+>
+> | Model | bartowski | Unsloth |
+> |---|---|---|
+> | Qwen3 0.6B | IQ3_XXS · IQ2_M | UD-IQ2_M · UD-IQ3_XXS · UD-Q2_K_XL · UD-Q3_K_XL |
+> | Qwen2.5 0.5B · 1.5B Instruct | IQ2_M | — |
+> | Llama 3.2 1B Instruct | — | UD-IQ2_M · UD-IQ2_XXS |
+>
+> **IQ1 chat validation pending**　The four Unsloth UD-IQ1_S and UD-IQ1_M files for Qwen3 0.6B and Llama 3.2 1B Instruct matched CPU logits in the V100 generation test. All 24 chat requests reached the 128-token limit with poor answers. The app excludes those four file hashes from recommendations. Manual loading remains available. Each block of 256 weights expands to 134 bytes for IQ1_S and 138 bytes for IQ1_M.
+>
+> **Chat quality**　In a separate test, Qwen3 0.6B UD-IQ2_XXS repeated its response until the 128-token limit on all three prompts. The app excludes that specific file from recommendations. UD-Q2_K_XL also added a factual error to a capital-city answer. Logit agreement measures computational reproducibility.
+
+> **Q3_K · v1.0.1**　Full Q3_K_M files for Qwen3 0.6B, Qwen2.5 1.5B Instruct and Llama 3.2 1B Instruct passed generation and repeated chat on a V100.
+> The loader preserves the integers and scales in a Q6_K layout, so VRAM use can exceed the file size. Only the Phi combinations above support Q3_K embeddings. Q3_K output heads and experts remain unsupported.
+
+> **Qwen3 MoE · v1.0.1**　`qwen3moe` accepts K quants, IQ4_XS and Q8_0 in CUDA exact mode. Full 48-layer Q4_K_M files for Qwen3-30B-A3B and Qwen3-Coder-30B-A3B-Instruct passed generation and repeated chat tests on an H100.
+> The 48-layer 30B-A3B IQ4_XS, Q5_K_M, Q6_K and Q8_0 files also passed generation and repeated chat on an H100. Expert gate and up formats must match. Vulkan is unsupported. [Architecture notes in Korean](../구조/qwen3moe/기록.md)
+
+> **Qwen3.5 · v1.0.1**　The bartowski 0.8B Q4_K_L and Q5_K_L files and the 2B Q4_K_L file share a Q8_0 matrix between embeddings and output. All three passed 24-layer tests on a V100.
+>
+> **Qwen3.5 and Qwen3.6 35B-A3B · v1.0.1**　The bartowski Q4_K_L, Q5_K_L and Q6_K_L files for both models passed all 40 layers on an H100 and matched the CPU reference. All six use separate Q8_0 embeddings and output weights. Both models also passed with Unsloth UD-Q4_K_XL, UD-Q5_K_XL, UD-Q6_K_XL, UD-Q3_K_XL, UD-Q2_K_XL, UD-IQ2_M and UD-IQ2_XXS.
+> Both models passed with Unsloth UD-IQ4_NL, UD-IQ3_S and UD-IQ3_XXS. For each file, Qwen3.5 uses the same expert down format in all 40 layers. Qwen3.6 uses a different format in three layers.
+> Qwen3.5 also passed with Unsloth Q3_K_S and Q3_K_M.
+>
+> **Qwen3.6-35B-A3B · v1.0.1**　These files passed 40-layer generation and repeated chat tests on an H100.
+> - bartowski Q4_K_M and IQ4_XS
+> - Unsloth UD-Q5_K_M, UD-Q6_K, UD-Q8_K_XL, UD-IQ4_XS and MXFP4_MOE
+> - Unsloth UD-IQ4_NL_XL
+> - Unsloth UD-Q3_K_S, UD-Q3_K_M and UD-IQ1_M
+> - HauhauCS Q5_K_P, Q6_K_P and Q8_K_P
+>
+> UD-Q3_K_S uses IQ3_XXS for routed expert gate and up projections. UD-IQ2_M, UD-IQ2_XXS and UD-IQ1_M use IQ2_XXS for those projections. UD-Q2_K_XL mixes IQ2_XS and IQ3_XXS. Check the tensors in other files even when their labels match.
+>
+> UD-IQ3_S and UD-IQ3_XXS each take less than 14 GB on disk. Their routed experts alone need about 17.23 GB after conversion, so a 16 GB GPU cannot hold all the experts. UD-IQ4_NL uses IQ3_S for gate and up in every layer. UD-IQ4_NL_XL uses IQ4_NL in half of them.
+>
+> Q8_K_P uses F16 for routed expert gate and up projections in 13 layers and Q8_0 for down projections in all layers. UD-Q8_K_XL uses BF16 for gate and up in one layer and for down in four layers. The two IQ4_XS files also differ. All three routed expert matrices use IQ4_XS in the bartowski file. Unsloth uses IQ3_S for gate and up. [Per-matrix requirements in Korean](../구조/qwen35/기록.md)
+>
+> **Qwen3.8-27B · v1.0.1**　HauhauCS Q4_K_P, Q5_K_P, Q6_K_P and Q8_K_P passed 64-layer tests on an H100. Q4_K_P uses different gate and up formats. Q8_K_P uses BF16 for Q, K, V and the output head. These tests excluded MTP speculative decoding.
+>
+> **Synthetic tests**　Four-layer `qwen35` and `qwen35moe` fixtures matched the CPU reference on a V100. Tests covered Q4_K embeddings with a separate Q8_0 output.
+> Separate four-layer tests covered tied Q8_0 embeddings with K-quant layers in both architectures.
+> In attention layers, dense fixtures mixed Q8_0 with Q4_K and Q6_K across Q, K and V. The MoE fixture used Q8_0 for Q and K and Q4_K for V.
+> Dense FFN tests also covered three gate/up pairs – IQ4_XS/Q5_K, Q8_0/Q5_K and IQ4_XS/Q8_0.
+> The [file verification table](../README.md) distinguishes synthetic tests from full-file results. MoE still requires matching gate and up formats. [Test log](../문서/모델지원작업.md)
+
 ## 3. Weight formats — per environment
 
 | Format | CUDA | Vulkan (48 KB or more) | Vulkan 32 KB | Architectures |
 |---|---|---|---|---|
-| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `gemma3` · `inkling2_loop` |
+| Q8_0 | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` · `gemma4` · `gemma3` · `inkling2_loop` · `qwen3moe` · `phi3` · `exaone4` |
 | Q4_0 (files whose tensors are all Q4_0) | ✓ | ✓ | ✓ | `qwen2` · `qwen3` · `llama` |
 | k-quants — Q4_K_M · Q5_K_M · Q6_K (files mixing Q4_K · Q5_K · Q6_K) | ✓ | ✓ | ✓ ¹ | all |
-| IQ4_XS | ✓ | — | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
+| IQ4_XS | ✓ | — | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe`. Also `qwen3moe` experts in v1.0.1. |
 | F16 · BF16 · F32 (unquantized files — converted at load to the precision contract's 16-bit block format) | ✓ | ✓ | — | `qwen2` · `qwen3` · `llama` · `qwen35` · `qwen35moe` |
-| Q5_0 | ✓ | — | — | Some `deepseek2` per-head matrices, `gemma4` 26B-A4B down projections and `inkling2_loop` experts. Also mixed Gemma 3 in the development build. |
-| Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 | — | — | — | Unsupported in v1.0.0. The development build accepts Q5_1 in the mixed files in section 2, note 3. |
+| Q5_0 | ✓ | — | — | Some `deepseek2` per-head matrices, `gemma4` 26B-A4B down projections and `inkling2_loop` experts. Also mixed Gemma 3 and Qwen2.5 0.5B files in v1.0.1. |
+| Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 | ✓ | — | — | Only the combinations listed in section 2. Check the embeddings, output head and layer formats for each file. |
 | Split GGUF (`-00001-of-…`) | merge into one file with llama.cpp's `llama-gguf-split --merge`, then as above | | | |
 
-**Development build.** Gemma 3 now advertises its existing W16 path (F16, BF16 and F32) in model search.
+**v1.0.1** Gemma 3 now advertises its existing W16 path (F16, BF16 and F32) in model search.
 The 270M BF16 file passed the header check. The CUDA generation tests in note 3 cover the mixed K files.
 
 Examples of files with mixed tensor formats appear in [문서/형식섞임.md](../문서/형식섞임.md). The app's **Find models** shows,
@@ -178,16 +282,21 @@ the experts that do not fit in RAM (that much RAM must be free as well).
 | `glm-dsa` | GLM-5 · 5.1 · 5.2 · 5.3 (754B) | no such architecture yet — the same MLA + MoE as `deepseek2` plus DSA (sparse attention over 2,048 keys per query) and 64 heads. About 450 GB at 4 bits |
 | `glm5-next` | GLM-5.3-Flash (321B) | no such architecture yet — linear-attention layers, DSA layers, mHC and image input. About 190 GB at 4 bits |
 | other `deepseek2` models | DeepSeek-V3 · R1 · Kimi-K2 · DeepSeek-V2 (-Lite) | files with expert group selection, softmax routing or MTP layers are not taken yet |
-| `qwen3moe` · `mixtral` · `phi3` and others | Qwen3-30B-A3B · Qwen3-235B-A22B · Mixtral · Phi | no such architecture yet |
+| `qwen3moe` | Qwen3-235B-A22B | 235B is unverified. See section 2 for 30B-A3B and Coder. |
+| `phi3` | Phi-4 Mini | Tool calling is unsupported. See section 2 for verified chat files. |
+| `mixtral` and others | Mixtral | no such architecture yet |
 | `raon1` | Raon-1 mini (Krafton) | planned — stage 24-3 of the 0.24.0 plan, moved to a later release |
-| `gemma4` variants · `exaone4` | the Q8_0 · F16 · BF16 files of Gemma 4 E2B · E4B · 26B-A4B, EXAONE 4.0 · 4.5 | planned — the rest of stage 24-5 of the 0.24.0 plan, moved to a later release |
-| Some `gemma3` files | Mixed 270M and 1B files | Use Q8_0 in v1.0.0. The development build supports the combinations in section 2, note 3. Files containing IQ4_NL remain unsupported. |
+| `gemma4` | E2B, E4B and 26B-A4B | Full F16 files are unverified. See section 2 for Q8_0 and BF16. |
+| `exaone4` | EXAONE 4.5 | Support covers selected 4.0 files only. |
+| `gemma3` | 1B IQ4_XS | Only a synthetic header has been checked. |
 | Image and audio input | vision and audio parts of multimodal models | text only |
 
-Formats: Q2_K · Q3_K · IQ1–IQ3 · IQ4_NL · MXFP4 · Q4_1 · Q5_1 (planned — moved from the 0.24.0 plan to a later release). Features: Vulkan for `qwen35`, `qwen35moe`,
-`gemma4`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`; fast mode for `qwen35moe`, `gemma4`, `gemma3`, `deepseek2`, `qwen4exp` and
-`inkling2_loop`; speculative decoding and the prompt cache for the newer
-architectures. Speed: `deepseek2` decoding is still slower than llama.cpp's fastest configuration (about 0.6–0.85 times; long prompts are processed
+**v1.0.1** supports the specific combinations in section 2. For example, we verified Q5_1 in selected mixed Gemma 3 and Qwen2.5 files and in Gemma 4 MXFP4_MOE.
+
+Vulkan remains unavailable in the release for `qwen35`, `qwen35moe`, `gemma4`, `gemma3`, `deepseek2`, `qwen4exp` and `inkling2_loop`.
+Fast mode remains unavailable for these architectures except `qwen35`. The newer architectures also lack speculative decoding and the prompt cache.
+
+`deepseek2` decoding is still slower than llama.cpp's fastest configuration (about 0.6–0.85 times; long prompts are processed
 1.5–1.75 times faster — [문서/MoE전문가캐시.md](../문서/MoE전문가캐시.md)). `gemma3` is slower than llama.cpp as well (decoding at about 0.65–0.9 times,
 prompt processing at about 0.6–1.05 times — [구조/gemma3/기록.md](../구조/gemma3/기록.md)). So are Gemma 4 E2B · E4B (decoding at
 about 0.8 times, prompt processing at about 0.7–1.03 times — [구조/gemma4/기록.md](../구조/gemma4/기록.md)). So is Gemma 4 26B-A4B

@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.5.0 2026-10-18 ad299a95166799f1 -->
-<p align="center"><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.5.0 2026-10-18 2fadd45146543346 -->
+<p align="center"><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ For random sampling, keep the seed fixed too. Changing the model or quantization
 
 Run on a GPU under **Windows 10 or 11 x64** or **Linux x86-64** (glibc 2.34+). Use CUDA on NVIDIA or Vulkan 1.3 on compatible GPUs including AMD and Intel. A CUDA fallback covers compute capability 7.x, including the V100. macOS and CPU-only inference are unsupported.
 
-Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.0**. Vulkan memory figures refer to shared memory per workgroup.
+Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.1**. Vulkan memory figures refer to shared memory per workgroup.
 
 | Model | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -77,18 +77,88 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | Llama 3.1 / 3.2 · Mistral 7B v0.3 | Q8_0 · Q4_0 · K · IQ4_XS · FP | Q8_0 · Q4_0 · K · FP | Q8_0 · Q4_0 · K |
 | Qwen3.5 / 3.8 | Q8_0 · K · IQ4_XS · FP | — | — |
 | Qwen3.5 / 3.6 MoE | Q8_0 · K · IQ4_XS · FP | — | — |
+| Qwen3 MoE · 30B-A3B / Coder | K · Q8_0 · IQ4_XS ↓ | — | — |
+| EXAONE 4.0 · 1.2B / 32B | Q8_0 · K · IQ4_XS · BF16 ↓ | — | — |
+| Phi-3 Mini 4K / 3.5 Mini / 4 Mini / 4 | Q8_0 · K · IQ · FP ↓ | — | — |
 | Qwen4-35B-A3B | K | — | — |
-| Gemma 3 · 270M / 1B | Q8_0 | — | — |
+| Gemma 3 · 270M / 1B | Q8_0 · K | — | — |
 | Gemma 3 · 4B / 12B / 27B | Q8_0 · K | — | — |
 | Gemma 4 · 12B / 31B | Q8_0 · K | — | — |
-| Gemma 4 · E2B / E4B / 26B-A4B | K | — | — |
+| Gemma 4 · E2B / E4B / 26B-A4B | K · Q8_0 · BF16 | — | — |
 | GLM-4.7-Flash · Kanana-2-30B-A3B | K | — | — |
 | Inkling-2-Mini | Q8_0 · Q4_K_M ² | — | — |
 
 - DeepSeek-R1-Distill-Qwen and A.X 4.0 Light use the Qwen2.5 row. DeepSeek-R1-Distill-Llama, HyperCLOVAX-SEED, MiniCPM5, Mi:dm 2.0 and Kanana 1.5 use the Llama row.
+- **↓** Formats vary by size and source. Check the file combinations in the table below.
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
-- **Development build**　Gemma 3 270M and 1B have also been tested with Q4_K_M, Q5_K_M and Q6_K on CUDA. The app checks tensor types before download because GGUF labels alone can be ambiguous.
+
+### Added in v1.0.1 · CUDA exact mode
+
+We tested the following files individually. **4L** marks tests on four-layer synthetic files. All other rows use full files. Check the GGUF header in the app before downloading because files with the same label can use different tensor formats.
+
+| Model · 모델 | GGUF | CUDA |
+|:--|:--|:--|
+| EXAONE 4.0 1.2B | LGAI-EXAONE BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS | V100 |
+| EXAONE 4.0 32B | LGAI-EXAONE Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS | H100 |
+| Phi-3 Mini 4K Instruct | Microsoft q4 · F16 | V100 |
+| Phi-3 Mini 4K Instruct | bartowski Q8_0 · Q4_K_M · IQ4_XS · IQ4_NL · Q3_K_M · IQ3_M · IQ3_S | V100 |
+| Phi-3 Mini 4K Instruct | bartowski IQ3_XS⁸ · IQ3_XXS⁸ · Q2_K⁸ · IQ2_M⁸ · IQ2_S⁸ · IQ2_XS⁸ · IQ2_XXS⁸ | V100 |
+| Phi-3.5 Mini Instruct | bartowski Q8_0 · Q4_K_M · Q5_K_M · Q6_K · IQ4_XS⁸ | V100 |
+| Phi-4 Mini Instruct | Unsloth BF16 · Q8_0 · Q4_K_M · Q5_K_M · Q6_K | V100 |
+| Phi-4 Mini Instruct | bartowski Q4_0 · Q4_1 · Q4_K_S · Q4_K_L · Q5_K_S · Q5_K_L · Q6_K_L | V100 |
+| Phi-4 Mini Instruct | bartowski Q2_K · Q2_K_L · Q3_K_S · Q3_K_M · Q3_K_L · Q3_K_XL | V100 |
+| Phi-4 Mini Instruct | bartowski IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ3_XXS · IQ2_M | V100 |
+| Phi-4 14B | bartowski Q4_K_M · Q4_K_L · Q5_K_L · Q6_K_L · Q4_0 · Q4_1 · Q3_K_M · Q3_K_XL · Q2_K · Q2_K_L | V100 |
+| Phi-4 14B | bartowski IQ4_XS · IQ4_NL · IQ3_M · IQ3_XS · IQ2_XS · IQ2_M · IQ2_S | V100 |
+| Phi-4 14B | bartowski F16 | H100 |
+| Gemma 4 E2B | Q8_0 · BF16 · Google QAT Q4_0 | V100 |
+| Gemma 4 E4B | Q8_0 | V100 |
+| Gemma 4 E4B | BF16 | H100 |
+| Gemma 4 12B | Google QAT Q4_0 · Unsloth Q4_0 (6 × Q4_1 down) | V100 |
+| Gemma 4 12B `humanizer` | Q4_K_M · Q6_K | V100 |
+| Gemma 4 26B-A4B | Google QAT Q4_0 · Unsloth UD-IQ4_NL | V100 |
+| Gemma 4 26B-A4B | Q8_0 · Unsloth MXFP4_MOE | H100 |
+| Gemma 4 26B-A4B | BF16³ | H100 |
+| Gemma 3 270M / 1B | Q4_K_M · Q5_K_M · Q6_K | V100 |
+| Gemma 3 270M | IQ4_XS + IQ4_NL + Q5_1 | V100 |
+| Qwen2.5 0.5B Instruct | Q4_0 · Q4_K_M · Q5_K_M | V100 |
+| Qwen2.5 0.5B Instruct | Q2_K · Q3_K_M⁴ | V100 |
+| Qwen3 0.6B / Qwen2.5 1.5B Instruct / Llama 3.2 1B Instruct | Q4_0 · Q4_1 down · Q6_K output | V100 |
+| Qwen3 0.6B / Qwen2.5 1.5B Instruct / Llama 3.2 1B Instruct | Q2_K⁵ · Q3_K_M · IQ3_M | V100 |
+| Qwen3 0.6B / Qwen2.5 0.5B · 1.5B Instruct | IQ3_XS⁶ · IQ2_M | V100 |
+| Qwen3 0.6B / Llama 3.2 1B Instruct | IQ4_NL | V100 |
+| Qwen3 0.6B | IQ3_XXS · UD-IQ3_XXS · UD-IQ2_M | V100 |
+| Qwen3 0.6B | UD-Q2_K_XL · UD-Q3_K_XL | V100 |
+| Llama 3.2 1B Instruct | UD-IQ2_M · UD-IQ2_XXS⁷ | V100 |
+| Qwen3-30B-A3B / Qwen3-Coder-30B-A3B-Instruct | Q4_K_M | H100 |
+| Qwen3-30B-A3B | IQ4_XS · Q5_K_M · Q6_K · Q8_0 | H100 |
+| Qwen3.5 0.8B | bartowski Q4_K_L · Q5_K_L | V100 |
+| Qwen3.5 2B | bartowski Q4_K_L | V100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | bartowski Q4_K_L · Q5_K_L · Q6_K_L | H100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | Unsloth UD-Q4_K_XL · UD-Q5_K_XL · UD-Q6_K_XL | H100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | Unsloth UD-Q3_K_XL · UD-Q2_K_XL · UD-IQ2_M · UD-IQ2_XXS | H100 |
+| Qwen3.5-35B-A3B / Qwen3.6-35B-A3B | Unsloth UD-IQ4_NL · UD-IQ3_S · UD-IQ3_XXS | H100 |
+| Qwen3.5-35B-A3B | Unsloth Q3_K_S · Q3_K_M | H100 |
+| Qwen3.6-35B-A3B | bartowski Q4_K_M · IQ4_XS | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-Q5_K_M · UD-Q6_K · UD-Q8_K_XL | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-IQ4_XS · MXFP4_MOE | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-IQ4_NL_XL | H100 |
+| Qwen3.6-35B-A3B | Unsloth UD-Q3_K_S · UD-Q3_K_M · UD-IQ1_M | H100 |
+| Qwen3.6-35B-A3B | HauhauCS Q5_K_P · Q6_K_P · Q8_K_P | H100 |
+| Qwen3.8-27B | HauhauCS Q4_K_P · Q5_K_P · Q6_K_P · Q8_K_P | H100 |
+| `qwen35` / `qwen35moe` | Q8_0 output · Q8_0 tied embeddings | V100 · **4L** |
+| `qwen35` / `qwen35moe` | QKV · Q8_0 + Q4_K / Q6_K | V100 · **4L** |
+| `qwen35` | IQ4_XS gate + Q5_K up | V100 · **4L** |
+
+- **³** Merge the two BF16 shards into one GGUF before loading.
+- **⁴** These two Qwen2.5 0.5B files mix IQ4_NL with other formats. The Q2_K file uses Q3_K down projections and contains no Q2_K tensors.
+- **⁵** These three models use Q2_K layers. We also verified a Qwen3 0.6B file with Q2_K embeddings and a separate Q6_K output head.
+- **⁶** The Qwen2.5 0.5B IQ3_XS file mixes IQ4_NL, Q5_0 and IQ3_S. The other two use IQ3_XXS tensors.
+- **⁷** Qwen3 0.6B UD-IQ2_XXS repeated its response on all three prompts. We do not recommend it for chat. Llama 3.2 1B Instruct passed the chat test with the same format.
+- **⁸** On Phi-3 Mini 4K, IQ3_XS · IQ3_XXS · IQ2_M each hit the 128-token limit on one of three prompts. Q2_K · IQ2_S · IQ2_XS each hit it twice. IQ2_XXS reached the limit on all three. Phi-3.5 Mini IQ4_XS reached the same limit on the greeting. These files remain available for manual use and are excluded from automatic recommendations.
+
+**Chat validation pending**　The Unsloth UD-IQ1_S and UD-IQ1_M files for Qwen3 0.6B and Llama 3.2 1B Instruct ran through all layers but hit the 128-token limit on all three prompts. The app excludes these four files from automatic recommendations.
 
 [File compatibility and VRAM](docs/support.md)　·　[Model validation log (Korean)](문서/모델지원작업.md)

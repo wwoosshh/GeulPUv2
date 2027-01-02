@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const stateSig = s => {
   const sv = (s && s.server) || {};
-  return JSON.stringify([sv.model, sv.state, sv.precision, sv.kv8, sv.fast_attention, sv.bf16, sv.yarn,
+  return JSON.stringify([sv.model, sv.state, sv.precision, sv.kv8, sv.fast_attention, sv.bf16, sv.yarn, sv.rope_context,
     ((s && s.models) || []).map(m => [m.id, m.sha256 || ''])]);
 };
 document.addEventListener('geulpu:state', ev => {
@@ -92,6 +92,9 @@ export function matchLine(ctx, d) {
     else if (want.precision === 'fast' && sv.precision === 'fast' && (want.bf16 || '') !== (sv.bf16 || '')) {
       // 계약 1.4 — 설정이 아니라 모델 · 장치가 정한다(단추로 맞출 수 없다)
       lines.push(T`빠른 모드의 행렬곱이 이 실행과 다릅니다 — 실행 ${bf16Name(want.bf16)} · 지금 ${bf16Name(sv.bf16)}. BF16 텐서 코어의 값은 GPU 계열이 같아야 비트까지 같습니다 — 여기서 계산하면 지금 방식의 값입니다.`);
+    }
+    if (want.rope_context && sv.rope_context && (want.rope_context > 4096) !== (sv.rope_context > 4096)) {
+      lines.push(T`LongRoPE 문맥 설정이 다릅니다. 이전 길이 ${want.rope_context}에 맞춰 모델을 다시 불러오세요. 현재 길이는 ${sv.rope_context}입니다.`);
     }
     if ((want.yarn || 0) !== (sv.yarn || 0)) {
       lines.push(T`문맥 길이(YaRN 배)가 이 실행과 다릅니다 — 실행 ${yarnText(want.yarn)} · 지금 ${yarnText(sv.yarn)}. 설정 › 앱의 문맥 길이를 그 실행과 같게 하고 모델을 다시 불러오세요.`);
@@ -229,6 +232,14 @@ export function infoExtras(ctx, d) {
 
 const sameIds = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
+/** 같은 모델의 점수와 렌즈를 다시 쓸 때 앱의 재현로프표와 같은 기준을 적용한다.
+ * 두 기록 모두 설정이 없으면 이전 형식끼리 비교한다. 다른 모델과의 명시적 비교는 유지한다. */
+export function compatibleRope(a, b) {
+  if (a?.sha256 && b?.sha256 && a.sha256 !== b.sha256) return true;
+  const table = s => !s?.rope_context ? 0 : s.rope_context <= 4096 ? 1 : 2;
+  return table(a) === table(b);
+}
+
 /** 이 실행의 답 전체를 점수 매긴 실행들(프롬프트 = 프롬프트 토큰 + 답 토큰, echo_from = 프롬프트 길이) — 상위 후보가 많은 것부터 */
 export function fullScores(ctx, d) {
   if (!d.ptoks || !d.n) return [];
@@ -242,6 +253,7 @@ export function fullScores(ctx, d) {
     const req = c.rec.request && typeof c.rec.request === 'object' ? c.rec.request : {};
     const gq = req.geulpu && typeof req.geulpu === 'object' ? req.geulpu : {};
     if (!isIds(req.prompt) || gq.echo_from !== d.ptoks.length || !sameIds(req.prompt, want)) continue;
+    if (!compatibleRope(d.rec.server, c.rec.server)) continue;
     const res = c.rec.response && typeof c.rec.response === 'object' ? c.rec.response : null;
     const g = (res && res.geulpu) || {};
     const lp = res && Array.isArray(res.choices) && res.choices[0] && res.choices[0].logprobs;
@@ -423,7 +435,7 @@ function runMeta(ctx, d) {
     model: { name: m ? m.name || m.id : d.rec.model || '', sha256: s.sha256 || '' },
     params: { temperature: d.req.temperature ?? null, max_tokens: d.req.max_tokens ?? null, seed: d.seedText || null, step_offset: d.off || 0 },
     prompt_tokens: d.ptoks, fingerprint: f ? { token: f.fp, logit: f.fpLogit } : null,
-    made_on: { layer: s.layer || '', precision: s.precision || 'exact', kv8: !!s.kv8, fast_attention: !!s.fast_attention, bf16: s.bf16 || '', yarn: s.yarn || 0 },
+    made_on: { layer: s.layer || '', precision: s.precision || 'exact', kv8: !!s.kv8, fast_attention: !!s.fast_attention, bf16: s.bf16 || '', yarn: s.yarn || 0, rope_context: s.rope_context },
   };
 }
 

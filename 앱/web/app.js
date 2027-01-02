@@ -396,9 +396,15 @@ const DICT = {
   "확인 필요": "Needs a check",
   "Hugging Face가 이 저장소의 구조를 투영기(mmproj) 파일로 읽었습니다. 모델 파일은 받기 전에 앞부분을 받아 실행되는지 확인합니다.": "Hugging Face read this repository's architecture from a projector (mmproj) file. GeulPU fetches the start of the model file to check that it runs before downloading.",
   "흔한 Gemma 4 크기(E2B · E4B · 12B · 26B-A4B · 31B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.": "Not a common Gemma 4 size (E2B · E4B · 12B · 26B-A4B · 31B). GeulPU fetches the start of the file to check that it runs before downloading.",
-  "Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일(Q4_K_M 등)만 실행됩니다. 이 저장소에는 그런 파일이 없습니다.": "Gemma 4 E2B, E4B and 26B-A4B run from k-quant files (Q4_K_M and the like) only. This repository has none.",
+  "Gemma 4의 낱말표와 층별 행렬 형식은 받기 전에 파일 앞부분에서 확인합니다.": "The app checks the embedding and layer formats in the Gemma 4 header before downloading the file.",
   "Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.": "For mixed Gemma 3 270M and 1B files, each matrix format is checked before download.",
-  "Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일만 받습니다": "Gemma 4 E2B, E4B and 26B-A4B: k-quant files only",
+  "이 파일은 대화 시험에서 세 질문 중 한 개에 답변을 마치지 못하고 128토큰 제한에 도달했습니다.": "In chat tests, this file hit the 128-token limit on one of three prompts.",
+  "이 파일은 대화 시험에서 세 질문 중 두 개에 답변을 마치지 못하고 128토큰 제한에 도달했습니다.": "In chat tests, this file hit the 128-token limit on two of three prompts.",
+  "이 파일은 대화 시험에서 세 질문 모두 답변을 마치지 못하고 128토큰 제한에 도달했습니다.": "In chat tests, this file hit the 128-token limit without finishing its answer on all three prompts.",
+  "낱말표와 층별 형식을 먼저 확인합니다. Q3_K 행렬은 Q6_K 크기로 펼칩니다. Q2_K, IQ1·IQ2·IQ3 계열과 IQ4_NL은 CUDA 정밀 모드에서 지원하는 혼합 형식인지 확인합니다.": "GeulPU checks the embedding and per-layer formats first. Q3_K matrices use the Q6_K layout in memory. For Q2_K, IQ1, IQ2, IQ3 and IQ4_NL, GeulPU checks for a supported mix of tensor types in CUDA exact mode.",
+  "받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.": "GeulPU checks the attention and output matrix formats before downloading.",
+  "받기 전에 각 층의 공유 전문가와 선택 전문가의 행렬 형식을 확인합니다.": "GeulPU checks the shared and routed expert weights in each layer before downloading.",
+  "Gemma 4 E2B · E4B · 26B-A4B는 K 양자화, Q8_0, Q4_0 QAT와 실수 형식을 확인합니다. 26B-A4B는 IQ4_NL과 MXFP4_MOE도 확인합니다.": "GeulPU checks K quants, Q8_0, Q4_0 QAT and floating-point files for Gemma 4 E2B, E4B and 26B-A4B. It also checks IQ4_NL and MXFP4_MOE for 26B-A4B.",
   "흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.": "Not a common Gemma 3 size (270M · 1B · 4B · 12B · 27B). GeulPU fetches the start of the file to check that it runs before downloading.",
   "분할 파일만 있음": "Split files only",
   "여러 조각으로 나뉜 파일만 있습니다. llama.cpp의 llama-gguf-split --merge로 합친 파일만 받습니다.": "Only files split into several parts. GeulPU takes a single file merged with llama.cpp's llama-gguf-split --merge.",
@@ -665,6 +671,7 @@ const DICT = {
   "KV 캐시 8비트를 켰을 때만 씁니다 — 그 밖에는 끔과 같습니다. Qwen3 계열 모델은 q 의 지수를 블록마다 두는 판(F2B)으로 씁니다. 긴 프롬프트(수만 토큰)의 어텐션이 빨라집니다. 답의 비트는 끔과 다르지만, 같은 설정이면 늘 같습니다(재현 · 연구 패널 그대로). 다음에 모델을 불러올 때 적용": "Used only with the 8-bit KV cache on — otherwise the same as off. Qwen3 models use a variant that keeps the exponent of q per block (F2B). Attention over long prompts (tens of thousands of tokens) runs faster. The answer bits differ from off, but the same settings always give the same bits (reproduction and the research panel work as before). Applies the next time a model is loaded",
   "재현 파일과 빠른 어텐션 설정이 다릅니다 — 설정의 빠른 어텐션을 재현 파일과 같게 하고 모델을 다시 불러오세요": "The reproduction file was made with a different fast attention setting — set Fast attention in Settings to match it and load the model again",
   "재현 파일과 KV 캐시 설정이 다릅니다 — 설정의 KV 캐시 8비트를 재현 파일과 같게 하고 모델을 다시 불러오세요": "The reproduction file was made with a different KV cache setting — set 8-bit KV cache in Settings to match it and load the model again",
+  "LongRoPE 문맥 설정이 다릅니다. 이전 길이 {}에 맞춰 모델을 다시 불러오세요. 현재 길이는 {}입니다.": "LongRoPE settings differ. Set the context length to {} and reload the model. The current setting is {}.",
   "재현 파일과 YaRN 배가 다릅니다(재현 파일 {} · 지금 {}) — 설정의 문맥 길이를 재현 파일을 만들 때와 같게 하고 모델을 다시 불러오세요": "The reproduction file was made with a different YaRN factor (file {} · now {}) — set the context length in Settings to what it was and load the model again",
   "YaRN 없음": "no YaRN",
   "Q8_0 · Q4_K_M 같은 양자화 파일에 씁니다. 빠름은 프롬프트 처리가 빠릅니다(CUDA). 정밀은 정밀도 계약 그대로입니다 — 교차검증은 늘 정밀, Vulkan 장치는 늘 정밀. 다음에 모델을 불러올 때 적용": "Used for quantized files such as Q8_0 and Q4_K_M. Fast processes prompts faster (CUDA). Exact keeps the contract's precision — the cross-check always uses Exact, and Vulkan devices always use Exact. Applies the next time a model is loaded",
@@ -2638,7 +2645,32 @@ function labelById(id) {
 function quantOf(m) {
   const s = (m && m.shape) || {};
   // 혼합 파일은 Q8_0 모듈에 k-양자화 판을 덧붙인다. 파일 이름표는 GGUF 에 적힌 형식을 쓴다.
-  if (s.quant === 'Q8_0' && /^Q[456]_K/.test(s.file_type)) return s.file_type;
+  // UD-Q3_K_XL의 general.file_type은 Q3_K_M이다. 파일의 갈래와 맞을 때만 UD 이름을 보인다.
+  const ud = /-(UD-(Q3_K_[SM]|Q5_K_M|Q6_K|IQ4_XS|IQ4_NL(?:_XL)?|IQ1_[SM]|IQ2_M|IQ2_XXS|IQ3_S|IQ3_XXS|Q[234568]_K_XL))\.gguf$/i.exec(m?.path || '');
+  if (ud) {
+    const q = ud[2].toUpperCase();
+    const family = {
+      Q2_K_XL: 'Q2_K', Q3_K_XL: 'Q3_K_M', Q4_K_XL: 'Q4_K_M', Q5_K_XL: 'Q5_K_M',
+      Q6_K_XL: 'Q6_K', Q8_K_XL: 'Q8_0', IQ4_NL_XL: 'IQ4_NL',
+    }[q] || q;
+    if (s.file_type === family) return ud[1].toUpperCase();
+  }
+  const phi = /-(Q2_K_L|Q3_K_XL)\.gguf$/i.exec(m?.path || '');
+  if (phi && s.arch === 'phi3' && s.file_type === (phi[1].toUpperCase() === 'Q2_K_L' ? 'Q2_K' : 'Q3_K_L')) return phi[1].toUpperCase();
+  const p = /-(Q[456]_K_[PL]|Q8_K_P)\.gguf$/i.exec(m?.path || '');
+  if (p) {
+    const label = p[1].toUpperCase();
+    const family = { Q4: 'Q4_K_M', Q5: 'Q5_K_M', Q6: 'Q6_K', Q8: 'Q8_0' };
+    if (family[label.slice(0, 2)] === s.file_type) return label;
+  }
+  if (/^IQ1_[SM]$/.test(s.quant) && /^IQ1_[SM]$/.test(s.file_type)) return s.file_type;
+  if (s.quant === 'IQ2_XS' && s.file_type === 'IQ2_S') return s.file_type;
+  if (['IQ2_S', 'IQ2_XS', 'IQ4_NL'].includes(s.quant) && s.file_type === 'IQ2_M') return s.file_type;
+  if (['IQ2_S', 'IQ2_XS'].includes(s.quant) && s.file_type === 'IQ3_XXS') return s.file_type;
+  if (s.quant === 'IQ3_XXS' && /^Q3_K/.test(s.file_type)) return s.file_type;
+  if (s.quant === 'IQ3_S' && s.file_type === 'IQ3_M') return s.file_type;
+  if (['IQ3_XXS', 'IQ4_NL'].includes(s.quant) && s.file_type === 'IQ3_XS') return s.file_type;
+  if (['Q8_0', 'IQ4_NL', 'Q5_0', 'Q5_1'].includes(s.quant) && /^Q[23456]_K/.test(s.file_type)) return s.file_type;
   const moe = s.experts > 0;                  // 0.12.0 12-3g-4 — MoE 의 모양 형식은 층(공유 전문가)의 것이라 목록 · 파일 이름의 이름을 먼저
   if (!moe && s.quant && !['K', 'KI', 'W16'].includes(s.quant)) return s.quant;
   const c = catalogOf(m);
@@ -2686,7 +2718,7 @@ function pathLabel(l) {
 // 10B 이상이면 문맥 · 작업 메모리를 더 크게 어림한다(목록의 "14B" · Hugging Face 에서 더한 "14.8B" 모두)
 const isBig = c => { const s = String(c.params || ''); const p = parseFloat(s.replace(/[^\d.]/g, '')) * (/m\s*$/i.test(s) ? 1e-3 : 1); return p >= 10 || (!(p > 0) && /\b(1[0-9]|[2-9]\d)b\b/i.test(c.id || '')); };      // "268M"(1B 미만 — fmtParams)은 0.268B
 // 파일 이름의 형식 → 도는 장치(목록의 devices 와 같은 값): IQ4_XS 는 CUDA 만, F16 · BF16 · F32 는 공유 메모리 32 KB GPU 밖, 나머지는 어디서나
-const devicesOfQuant = q => q === 'IQ4_XS' ? 'cuda' : /F16|F32/.test(q) ? 'w16' : /K/.test(q) ? 'k' : 'all';
+const devicesOfQuant = q => /^(Q4_1$|(?:UD-)?Q8_K_(P|XL)$|MXFP4_MOE$|(?:UD-)?IQ[123]_|(?:UD-)?IQ4_(XS|NL(?:_XL)?)$|Q[23]_K)/.test(q) ? 'cuda' : /F16|F32/.test(q) ? 'w16' : /K/.test(q) ? 'k' : 'all';
 // 이 PC 의 그래픽 메모리에 맞는가(목록의 크기 + 문맥 · 작업 메모리 어림)
 function fitOf(c) {
   const d = S.st && S.st.device;
@@ -4891,8 +4923,8 @@ async function browse(path, pick, text) {
 // 받기 전 확인(파일 앞 몇 MB 의 GGUF 머리)과 받기는 관리자가 — 주소는 관리자가 저장소 · 파일 이름으로 짓는다.
 const HFHOST = 'https://huggingface.co';
 // GeulPU 가 받는 형식(엔진: Q8_0 · Q4_0 · Q4_K · Q5_K · Q6_K · IQ4_XS · F16 · BF16 · F32) — 파일 이름으로 먼저 어림한다(확인은 GGUF 머리로)
-const quantFromName = n => { const m = /(IQ\d_[A-Z]+|Q\d_K(?:_[SML])?|Q\d_\d|BF16|F16|F32)/i.exec(n || ''); return m ? m[1].toUpperCase() : ''; };
-const quantOk = q => /^(Q8_0|Q4_0|Q4_K(_[SM])?|Q5_K(_[SM])?|Q6_K|IQ4_XS|F16|BF16|F32)$/.test(q);      // 1.0.0 1-6c — IQ4_XS(CUDA 먼저). 0.12.0 12-3d-1 — F16 · BF16 · F32
+const quantFromName = n => { const m = /(Q[4568]_K_P|Q[238]_K_XL|MXFP4_MOE|IQ\d_[A-Z]+|Q\d_K(?:_[SML])?|Q\d_\d|BF16|F16|F32)/i.exec(n || ''); return m ? m[1].toUpperCase() : ''; };
+const quantOk = q => /^(Q[4568]_K_P|Q[238]_K_XL|Q[2456]_K_L|MXFP4_MOE|Q8_0|Q4_0|Q2_K|IQ1_[SM]|IQ2_(XXS|XS|[SM])|IQ3_(XXS|XS|[SM])|Q3_K(_[SML])?|Q4_K(_[SM])?|Q5_K(_[SM])?|Q6_K|IQ4_(XS|NL)|F16|BF16|F32)$/.test(q);      // 1.0.0 1-6c — IQ4_XS(CUDA 먼저). 0.12.0 12-3d-1 — F16 · BF16 · F32
 const hfName = id => String(id).split('/').pop().replace(/[-_.]?GGUF$/i, '');
 // 2026-10-24 구조 개선 — 엔진이 받는 구조(/api/state 의 engine.archs — 서버 --구조들), 없으면(엔진을 띄우지 못함) 옛 목록
 const engArchs = () => (S.st && S.st.engine && Array.isArray(S.st.engine.archs)) ? S.st.engine.archs : null;
@@ -4904,11 +4936,42 @@ const moeArch = a => { const l = engArchs(); return l ? l.some(x => x.name === a
 const fdArch = m => (m && m.gguf && m.gguf.architecture) || '';
 // 2026-10-30 형식 섞임 B — 구조가 받는 형식은 엔진의 것(서버 --구조들 의 quants: Q8_0 · Q4_0 · K · IQ4_XS · W16 — 파일 이름의 형식을 그 갈래로).
 // 엔진의 목록이 없으면(엔진을 띄우지 못함 · 옛 엔진) 예전 규칙 — CUDA 만 도는 구조(Qwen3.5 · MoE · Gemma 4)는 Q8_0 · k-양자화 셋
-const quantFamily = q => /^Q[456]_K(_[SM])?$/.test(q) ? 'K' : /^(F16|BF16|F32)$/.test(q) ? 'W16' : q;
-const quantOkFor = (q, a) => {
+const quantFamily = q => q === 'IQ2_M' ? 'IQ2_S' : q === 'IQ3_XS' ? 'IQ3_XXS' : /^IQ3_[SM]$/.test(q) ? 'IQ3_S' : /^Q3_K(_[SML]|_XL)?$/.test(q) ? 'Q3_K' : /^Q[456]_K(_[SMPL])?$/.test(q) ? 'K' : /^(F16|BF16|F32)$/.test(q) ? 'W16' : q;
+const quantOkFor = (q, a, m) => {
+  // Q4_1 투영은 Phi-4 Mini의 공유 Q6_K 표 또는 14B의 별도 Q6_K 출력을 머리에서 확인한다.
+  if (q === 'Q4_1') return a === 'phi3' && (!m?.gguf?.total || inRange(m.gguf.total, [[3.5e9, 4.1e9], [13e9, 16e9]])) &&
+    !!engArchs()?.find(x => x.name === a)?.quants?.includes(q);
   if (!quantOk(q)) return false;
+  // EXAONE 4.0 32B는 이동 창과 별도 출력을 확인한다. 4.5와 32B BF16은 제외한다.
+  if (a === 'exaone4' && (q === 'F16' || q === 'F32' ||
+      (m?.gguf?.total && !inRange(m.gguf.total, q === 'BF16' ? [[1e9, 1.5e9]] : [[1e9, 1.5e9], [31e9, 32.5e9]])))) return false;
+  // Phi-4 Mini BF16은 3.8B 후보의 공유 낱말표와 모든 투영을 엔진에서 검사한다.
+  if (a === 'phi3' && (q === 'F32' || (q === 'BF16' && m?.gguf?.total && !inRange(m.gguf.total, [[3.5e9, 4.1e9]])))) return false;
+  // Phi-4 14B의 Q2_K 낱말표는 IQ2_XS 투영만 확인했다. 크기가 없으면 머리로 판정한다.
+  if (a === 'phi3' && q === 'IQ2_XXS' && (m?.gguf?.total || 0) > 5e9) return false;
+  if (a === 'gemma3' && q === 'IQ4_XS' && !fdSmallG3(m)) return false;
   const l = engArchs(), d = l && l.find(x => x.name === a);
+  // 35B UD-Q2_K_XL은 IQ2_XS 전문가를 쓴다. Q2_K 행렬을 허용하는 구조와 구분한다.
+  if (q === 'Q2_K_XL') {
+    if (a === 'qwen35moe') return !!d?.quants?.includes(q);
+    q = 'Q2_K';
+  }
+  // 0.5B의 Q2_K 이름은 IQ4_NL · Q5_0 · Q3_K를 섞은 파일에도 붙는다. 실제 Q2_K는 엔진이 등록한 구조에서 확인한다.
+  if (q === 'Q2_K') return !!d?.quants?.includes('Q2_K') ||
+    (a === 'qwen2' && inRange(m?.gguf?.total || 0, [[0.45e9, 0.55e9]]) && !!d?.quants?.includes('Q3_K'));
+  // 35B의 Q3_K 파일은 IQ3_XXS 전문가를 쓴다. 실제 Q3_K 행렬은 허용하지 않는다.
+  if (a === 'qwen35moe' && quantFamily(q) === 'Q3_K') return !!d?.quants?.includes(q);
+  // 이름이 IQ1_M인 35B 파일도 실제 전문가는 IQ2_XXS다. 파일별 행렬을 확인한다.
+  if (a === 'qwen35moe' && /^IQ[123]_/.test(q)) return !!d?.quants?.includes(q);
+  // IQ3_XXS 행렬만 읽는 엔진은 같은 이름의 IQ2_S 혼합 파일을 실행할 수 없다.
+  if (q === 'IQ3_XXS' && !d?.quants?.includes('IQ2_S')) return false;
+  // Phi-4의 Q8_0 입출력과 K 층은 파일 이름만으로 확정하지 않는다.
+  if (a === 'phi3' && /^(Q[2456]_K_L|Q3_K_XL)$/.test(q)) return !!d?.quants?.includes(q);
+  if (/^Q[456]_K_L$/.test(q)) return (a === 'qwen35' || a === 'qwen35moe') && !!d?.quants?.includes('K');
+  if (q === 'Q8_K_XL') return a === 'qwen35moe' && !!d?.quants?.includes(q);
+  if (q === 'Q8_K_P') return (a === 'qwen35' || a === 'qwen35moe') && !!d?.quants?.includes(q);
   if (d && Array.isArray(d.quants)) return d.quants.includes(quantFamily(q));
+  if (['IQ1_S', 'IQ1_M', 'IQ2_S', 'IQ2_XS', 'IQ2_XXS', 'IQ3_S', 'IQ3_XXS', 'IQ4_NL', 'MXFP4_MOE', 'Q3_K'].includes(quantFamily(q))) return false;
   return !cudaArch(a) || /^(Q8_0|Q[456]_K(_[SM])?)$/.test(q);
 };
 // 크기로 어림하는 지원 여부(확인은 받기 전에 GGUF 머리로) — 매개변수 수(미세조정도 바탕과 같고, 출력을 따로 둔 변환은 낱말표만큼 크다).
@@ -4922,18 +4985,21 @@ const Q3OK = [[0.55e9, 0.8e9], [1.6e9, 2.1e9], [3.9e9, 4.5e9], [7.9e9, 8.4e9], [
 const L3OK = [[3.1e9, 3.3e9], [7.1e9, 7.4e9], [7.9e9, 8.1e9], [70.4e9, 70.7e9]];
 const inRange = (p, rs) => rs.some(([lo, hi]) => p >= lo && p <= hi);
 // 0.24.0 — Gemma 3: 270M · 1B · 4B · 12B · 27B(같은 크기의 미세조정도)가 실행된다(구조/gemma3/엔진.gl 의 설정읽기 — 헤드 256, 27B 는 128).
-// 270M · 1B 는 너비(640 · 1,152)가 256 의 배수가 아니어서 k-양자화 파일이 Q5_0 · Q8_0 을 섞어 쓴다(형식이 섞인 파일) — Q5_1 등이 섞였는지는 받기 전 확인으로
+// 270M · 1B의 K와 IQ4_XS 파일은 Q5_0 · Q5_1 · IQ4_NL · Q8_0 등이 섞여 있어 받기 전에 머리에서 판정한다.
 const G3OK = [[3.7e9, 4.4e9], [11.5e9, 12.5e9], [26.5e9, 27.6e9]];
 const G3SMALL = [[0.25e9, 0.29e9], [0.95e9, 1.05e9]];
 const fdSmallG3 = m => fdArch(m) === 'gemma3' && inRange((m && m.gguf && m.gguf.total) || 0, G3SMALL);
-// 0.24.0 — Gemma 4 E2B · E4B(층마다의 입력 · KV 공유가 있는 작은 변형 — 매개변수 4.63B · 7.52B, 같은 크기의 미세조정도)는 k-양자화 파일만
-// 실행된다(구조/gemma4/가중치.gl 의 젬마설정공통 — 이 변형의 Q8_0 · F16 · BF16 파일은 엔진이 아직 받지 않는다)
+// Gemma 4의 층 입력과 전문가 구조는 일반 12B · 31B와 받는 형식이 다르다.
 const G4E = [[4.5e9, 4.8e9], [7.4e9, 7.65e9]];
-// 0.24.0 의 24-5 — 26B-A4B(MoE — 25.2B, 같은 크기의 미세조정도)도 k-양자화 파일만(구조/gemma4/가중치.gl 의 젬마MoE설정)
 const G4MOE = [[20e9, 28e9]];
-const fdKOnly = m => fdArch(m) === 'gemma4' && inRange((m && m.gguf && m.gguf.total) || 0, G4E.concat(G4MOE));
-// 그 저장소에서 이 형식의 파일이 실행되는가 — 구조가 받는 형식(quantOkFor) 가운데, Gemma 4 E2B · E4B · 26B-A4B 는 k-양자화만
-const fdQuantOk = (q, m) => quantOkFor(q, fdArch(m)) && (!fdKOnly(m) || /^Q[456]_K/.test(q));
+const fdG4E = m => fdArch(m) === 'gemma4' && inRange((m.gguf && m.gguf.total) || 0, G4E);
+const fdG4MoE = m => fdArch(m) === 'gemma4' && inRange((m.gguf && m.gguf.total) || 0, G4MOE);
+const fdQuantOk = (q, m) => {
+  if (!quantOkFor(q, fdArch(m), m)) return false;
+  if (fdArch(m) === 'gemma4' && ['IQ4_NL', 'MXFP4_MOE'].includes(q)) return fdG4MoE(m);
+  if (fdG4E(m) || fdG4MoE(m)) return ['K', 'W16', 'Q8_0', 'Q4_0'].includes(quantFamily(q));
+  return true;
+};
 // 대화용이 아닌 모델(이미지 생성의 텍스트 인코더 · 임베딩 · 순위 매기기 · 음성) — 같은 구조라도 채팅에 쓰지 못한다(꼬리표 · 용도 · 이름으로)
 const NONCHAT = ['text-to-image', 'image-to-image', 'feature-extraction', 'sentence-similarity', 'text-classification', 'text-ranking',
   'text-to-speech', 'automatic-speech-recognition', 'text-to-audio', 'audio-to-audio'];
@@ -4962,13 +5028,12 @@ function fdSupport(m) {
   if (a === 'clip' && files.length) return { k: 'check', t: T('확인 필요'), why: T('Hugging Face가 이 저장소의 구조를 투영기(mmproj) 파일로 읽었습니다. 모델 파일은 받기 전에 앞부분을 받아 실행되는지 확인합니다.') };
   if (!archOk(a)) return { k: 'arch', t: T`${a} · 미지원 구조` };
   if (fdNonChat(m)) return { k: 'task', t: T('대화용 모델 아님'), why: T('이미지 생성용 텍스트 인코더 · 임베딩 · 음성처럼 채팅에 쓰는 모델이 아닙니다.') };
-  // 0.13.0 — Gemma 4 는 12B · 31B(0.24.0 — 30.7B)가 실행된다. 0.24.0 — E2B · E4B(4.63B · 7.52B) · 26B-A4B(MoE — 25.2B)도: 아래에서
-  // k-양자화 파일만. 그 밖의 작은 크기(10B 아래)는 받기 전 확인으로
+  // E2B · E4B 외의 작은 Gemma 4는 파일 머리에서 확인한다.
   if (a === 'gemma4' && p) {
-    if (p < 10e9 && !fdKOnly(m)) return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 4 크기(E2B · E4B · 12B · 26B-A4B · 31B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
+    if (p < 10e9 && !fdG4E(m)) return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 4 크기(E2B · E4B · 12B · 26B-A4B · 31B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
   // 0.24.0 — Gemma 3 흔한 크기가 아닌 것(같은 구조를 쓰는 다른 모델)은 받기 전 확인으로
-  // 파일 이름 — 받는 형식의 파일이 하나는 있어야 한다(분할 파일 · IQ2 · Q3_K · 독자 형식만 있는 저장소는 받을 것이 없다)
+  // 파일 이름 — 받는 형식의 파일이 하나는 있어야 한다(분할 파일 · IQ2 · 독자 형식만 있는 저장소는 받을 것이 없다)
   if (files.length) {
     const whole = files.filter(f => !fdSplit(f));
     if (!whole.length) return { k: 'split', t: T('분할 파일만 있음'), why: T('여러 조각으로 나뉜 파일만 있습니다. llama.cpp의 llama-gguf-split --merge로 합친 파일만 받습니다.') };
@@ -4976,13 +5041,27 @@ function fdSupport(m) {
     if (!known.length) return { k: 'check', t: T('확인 필요'), why: T('파일 이름에 형식(Q4_K_M · Q8_0 등)이 없어 받을 수 있는지 모릅니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
     const okf = known.filter(f => fdQuantOk(quantFromName(f), m));
     if (!okf.length) {
-      if (fdKOnly(m)) return { k: 'quant', t: T('받는 형식의 파일 없음'), why: T('Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일(Q4_K_M 등)만 실행됩니다. 이 저장소에는 그런 파일이 없습니다.') };
       const seen = [...new Set(known.map(f => quantFromName(f)))].slice(0, 5).join(' · ');
       return { k: 'quant', t: T('받는 형식의 파일 없음'), why: T`이 저장소의 파일 형식(${seen})은 아직 미지원입니다.` };
     }
-    if (fdSmallG3(m) && okf.every(f => quantFamily(quantFromName(f)) === 'K')) return { k: 'check', t: T('확인 필요'), why: T('Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.') };
+    // Q4_0 이름만으로 Q4_1 혼합 여부를 알 수 없다. 층별 입력 표도 실제 형식을 확인한다.
+    if (a === 'gemma4' && okf.every(f => fdUD(f) || ['Q4_0', 'W16', 'IQ4_NL', 'MXFP4_MOE'].includes(quantFamily(quantFromName(f))) || ((fdG4E(m) || fdG4MoE(m)) && quantFromName(f) === 'Q8_0'))) {
+      return { k: 'check', t: T('확인 필요'), why: T('Gemma 4의 낱말표와 층별 행렬 형식은 받기 전에 파일 앞부분에서 확인합니다.') };
+    }
+    if (okf.every(f => fdUD(f) || ['Q2_K', 'Q3_K', 'IQ1_S', 'IQ1_M', 'IQ2_S', 'IQ2_XS', 'IQ2_XXS', 'IQ3_S', 'IQ3_XXS', 'IQ4_NL'].includes(quantFamily(quantFromName(f)))) && okf.some(f => !fdUD(f))) {
+      return { k: 'check', t: T('확인 필요'), why: T('낱말표와 층별 형식을 먼저 확인합니다. Q3_K 행렬은 Q6_K 크기로 펼칩니다. Q2_K, IQ1·IQ2·IQ3 계열과 IQ4_NL은 CUDA 정밀 모드에서 지원하는 혼합 형식인지 확인합니다.') };
+    }
+    if (a === 'qwen35' && okf.every(f => fdUD(f) || /_K_[LP]$/.test(quantFromName(f)))) {
+      return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
+    }
+    if (a === 'qwen35moe' && okf.every(f => fdUD(f) || /(_K_[LP]|Q8_K_XL|MXFP4_MOE|IQ4_XS)$/.test(quantFromName(f)))) {
+      return { k: 'check', t: T('확인 필요'), why: T('받기 전에 각 층의 공유 전문가와 선택 전문가의 행렬 형식을 확인합니다.') };
+    }
+    if (fdSmallG3(m) && okf.every(f => ['K', 'IQ4_XS'].includes(quantFamily(quantFromName(f))))) return { k: 'check', t: T('확인 필요'), why: T('Gemma 3 270M · 1B의 혼합 양자화는 받기 전에 행렬별 형식을 확인합니다.') };
     if (!okf.some(f => !fdUD(f))) return { k: 'check', t: T('확인 필요'), why: T('unsloth의 UD 파일은 이름의 형식 안에 다른 형식이 섞여 있을 수 있어, 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
+  // phi3의 RoPE 변형과 exaone4의 이동 창 · 공유 출력은 파일 머리까지 본다.
+  if (a === 'phi3' || a === 'exaone4') return { k: 'check', t: T('확인 필요'), why: T('받기 전에 어텐션과 출력 행렬의 형식을 확인합니다.') };
   if (a === 'gemma3' && !(inRange(p, G3OK) || fdSmallG3(m))) {
     return { k: 'check', t: T('크기 확인 필요'), why: T('흔한 Gemma 3 크기(270M · 1B · 4B · 12B · 27B)가 아닙니다. 받기 전에 파일 앞부분을 받아 실행되는지 확인합니다.') };
   }
@@ -5374,11 +5453,36 @@ function fdDetail(repo) {
     h('div', { class: 'fd-sec' }, h('div', { class: 'fd-sec-t' }, T('정보')), info),
     readme);
 }
+// 세 질문 중 128토큰 상한에 걸린 질문 수. 해당 원본만 추천에서 제외하며 같은 이름의 다른 리비전은 보존한다.
+const fdChatLimit = new Map([
+  ['55e0d0b88ae021edf15d2f0cec5ab2c47552b6a5f388dfab869f1e67240263c3', 3], // Qwen3-0.6B-UD-IQ2_XXS.gguf
+  ['fcb165efedaee2cfbdefe02bd3bbf22c80cfdb728915fbbe54fa809a8556710a', 3], // Qwen3-0.6B-UD-IQ1_S.gguf
+  ['60f05b86eb901189dabd946cff4206656395316fcf85aa111d35545e21b0bc65', 3], // Llama-3.2-1B-Instruct-UD-IQ1_S.gguf
+  ['7b3e7f1ba1b743d9f97c4c8fe926cf92b0ac1902cb4a99309fe58b3bdd30d33b', 3], // Qwen3-0.6B-UD-IQ1_M.gguf
+  ['2296d5ce14318b1c7359e17ab8b86cd0ae93593dc4d98be9d267a60881e1a30c', 3], // Llama-3.2-1B-Instruct-UD-IQ1_M.gguf
+  ['72237d1e7c56abc777a2f4d1482f3eff4bcfc156566f226749bc47baa9608285', 2], // Phi-3-mini-4k-instruct-Q2_K.gguf
+  ['5cfe11a093ae14d266d62d6b61e8282db16bab02e9c542b85ef802b0831b686e', 1], // Phi-3-mini-4k-instruct-IQ3_XS.gguf
+  ['b70137825cfa42b3989dd702b0075487456af79013ecdcffdefb3b7b3628bb60', 1], // Phi-3-mini-4k-instruct-IQ2_M.gguf
+  ['a85015320990c781fec3cd97e2ece05f733a44a1f7080e1e4e9437b617f0bf20', 2], // Phi-3-mini-4k-instruct-IQ2_S.gguf
+  ['32d55f2ccdbee8add38db4f836fdc3118e97abaf22089e23f371fef9ca4dfe63', 1], // Phi-3-mini-4k-instruct-IQ3_XXS.gguf
+  ['795a96bf292be167f968d67c27d762cc73ea7795a8fdb3bada69fb4b4ae18c8f', 2], // Phi-3-mini-4k-instruct-IQ2_XS.gguf
+  ['51e18a51b7892a057e44742f1dc4da8fbd71567c71d1ab102f4d23b1f33ada53', 3], // Phi-3-mini-4k-instruct-IQ2_XXS.gguf
+  ['bc4e2d58ea331ffded51fc237874306df2a711209ab0ec91dd57b49dfdb6e36a', 1], // Phi-3.5-mini-instruct-IQ4_XS.gguf
+]);
+// Ornith 1.5 122B의 이 네 원본은 첫 층 선택 전문가에 IQ1_S를 쓴다. 다른 리비전은 머리에서 확인한다.
+const fdExpertUnsupported = new Set([
+  '4715a8d5b5030a9c80ba53792a905f2d356bfcaaec67127ca995932f48c3fd00', // Ornith-1.5-122B-UD-IQ1_M.gguf
+  '0497778d4f7f5008dec2d4b102183a699faf8433d0102dd143e86f9db13a3adc', // Ornith-1.5-122B-UD-IQ2_XXS.gguf
+  '027a9a480e8bcc6079fcf834e368467a169953561fb4b98dc9528d6185c8a438', // Ornith-1.5-122B-UD-IQ3_XXS.gguf
+  '93fb32cfb1c31b34df426b4a41d961bdaffcddbbd217d850262136cf3689ba66', // Ornith-1.5-122B-UD-Q2_K_XL.gguf
+]);
+const fdExpertMismatch = f => fdExpertUnsupported.has(f.lfs?.oid?.toLowerCase());
+const fdChatLimitCount = f => fdChatLimit.get(f.lfs?.oid?.toLowerCase()) || 0;
 // 이 PC 에 가장 맞는 파일 — 받는 형식 가운데 메모리에 넉넉히 맞는 것 중 Q4_K_M → 가장 큰 것, 없으면 빠듯한 것 중 가장 작은 것
 function fdBest(rows, sup, m) {
   if (fdHard(sup.k)) return null;
   const a = fdArch(m);
-  const ok = rows.filter(f => { const q = quantFromName(f.path); return fdQuantOk(q, m) && !/-\d{5}-of-\d{5}\.gguf$/i.test(f.path); });
+  const ok = rows.filter(f => { const q = quantFromName(f.path); return !fdChatLimitCount(f) && !fdExpertMismatch(f) && fdQuantOk(q, m) && !/-\d{5}-of-\d{5}\.gguf$/i.test(f.path); });
   const fit = f => { const q = quantFromName(f.path); return fitOf({ size: f.size, params: '', id: '', devices: cudaArch(a) ? 'cuda' : devicesOfQuant(q), moe: moeArch(a) }); };
   const good = ok.filter(f => { const t = fit(f); return t && t.k === 'ok'; });
   if (good.length) return good.find(f => quantFromName(f.path) === 'Q4_K_M') || good.sort((a, b) => b.size - a.size)[0];
@@ -5388,7 +5492,7 @@ function fdBest(rows, sup, m) {
 function fdFiles(repo, files, sup, m) {
   if (!files.length) return h('div', { class: 'small muted' }, T('이 저장소에는 GGUF 파일이 없습니다.'));
   // 받을 수 있는 형식(한 파일)이 먼저 — 양자화 차례 → 큰 것부터, 받지 못하는 것은 뒤에
-  const can = f => quantOk(quantFromName(f.path)) && !/-\d{5}-of-\d{5}\.gguf$/i.test(f.path);
+  const can = f => fdQuantOk(quantFromName(f.path), m) && !/-\d{5}-of-\d{5}\.gguf$/i.test(f.path);
   const rows = files.slice().sort((a, b) => (can(b) - can(a)) || qRank(quantFromName(a.path)) - qRank(quantFromName(b.path)) || b.size - a.size);
   const best = fdBest(rows, sup, m);
   return h('div', { class: 'fd-files' }, rows.map(f => fdFileRow(repo, f, sup, f === best, m)));
@@ -5410,8 +5514,8 @@ function fdFileRow(repo, f, sup, best, m) {
   else if (sup.k === 'task') why = T('대화용 모델이 아님');
   else if (sup.k === 'variant') why = sup.t;
   else if (split) why = T('여러 조각으로 나뉜 파일 — 합친 파일만 받습니다');
-  else if (q && !quantOkFor(q, a)) why = T`${q} 형식은 아직 미지원`;
-  else if (q && !fdQuantOk(q, m)) why = T('Gemma 4 E2B · E4B · 26B-A4B는 k-양자화 파일만 받습니다');
+  else if (q && !quantOkFor(q, a, m)) why = T`${q} 형식은 아직 미지원`;
+  else if (q && !fdQuantOk(q, m)) why = T('Gemma 4 E2B · E4B · 26B-A4B는 K 양자화, Q8_0, Q4_0 QAT와 실수 형식을 확인합니다. 26B-A4B는 IQ4_NL과 MXFP4_MOE도 확인합니다.');
   else if (!q) why = T('양자화 형식을 알 수 없는 파일');
   else if (!c && !(f.lfs && f.lfs.oid)) why = T('SHA-256 정보가 없는 파일');
   const k = repo + '/' + f.path;
@@ -5435,6 +5539,10 @@ function fdFileRow(repo, f, sup, best, m) {
       !why && !mdl && fit && fit.k !== 'ok' ? fitTag(fit) : null),
     h('span', { class: 'grow' }),
     act ? h('span', { class: 'act' }, act) : null,
+    fdChatLimitCount(f) ? h('div', { class: 'ext note-line' }, I('alert', 's'),
+      fdChatLimitCount(f) === 1 ? T('이 파일은 대화 시험에서 세 질문 중 한 개에 답변을 마치지 못하고 128토큰 제한에 도달했습니다.') :
+      fdChatLimitCount(f) === 2 ? T('이 파일은 대화 시험에서 세 질문 중 두 개에 답변을 마치지 못하고 128토큰 제한에 도달했습니다.') :
+        T('이 파일은 대화 시험에서 세 질문 모두 답변을 마치지 못하고 128토큰 제한에 도달했습니다.')) : null,
     extra ? h('div', { class: 'ext' }, extra) : null,
     h('span', { class: 'fname small faint break' }, name));
 }
@@ -6432,7 +6540,7 @@ function traceAfter(asst, rp, rr, body) {
     slot: rr.gp.slot, cached: rr.gp.prompt_tokens_cached || 0, first_us: rr.gp.first_token_ms, gen_us: rr.gp.generate_us, finish: rr.finish || '',
     spec: rr.gp.draft_proposed ? { p: rr.gp.draft_proposed, a: rr.gp.draft_accepted || 0, s: rr.gp.draft_steps || 0 } : null,   // GeulPUv2 3단계 — 추측 초안(답은 같다)
     store: rr.gp.store || null,   // GeulPUv2 문맥 저장소 — 다시 쓴 토큰(이 슬롯 · 다른 슬롯 · 저장소) · 캐시가 깨진 자리
-    layer: (S.st && S.st.server.layer) || '', device: (S.st && S.st.device.name) || '', precision: (S.st && S.st.server.precision) || 'exact', kv8: !!(S.st && S.st.server.kv8), fast_attention: !!(S.st && S.st.server.fast_attention), bf16: (S.st && S.st.server.bf16) || '', yarn: (S.st && S.st.server.yarn) || 0, bodyHash: '',
+    layer: (S.st && S.st.server.layer) || '', device: (S.st && S.st.device.name) || '', precision: (S.st && S.st.server.precision) || 'exact', kv8: !!(S.st && S.st.server.kv8), fast_attention: !!(S.st && S.st.server.fast_attention), bf16: (S.st && S.st.server.bf16) || '', yarn: (S.st && S.st.server.yarn) || 0, rope_context: S.st?.server?.rope_context, bodyHash: '',
   };
   if (Array.isArray(rr.gp.prompt_tokens) && rr.gp.prompt_tokens.length) tr.promptIds = rr.gp.prompt_tokens;   // 서버가 쓴 그대로
   TRACES[tid] = tr;
@@ -6900,14 +7008,14 @@ async function dbgReload() {
 function dbgServerOf(run, x) {
   if (x && x.server && typeof x.server === 'object') return x.server;
   const hs = run.header.server || {};
-  return { sha256: (run.header.model || {}).sha256 || null, layer: hs.layer, precision: hs.precision, kv8: !!hs.kv8, fast_attention: !!hs.fast_attention, bf16: hs.bf16 || '', context: hs.context, yarn: hs.yarn || 0 };
+  return { sha256: (run.header.model || {}).sha256 || null, layer: hs.layer, precision: hs.precision, kv8: !!hs.kv8, fast_attention: !!hs.fast_attention, bf16: hs.bf16 || '', context: hs.context, rope_context: hs.rope_context, yarn: hs.yarn || 0 };
 }
 function dbgNowServer() {
   const sv = (S.st && S.st.server) || {}, m = modelOf(sv.model);
   const yarn = sv.yarn || 0;          // #18 — 서버가 정한 배(설정의 문맥으로 — 그래픽 메모리에 맞춰 줄인 문맥으로 다시 셈하지 않는다)
-  return { sha256: m ? m.sha256 : null, layer: sv.layer, precision: sv.precision, kv8: !!sv.kv8, fast_attention: !!sv.fast_attention, bf16: sv.bf16 || '', context: sv.context, yarn, ready: sv.state === 'ready', model: sv.model || null };
+  return { sha256: m ? m.sha256 : null, layer: sv.layer, precision: sv.precision, kv8: !!sv.kv8, fast_attention: !!sv.fast_attention, bf16: sv.bf16 || '', context: sv.context, rope_context: sv.rope_context, yarn, ready: sv.state === 'ready', model: sv.model || null };
 }
-const dbgSvPlain = n => ({ sha256: n.sha256, layer: n.layer, precision: n.precision, kv8: !!n.kv8, fast_attention: !!n.fast_attention, bf16: n.bf16 || '', context: n.context, yarn: n.yarn });
+const dbgSvPlain = n => ({ sha256: n.sha256, layer: n.layer, precision: n.precision, kv8: !!n.kv8, fast_attention: !!n.fast_attention, bf16: n.bf16 || '', context: n.context, rope_context: n.rope_context, yarn: n.yarn });
 function dbgDiff(rec, now) {
   const d = [];
   if (rec.sha256 !== now.sha256) d.push(T('모델 파일'));
@@ -6915,6 +7023,7 @@ function dbgDiff(rec, now) {
   if (!!rec.kv8 !== !!now.kv8) d.push(T('KV 캐시'));
   if (!!rec.fast_attention !== !!now.fast_attention) d.push(T('빠른 어텐션'));
   if ((rec.yarn || 0) !== (now.yarn || 0)) d.push(T('YaRN 배'));
+  if (rec.rope_context && now.rope_context && (rec.rope_context > 4096) !== (now.rope_context > 4096)) d.push('LongRoPE');
   if (rec.precision === 'fast' && now.precision === 'fast' && rec.layer !== now.layer) d.push(T('백엔드(빠른 모드)'));
   // 계약 1.4 — 빠른 모드의 행렬곱(BF16 텐서 코어와 그 GPU 계열 · 정수 행렬곱)은 설정이 아니라 모델 · 장치가 정한다
   if (rec.precision === 'fast' && now.precision === 'fast' && rec.layer === now.layer && (rec.bf16 || '') !== (now.bf16 || '')) d.push(T`빠른 모드의 행렬곱(${bf16Name(rec.bf16)} → ${bf16Name(now.bf16)})`);

@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.5.0 2026-10-18 340e65168ecc7d12 -->
-<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.5.0 2026-10-18 0e6f0372f6069c5f -->
+<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -53,7 +53,11 @@ The activation grid is 2⁻¹⁴ of the block maximum — 128 times finer than l
 q_j = (nibble | high bit · 16) − 16 ∈ [−16, 15] (unpacked like llama.cpp's dequantize_row_q5_0) — the Q8_0 formula of steps 1 – 4 as it is.
 The engine converts the blocks to Q8_0 when it loads them (q fits in int8, so the values are the same).
 
-**Q5_1** (development build, mixed Gemma 3 files) stores fp16 scale d and minimum m, four bytes of high bits and
+**Q4_1** (v1.0.1, selected FFN down projections in Gemma 4 Q4_0 files) stores fp16 scale d and minimum m
+followed by 16 bytes of nibbles per 32 weights. The low nibbles give the first 16 integers and the high nibbles give
+the next 16. Each weight is d · q + m with q in [0, 15]. Accumulate the d and m terms in the same order as Q5_1 below.
+
+**Q5_1** (v1.0.1, mixed Gemma 3 files) stores fp16 scale d and minimum m, four bytes of high bits and
 16 bytes of nibbles per 32 weights. Combine the bits in Q5_0 order to obtain q in [0, 31]. Each weight is d · q + m.
 Use the u and w of Q5_K in section 1.1. Accumulate y ← fma(u, d, y), then y ← fma(w, m, y) for each block in order.
 
@@ -655,6 +659,20 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
    `흐름섞기` · `흐름주입무게` · `흐름더하기` · `블록평균` · `QSA점수` · `QSA고르기` · `엔그램행` · `PLE게이트` · `팽창합성곱` in
    `계약/정수계약.py`, and the selection of `어텐션`), math reference: [`시험/qwen4수학.py`](../시험/qwen4수학.py), synthetic file:
    [`시험/합성qwen4.py`](../시험/합성qwen4.py).
+
+17. **Phi-3.5 Mini LongRoPE** (v1.0.1). A 96-value head pairs (i, i + 48). Use the configured
+    context length capped at the model limit. Select short factors through 4,096 and long factors above it.
+    Promote the GGUF F32 factors fᵢ and multiplier m = 1.190238118171692 exactly to fp64.
+    Round θᵢ = 10000^(−i/48), then θᵢ / fᵢ and a = position × (θᵢ / fᵢ) in order to fp64.
+    Round m × cos(a) and m × sin(a) once each to fp32. Do not apply YaRN. [CPU reference](../시험/참조phi3.py)
+
+18. **EXAONE 4.0 1.2B** (v1.0.1). Project Q, K and V directly from the input x.
+    Apply RMSNorm to each 64-value Q and K head before rotating pairs (i, i + 32). Leave V unchanged.
+    Divide 1000000^(−i/32) by entry i of `rope_freqs.weight` for the RoPE frequency. Scale attention scores by 1/8.
+    With attention output projection o, compute y = x + RMSNorm(o, `post_attention_norm`).
+    Project gate and up directly from y, apply SwiGLU and the down projection to obtain d, then return
+    y + RMSNorm(d, `post_ffw_norm`). Each residual addition rounds once to fp32. All RMSNorm operations use ε = 10⁻⁵.
+    The final RMSNorm uses `output_norm` and the output projection shares the token embeddings. [CPU reference](../시험/참조exaone4.py)
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 

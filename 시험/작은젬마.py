@@ -5,6 +5,8 @@
 
   python -I 시험/작은젬마.py <gemma4 gguf> <출력.gguf> [--층 0,5,6] [--Q8] [--W16 F16|BF16] [--헤드 128]
 
+- 분할 GGUF는 -00001-of-00002.gguf처럼 첫 파일을 지정한다. 같은 폴더의 조각을 확인하고
+  필요한 텐서만 단일 시험 파일로 옮긴다. 실행기의 분할 파일 직접 로딩과는 별개의 시험 도구다.
 - 메타데이터는 바이트 그대로 옮기고 gemma4.block_count · 층마다의 배열(attention.head_count_kv · attention.sliding_window_pattern — 남긴
   층의 칸만) · general.name 만 바꾼다(토크나이저 · 헤드 · 창 · RoPE 그대로).
 - 텐서: 낱말표 · output_norm · rope_freqs(있으면 출력도)는 그대로, 남긴 층의 텐서는 새 번호(0, 1, …)로 날 바이트 그대로. 기본 층 0 · 5 · 6 은
@@ -24,6 +26,7 @@
 값은 실제 모델의 것이지만 층을 줄여 말이 되지 않는다 — 엔진 · CPU 참조의 비트 비교에만 쓴다.
 """
 import os
+import re
 import struct
 import sys
 
@@ -113,6 +116,32 @@ def W16로(x, 형식):
     return ((u + 0x7FFF + ((u >> 16) & 1)) >> 16).astype(np.uint16).tobytes()
 
 
+def 원본열기(경로, 출력):
+    """첫 조각의 메타데이터와 텐서마다 원본 파일을 돌려준다. 파일별 오프셋을 그대로 쓴다."""
+    첫 = GR.GGUF(경로)
+    수 = 첫.meta.get("split.count", 1)
+    전체 = 첫.meta.get("split.tensors.count")
+    앞 = re.fullmatch(r"(.+)-00001-of-(\d{5})\.gguf", os.fspath(경로))
+    if not 1 <= 수 <= 99999 or (수 > 1 and (not 앞 or int(앞[2]) != 수 or 전체 is None)):
+        raise ValueError("분할 GGUF는 조각 수가 맞는 첫 파일을 지정해야 합니다.")
+    출처 = {}
+    for i in range(수):
+        이름 = 경로 if i == 0 else f"{앞[1]}-{i + 1:05}-of-{수:05}.gguf"
+        if os.path.exists(출력) and os.path.samefile(이름, 출력):
+            raise ValueError("원본과 출력 파일이 같습니다.")
+        g = 첫 if i == 0 else GR.GGUF(이름)
+        if 수 > 1 and (g.meta.get("split.no") != i or g.meta.get("split.count") != 수
+                      or g.meta.get("split.tensors.count") != 전체):
+            raise ValueError(f"{이름}: GGUF 조각 번호 또는 개수가 다릅니다.")
+        for n in g.tensors:
+            if n in 출처:
+                raise ValueError(f"{이름}: 다른 조각과 겹친 텐서 {n}")
+            출처[n] = g
+    if 전체 is not None and 전체 != len(출처):
+        raise ValueError(f"GGUF 텐서 {len(출처)}개, 기대 {전체}개")
+    return 첫, 출처
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     위치 = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--층", "--헤드", "--W16")]
@@ -120,7 +149,7 @@ def main():
     Q8 = "--Q8" in sys.argv
     W16 = sys.argv[sys.argv.index("--W16") + 1] if "--W16" in sys.argv else None      # 0.24.0 — 행렬을 F16 · BF16 으로(계약 1.3 의 실행 경로를 시험)
     assert W16 in (None, "F16", "BF16") and not (Q8 and W16), "--W16 뒤에는 F16 · BF16, --Q8 과 함께 쓰지 않는다"
-    g = GR.GGUF(원본)
+    g, 출처 = 원본열기(원본, 출력)
     구조 = g.meta.get("general.architecture")
     assert 구조 in ("gemma4", "gemma3"), 구조
     반헤드 = "--헤드" in sys.argv                            # 0.24.0 — 헤드 256 의 Gemma 3 파일을 헤드 128 로 읽는 파일
@@ -177,6 +206,9 @@ def main():
         t = struct.unpack_from("<I", b, o)[0]
         e = 값건너기(b, o + 4, t)
         raw = bytes(b[o + 4:e])
+        if k in ("split.no", "split.count", "split.tensors.count"):
+            o = e
+            continue
         if k == 윈도열쇠 and 윈도배열 is not None:              # 정수 P 의 칸은 버린다 — 아래에서 배열로
             o = e
             continue
@@ -207,7 +239,8 @@ def main():
     if 윈도배열 is not None:
         kv.append((윈도열쇠, 9, 윈도배열))
     텐서 = []                                               # (새 이름, 타입, dims, 원본 이름, 바이트 수, 다시 양자화)
-    for 이름, (t, dims, off) in g.tensors.items():
+    for 이름, 원 in 출처.items():
+        t, dims, off = 원.tensors[이름]
         새 = 이름
         if 이름.startswith("blk."):
             l = int(이름.split(".")[1])
@@ -255,7 +288,7 @@ def main():
     with open(출력, "wb") as f:
         f.write(머리)
         for 새, t2, dims, 이름, n, 다시 in 텐서:
-            t, _, raw = g.원(이름)
+            t, _, raw = 출처[이름].원(이름)
             if isinstance(다시, tuple):                        # 0.24.0 의 24-5 — 층마다의 입력의 텐서: 남긴 층의 구간만
                 종류, 단위 = 다시
                 if 종류 == "표":
@@ -274,7 +307,7 @@ def main():
                 for r0 in range(0, N, 4096):
                     f.write(Q8로(풀기행렬(raw, t, K, r0, min(N, r0 + 4096))).tobytes())
             else:
-                f.write(raw.tobytes()[:n])                    # --헤드 128 의 정규화 가중치는 앞 n 바이트만(그 밖은 전부)
+                f.write(memoryview(raw)[:n])                    # --헤드 128 의 정규화 가중치는 앞 n 바이트만(그 밖은 전부)
             f.write(b"\0" * ((-n) % 정렬))
     print(f"{출력}: 층 {층들} → {len(층들)} 층{덧글} · 텐서 {len(텐서)} · {os.path.getsize(출력) / 2 ** 20:.0f} MiB", flush=True)
 

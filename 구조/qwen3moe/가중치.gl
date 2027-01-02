@@ -1,0 +1,117 @@
+(* Qwen3 MoE — 일반 Qwen3의 머리 정규화와 어텐션, 공유 전문가가 없는 FFN.
+   feed_forward_length와 expert_feed_forward_length가 다르다. 실행에 쓰는 폭은 뒤의 값이다. *)
+
+[GGUF 참조 g를 문자열 이름을 정수 K를 정수 N을 큐3전문행렬]는 -> 정수 {
+    텐서모양확인(g, 이름, K, N).
+    정수 f = K텐서형식(g, 이름).
+    (아닌 K모델 그리고 f != GGUF_Q8_0)이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: Q8_0 모델의 %s 형식이 %s이다\n", 이름, GGUF형식이름(f)).
+        1로 종료하다.
+    }
+    (K모델 그리고 아닌 K형식인가(f))이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: %s의 %s 형식은 받지 않는다(Q4_K · Q5_K · Q6_K · IQ4_XS)\n", 이름, GGUF형식이름(f)).
+        1로 종료하다.
+    }
+    f == GGUF_IQ4_XS이면 { K아이큐 = 참. }
+    반환 f.
+}
+
+[GGUF 참조 g를 큐3전문설정]는 -> 정수 {
+    qwen3모델 = 참. llama모델 = 거짓. eps5모델 = 거짓. eps6모델 = 거짓.
+    MoE모델 = 참. MoE키 = "qwen3moe". MoE공유게이트 = 거짓.
+    층수 = 메타정수(g, "qwen3moe.block_count").
+    너비 = 메타정수(g, "qwen3moe.embedding_length").
+    머리수 = 메타정수(g, "qwen3moe.attention.head_count").
+    KV머리수 = 메타정수(g, "qwen3moe.attention.head_count_kv").
+    모델위치 = 메타정수(g, "qwen3moe.context_length").
+    로프밑 = 메타실수(g, "qwen3moe.rope.freq_base").
+    로프인자 = 없음. 얀원래 = 0.
+    실수 eps = 메타실수(g, "qwen3moe.attention.layer_norm_rms_epsilon").
+    (층수 < 1 또는 층수 > 1024 또는 너비 < 256 또는 너비 > 65536 또는 너비 % 256 != 0 또는 모델위치 < 1 또는
+     머리수 < 2 또는 머리수 > 512 또는 머리수 % 2 != 0 또는 KV머리수 < 1 또는 KV머리수 > 머리수)이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: 층 %lld · 너비 %lld · 머리 %lld · KV 머리 %lld · 문맥 %lld은 받지 않는다\n", 층수, 너비, 머리수, KV머리수, 모델위치).
+        1로 종료하다.
+    }
+    (머리수 % KV머리수 != 0 또는 머리수 / KV머리수 > 16 또는 메타정수(g, "qwen3moe.attention.key_length") != 128 또는
+     메타정수(g, "qwen3moe.attention.value_length") != 128 또는 아닌 (eps >= 0.00000099999 그리고 eps <= 0.00000100001))이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: 머리 크기 128 · 머리 묶음 1 ~ 16 · RMSNorm eps 10⁻⁶만 받는다\n"). 1로 종료하다.
+    }
+    (아닌 (로프밑 > 1.0 그리고 로프밑 - 로프밑 == 0.0) 또는
+     (메타있음(g, "qwen3moe.rope.dimension_count") 그리고 메타정수(g, "qwen3moe.rope.dimension_count") != 128) 또는
+     (메타있음(g, "qwen3moe.rope.scaling.type") 그리고 아닌 문자열_같은가(메타글(g, "qwen3moe.rope.scaling.type"), "none")))이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: 늘이기 없는 128차원 RoPE만 받는다\n"). 1로 종료하다.
+    }
+    (메타있음(g, "qwen3moe.expert_shared_feed_forward_length") 그리고 메타정수(g, "qwen3moe.expert_shared_feed_forward_length") != 0)이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: 공유 전문가가 있는 모델은 받지 않는다\n"). 1로 종료하다.
+    }
+    g를 설정읽기MoE하다.
+    확장폭 = 전문가폭.
+    큰모델 = 참. 머리크기 = 128. 돌림 = 128. 어텐션머리 = 128.
+    질의폭 = 머리수 * 머리크기.
+    정수 kv = 머리크기 * KV머리수.
+    QKV폭 = 질의폭 + 2 * kv.
+    가중형식 = K텐서형식(g, "blk.0.attn_q.weight").
+    K모델 = 가중형식 != GGUF_Q8_0. K아이큐 = 거짓. K형식있음 = K모델.
+    (아닌 K모델 그리고 아닌 전문가Q8)이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: Q8_0 어텐션은 Q8_0 전문가만 받는다\n"). 1로 종료하다.
+    }
+    W16있음 = 참. W16BF16아님 = 참.     (* 라우터 F32는 계약 1.3의 16비트 블록 *)
+    어휘수 = 텐서열수(g, "token_embd.weight").
+    (어휘수 < 큰값(너비, 전문가수) 또는 어휘수 > 1048576)이면 {
+        파일에_쓰기(표준오류(), "qwen3moe: 어휘 수 %lld은 받지 않는다\n", 어휘수). 1로 종료하다.
+    }
+    K낱말형식 = 큐3전문행렬(g, "token_embd.weight", 너비, 어휘수).
+    K머리형식 = K낱말형식.
+    텐서있음(g, "output.weight")이면 { K머리형식 = 큐3전문행렬(g, "output.weight", 너비, 어휘수). }
+    실수텐서확인(g, "output_norm.weight", 너비).
+    반복 (정수 l는 0부터 층수 전까지) {
+        (텐서있음(g, 층이름(l, "ffn_gate_shexp.weight")) 또는 텐서있음(g, 층이름(l, "ffn_gate_inp_shexp.weight")))이면 {
+            파일에_쓰기(표준오류(), "qwen3moe: 층 %lld에 공유 전문가가 있다\n", l). 1로 종료하다.
+        }
+        (* gate와 up은 같은 형식이어야 한다. down은 층마다 다른 K 형식을 쓸 수 있다. *)
+        (K모델 그리고 아닌 전문가Q8 그리고 (K텐서형식(g, 층이름(l, "ffn_gate_exps.weight")) == GGUF_IQ4_XS
+         또는 K텐서형식(g, 층이름(l, "ffn_down_exps.weight")) == GGUF_IQ4_XS))이면 {
+            전문가아이큐 = 참. K아이큐 = 참.
+        }
+        MoE모양확인(g, l).
+        실수텐서확인(g, 층이름(l, "attn_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "ffn_norm.weight"), 너비).
+        실수텐서확인(g, 층이름(l, "attn_q_norm.weight"), 머리크기).
+        실수텐서확인(g, 층이름(l, "attn_k_norm.weight"), 머리크기).
+        큐3전문행렬(g, 층이름(l, "attn_q.weight"), 너비, 질의폭).
+        큐3전문행렬(g, 층이름(l, "attn_k.weight"), 너비, kv).
+        큐3전문행렬(g, 층이름(l, "attn_v.weight"), 너비, kv).
+        큐3전문행렬(g, 층이름(l, "attn_output.weight"), 질의폭, 너비).
+        텐서있음(g, 층이름(l, "attn_q.bias"))이면 { 실수텐서확인(g, 층이름(l, "attn_q.bias"), 질의폭). }
+        텐서있음(g, 층이름(l, "attn_k.bias"))이면 { 실수텐서확인(g, 층이름(l, "attn_k.bias"), kv). }
+        텐서있음(g, 층이름(l, "attn_v.bias"))이면 { 실수텐서확인(g, 층이름(l, "attn_v.bias"), kv). }
+    }
+    반환 0.
+}
+
+(* Q8_0도 QKV와 출력만 일반 행렬이다. 나머지는 층별 전문가 표로 읽는다. *)
+[GGUF 참조 g를 큐3전문Q8깔기]는 -> 정수 {
+    층Q8깔기(g, 0). 층Q8깔기(g, 1).
+    반환 0.
+}
+
+[GGUF 참조 g를 큐3전문Q8올리기]는 -> 정수 {
+    정수 깔층 = 조각층수().
+    가qkv바탕 = 종류올리기(0, 깔층). 가qkv한층 = 깐한층[0]. 가qkv값 = 깐값[0].
+    가o바탕 = 종류올리기(1, 깔층). 가o한층 = 깐한층[1]. 가o값 = 깐값[1].
+    깐버퍼[0] = 0. 깐버퍼[1] = 0.
+    가치우침바탕 = 층실수올리기(g, 0).
+    반환 0.
+}
+
+[GGUF 참조 g를 정수 종류를 큐3전문깔기]는 -> 정수 {
+    (* QKV의 구간 0 · 4 · 5와 출력 1만 표준 배치다. FFN은 MoE올리기가 맡는다. *)
+    (종류 == 2 또는 종류 == 3)이면 {
+        K깐버퍼[종류] = 0. K깐바이트[종류] = 0.
+        반복 (정수 l는 0부터 층수 전까지) { K층형식[종류 * 층수 + l] = -1. }
+    }
+    아니면 { K층깔기(g, 종류). }
+    반환 0.
+}
+
+[GGUF 참조 g를 큐3전문올리기]는 -> 정수 { g를 MoE올리기하다. 반환 0. }

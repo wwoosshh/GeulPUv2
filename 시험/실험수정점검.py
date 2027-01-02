@@ -7,10 +7,13 @@
      첫 실행 뒤에는 id · text 가 같아야 하며 다르면 409 와 영어 next).
   2. --wait 로 기다린 작업의 답은 {"job": {...}} 이고(안내가 그렇게 적는다) 종료 코드는 job.state 를 따른다. --select job.state 는 그 값만.
 
+  3. experiment repro 는 같은 모델과 토큰의 점수 중 LongRoPE 표가 같은 것만 쓴다.
+
     python -I -X utf8 시험/실험수정점검.py <빌드한 GeulPU 실행 파일>
 """
 import json
 import os
+from pathlib import Path
 import shutil
 import socket
 import subprocess
@@ -65,6 +68,34 @@ def 앱기다리기(port, proc, 초=90):
     return False
 
 
+def 로프점검(폴더, cli):
+    폴더.mkdir()
+    해시 = "ab" * 32
+    def 실행(아이디, 길이, 후보):
+        서버 = {"sha256": 해시, "precision": "exact"}
+        if 길이:
+            서버["rope_context"] = 길이
+        if 후보:
+            요청 = {"prompt": [1, 2], "geulpu": {"echo_from": 1}}
+            확장 = {"prompt_top_ids": [None, list(range(후보))], "prompt_top_logprobs": [None, [-2] * 후보],
+                  "prompt_entropy": [None, 1], "prompt_logit_hashes": [아이디]}
+        else:
+            요청 = {"prompt": [1], "temperature": 0}
+            확장 = {"prompt_tokens": [1], "tokens": [2]}
+        답 = {"geulpu": 확장, "choices": [{"logprobs": {"token_logprobs": [None, -2]}}]}
+        파일 = 폴더 / (아이디 + ".json")
+        파일.write_text(json.dumps({"server": 서버, "request": 요청, "response": 답}), encoding="utf8")
+        return {"id": 아이디, "record": 파일.name, "operation": "run.score" if 후보 else "run.complete"}
+
+    for 설정, 같은표, 다른표 in [(8192, 4097, 4096), (4096, 1024, 4097), (None, None, 8192)]:
+        항목 = [실행("answer", 설정, 0), 실행("bad", 다른표, 5), 실행("good", 같은표, 3)]
+        (폴더 / "experiment.json").write_text(json.dumps({"id": "rope", "runs": 항목}), encoding="utf8")
+        rc, out = cli("experiment", "repro", "--path", str(폴더), "--run", "answer")
+        본다(f"LongRoPE {설정}에서 {같은표}의 점수를 사용",
+           rc == 0 and out.get("made_on", {}).get("rope_context") == 설정 and
+           out.get("result", {}).get("logit_hashes") == ["good"], str(out)[:150] if rc else "")
+
+
 def main():
     if len(sys.argv) != 2 or not os.path.isfile(sys.argv[1]):
         print("쓰는 법: python -I -X utf8 시험/실험수정점검.py <빌드한 GeulPU 실행 파일>")
@@ -93,6 +124,8 @@ def main():
                 return p.returncode, json.loads(글)
             except ValueError:
                 return p.returncode, {"_raw": 글[:300]}
+
+        로프점검(Path(tmp) / "rope", cli)
 
         def 고치기(몸):
             길 = os.path.join(tmp, "body.json")

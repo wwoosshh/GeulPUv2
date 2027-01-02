@@ -1,7 +1,7 @@
 # Third-party notices
 
-<!-- geulpu-doc v0.21.0 2026-11-06 v0.11.0 2026-10-23 67153d267d2aea40 -->
-<p><sub>Doc version <b>v0.21.0</b> · 2026-11-06 · <a href="docs/versions.md">Version index</a> · First seen v0.11.0 (2026-10-23)</sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.11.0 2026-10-23 6d8da33cfd7df07e -->
+<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.11.0 (2026-10-23)</sub></p>
 
 ## llama.cpp
 
@@ -10,6 +10,7 @@ The following files are generated from llama.cpp (https://github.com/ggml-org/ll
 - `엔진/유니코드범주.gl` — Unicode category ranges and the whitespace set of `src/unicode-data.cpp` (generator: `도구/유니코드범주.py`)
 - `엔진/사전처리표.gl` — the pre-tokenizer names, regex lists and settings of `src/llama-vocab.cpp`, and the fast-path regexes of
   `src/unicode.cpp` (generator: `도구/사전처리표.py`)
+- `계약/정수계약.py` and `엔진/가중치K.gl` include encoded copies of the 512 IQ3_S, 256 IQ3_XXS, 1,024 IQ2_S, 512 IQ2_XS, 256 IQ2_XXS and 2,048 shared IQ1_S/IQ1_M grid entries from [ggml-common.h at b12662](https://github.com/ggml-org/llama.cpp/blob/b12662/ggml/src/ggml-common.h).
 - `시험/어휘시험.txt` lists llama.cpp's vocabulary test files (`models/ggml-vocab-*`), which the tests download and do not ship.
 
 ```

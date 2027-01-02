@@ -1,7 +1,7 @@
 # Versioning
 
-<!-- geulpu-doc v1.0.0+dev 2027-01-01 v0.7.0 2026-10-20 ece80fa1c5516002 -->
-<p><sub>Doc version <b>v1.0.0+dev</b> · 2027-01-01 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.1 2027-01-02 v0.7.0 2026-10-20 def8f6d72b8dd523 -->
+<p><sub>Doc version <b>v1.0.1</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 **[한국어](../문서/버전규칙.md)** · [README](../README.md) · [changelog](../CHANGELOG.md)
 
@@ -31,8 +31,10 @@ carry the same number.
 | Part | Goes up when | Examples |
 |---|---|---|
 | **MAJOR** | an update is **not compatible** with the previous version | a documented API field is removed; run logs written by the previous version can no longer be read; the same request gives different output bits |
-| **MINOR** | **features** are added and everything that worked before keeps working | the debugger (0.7.0) · the prompt cache (0.6.0) · a new model family · a new API field · a faster kernel that keeps the output bits |
-| **PATCH** | **bugs are fixed** or small changes are made | a crash fix · a wrong result corrected · a screen text or documentation fix |
+| **MINOR** | **features** are added and everything that worked before keeps working | the debugger (0.7.0) · the prompt cache (0.6.0) · a new API field · a faster kernel that keeps the output bits |
+| **PATCH** | **compatible model or quantization support** is added, bugs are fixed or small changes are made | a new model family · a new GGUF combination · a crash fix · a wrong result corrected · a screen text or documentation fix |
+
+Starting with v1.0.1, group the verified files for each model into one release and increment PATCH once per group (1.0.1 → 1.0.2). If a change affects output bits or support for existing files, apply the compatibility rules below first.
 
 When one part goes up, the parts to its right go back to 0: 0.7.0 → 0.7.1 → 0.8.0 → 1.0.0. These rules apply from 0.7.0. The major
 version 0 is not an exception: the first incompatible change after 0.7.0 makes the next version 1.0.0.
