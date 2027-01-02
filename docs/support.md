@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.8 2027-01-02 v0.23.0 2026-11-10 4c603d5ed4df6bb5 -->
-<p><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.23.0 2026-11-10 42aa06ce7e674e07 -->
+<p><sub>Doc version <b>v1.0.8+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,19 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Development build · LiquidAI LFM2.5-8B-A1B
+
+This addition is pending release after v1.0.8. We tested CUDA exact mode on one 16 GB V100.
+
+| LiquidAI file | Embedding and output | Experts | Generation and KV | Logits matching the CPU reference |
+|:--|:--|:--|:--|--:|
+| [Q8_0](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/blob/49c14831707011e64d70b2ebd8462ba08d608434/LFM2.5-8B-A1B-Q8_0.gguf) | Q8_0 | Q8_0 | All 24 layers matched | 3,072,000 / 3,072,000 |
+
+The first two layers use dense FFNs. Each of the remaining 22 layers selects four of 32 experts per token.
+With one slot and a 1,024-token context, three prompts gave repeatable answers. Streaming and standard arithmetic replies matched.
+We did not test other sizes or conversions. Vulkan and fast mode are unsupported.
+[Verification log](../문서/모델지원작업.md)
 
 ### v1.0.8 · GPT-OSS 20B
 

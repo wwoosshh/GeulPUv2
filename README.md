@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.8 2027-01-02 v0.5.0 2026-10-18 f7217c348cb7d010 -->
-<p align="center"><sub>Doc version <b>v1.0.8</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.5.0 2026-10-18 af667801ea784f6d -->
+<p align="center"><sub>Doc version <b>v1.0.8+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -101,6 +101,16 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Development build · LiquidAI LFM2.5-8B-A1B
+
+This addition is pending release after v1.0.8. The Q8_0 file passed all 24 layers and repeated chat tests in CUDA exact mode.
+
+| LFM2.5-8B-A1B | CUDA · V100 16 GB | Vulkan |
+|:--|:--|:--|
+| Q8_0 | ✓ | — |
+
+[File checks and limits](docs/support.md)
 
 ### v1.0.8 · GPT-OSS 20B
 

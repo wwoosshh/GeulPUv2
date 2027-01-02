@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.8 2027-01-02 v0.7.0 2026-10-20 6e2f72e3fa808db3 -->
-<p align="center"><sub>문서 기준 <b>v1.0.8</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.8+dev 2027-01-02 v0.7.0 2026-10-20 8919f8b95736209b -->
+<p align="center"><sub>문서 기준 <b>v1.0.8+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -101,6 +101,16 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **K**는 Q4_K_M · Q5_K_M · Q6_K 계열, **FP**는 F16 · BF16 · F32입니다. **—**는 미지원입니다.
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
+
+### 개발판 · LiquidAI LFM2.5-8B-A1B
+
+v1.0.8에는 포함되지 않습니다. CUDA 정밀 모드에서 Q8_0 원본의 24층 생성과 반복 대화를 확인했습니다.
+
+| LFM2.5-8B-A1B | CUDA · V100 16 GB | Vulkan |
+|:--|:--|:--|
+| Q8_0 | ✓ | — |
+
+[파일별 검증과 제약](지원범위.md)
 
 ### v1.0.8 · GPT-OSS 20B
 
