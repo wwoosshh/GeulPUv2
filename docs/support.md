@@ -1,7 +1,7 @@
 # What GeulPU runs — environments, architectures, formats and models
 
-<!-- geulpu-doc v1.0.4 2027-01-02 v0.23.0 2026-11-10 c6bde58030c6ced6 -->
-<p><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.23.0 2026-11-10 e7abfcc2eb695b45 -->
+<p><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="versions.md">Version index</a> · First seen v0.23.0 (2026-11-10)</sub></p>
 
 **[한국어](../지원범위.md)** · [README](../README.md) · [User guide](user-guide.md) · [Glossary](glossary.md)
 
@@ -15,6 +15,12 @@ each architecture's `엔진.gl`), the app's model list ([앱/data/models.json](.
 [Memory](#5-by-graphics-memory-and-ram) · [Not yet](#6-not-yet-supported) · [Checked hardware](#7-checked-hardware)
 
 ✓ means supported, — means not yet.
+
+### Development build · LFM2 350M
+
+The development build after v1.0.4 ran the original Q4_K_M file in CUDA exact mode on a V100.
+All 1,572,864 logits across 16 layers matched the CPU reference. Chat replies repeated consistently,
+including an incorrect answer of 2 to 2 + 2. [Verification log](../문서/모델지원작업.md)
 
 ## 1. Environments — OS and GPU backend
 

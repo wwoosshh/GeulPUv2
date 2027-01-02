@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.4 2027-01-02 v0.5.0 2026-10-18 fa45ec47d5ef1f8a -->
-<p align="center"><sub>Doc version <b>v1.0.4</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 b9dcde46774de28b -->
+<p align="center"><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -96,6 +96,14 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **K** covers Q4_K_M, Q5_K_M and Q6_K. **FP** covers F16, BF16 and F32. **—** means unsupported.
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
+
+### Development build · CUDA exact mode
+
+| Model · 모델 | GGUF | Verification · 검증 |
+|:--|:--|:--|
+| LFM2 350M | Q4_K_M | V100 · 16 layers · 실파일 16층 · CPU ✓ |
+
+[Verification log](문서/모델지원작업.md) · This change comes after v1.0.4. Chat replies were reproducible, including an incorrect answer to the addition question.
 
 ### Added in v1.0.4 · CUDA exact mode
 

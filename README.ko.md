@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.4 2027-01-02 v0.7.0 2026-10-20 922ae9607cd26828 -->
-<p align="center"><sub>문서 기준 <b>v1.0.4</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.7.0 2026-10-20 38748aabea314653 -->
+<p align="center"><sub>문서 기준 <b>v1.0.4+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -96,6 +96,14 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **K**는 Q4_K_M · Q5_K_M · Q6_K 계열, **FP**는 F16 · BF16 · F32입니다. **—**는 미지원입니다.
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
+
+### 개발판 · CUDA 정밀 모드
+
+| Model · 모델 | GGUF | Verification · 검증 |
+|:--|:--|:--|
+| LFM2 350M | Q4_K_M | V100 · 16 layers · 실파일 16층 · CPU ✓ |
+
+[검증 기록](문서/모델지원작업.md) · v1.0.4 이후의 변경입니다. 반복 대화는 재현됐으나 덧셈 문항에는 오답을 냈습니다.
 
 ### v1.0.4 추가 지원 · CUDA 정밀 모드
 
