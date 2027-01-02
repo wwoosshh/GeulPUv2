@@ -78,9 +78,13 @@ def 어텐션(q, k, v, 표, hd):
     def heads(a):
         return np.split(a, a.shape[1] // hd, axis=1)
 
-    kh = [C.rope(x, *표, pos) for x in heads(k)]
+    def 회전(x):
+        # GGUF의 (a0,b0,a1,b1,...)를 (a0,a1,...,b0,b1,...)로 바꾸고 RoPE를 적용한다.
+        return C.rope(np.concatenate((x[:, ::2], x[:, 1::2]), axis=1), *표, pos)
+
+    kh = [회전(x) for x in heads(k)]
     vh = heads(v)
-    return np.concatenate([C.어텐션(C.rope(x, *표, pos), kh[i // 4], vh[i // 4], 눈금=f32(1 / hd))
+    return np.concatenate([C.어텐션(회전(x), kh[i // 4], vh[i // 4], 눈금=f32(1 / hd))
                            for i, x in enumerate(heads(q))], axis=1)
 
 

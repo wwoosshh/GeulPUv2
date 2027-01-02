@@ -63,10 +63,12 @@ class Granite시험(unittest.TestCase):
             b = R.어텐션(q[:2], k[:2], v[:2], tables, hd)
             np.testing.assert_array_equal(a[:2].view("u4"), b.view("u4"))
             row = np.arange(len(q))
+            q0 = R.R7.줄되돌리기(q.T, 8, hd).T
+            k0 = R.R7.줄되돌리기(k.T, 2, hd).T
             for h in (0, 3, 4, 7):
                 i = slice(h * hd, (h + 1) * hd)
                 j = slice(h // 4 * hd, (h // 4 + 1) * hd)
-                ref = R.C.어텐션(R.C.rope(q[:, i], *tables, row), R.C.rope(k[:, j], *tables, row),
+                ref = R.C.어텐션(R.C.rope(q0[:, i], *tables, row), R.C.rope(k0[:, j], *tables, row),
                               v[:, j], 눈금=np.float32(1 / hd))
                 np.testing.assert_array_equal(a[:, i].view("u4"), ref.view("u4"))
             np.testing.assert_array_equal(R.잔차(q, a).view("u4"), (q + np.float32(0.22) * a).view("u4"))

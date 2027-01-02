@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.5 2027-01-02 v0.5.0 2026-10-18 7ce3f1eeae5f4b30 -->
-<p><sub>Doc version <b>v1.0.5</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.5+dev 2027-01-02 v0.5.0 2026-10-18 05032a61ea8fb942 -->
+<p><sub>Doc version <b>v1.0.5+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -700,6 +700,20 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     - Both paths add the output projection to the residual stream. Apply `ffn_norm`, gate and up projections, SwiGLU and
       the down projection, then add that result to the residual stream. After the last layer, apply `token_embd_norm`
       and project with the shared embedding weights to obtain logits.
+
+21. **Granite 3.3 Instruct** (development, 2B and 8B). The [CPU reference](../시험/참조granite.py)
+    and [scaling kernels](../커널/생성Granite.gl) apply the four scales in the
+    [model definition](https://github.com/huggingface/transformers/blob/main/src/transformers/models/granite/modeling_granite.py) in this order.
+
+    - Multiply only the **input** from the shared embedding table by 12. Apply RMSNorm (ε = 10⁻⁵)
+      before attention and before the FFN in each block.
+    - Head width h is 64 for 2B and 128 for 8B. GGUF stores Q and K in [adjacent pairs as in Llama](https://github.com/ggml-org/llama.cpp/blob/master/src/llama-model.cpp).
+      Within each head, place even rows before odd rows and apply RoPE (θ = 10⁷) over all h dimensions. Keep V in file order.
+      Four query heads share one KV head. Multiply the accumulated causal attention dot product by **1/h**.
+    - Round each scaled projection before adding it to the residual stream. Compute
+      `fp32(x + fp32(0.22f × y))` for both the attention output projection and the FFN down projection,
+      where y is the respective projection output.
+    - After the final RMSNorm, project with the shared table to obtain 49,159 logits. Multiply them by 1/8 for 2B or 1/16 for 8B.
 
 ### Head size 128 (stage 22 — Qwen2.5-7B and larger)
 
