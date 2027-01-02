@@ -14,8 +14,8 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.5.0 2026-10-18 9af5dac5bae3c837 -->
-<p align="center"><sub>Doc version <b>v1.0.9+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
+<!-- geulpu-doc v1.0.10 2027-01-02 v0.5.0 2026-10-18 0b40786a3cf7f0ff -->
+<p align="center"><sub>Doc version <b>v1.0.10</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ For random sampling, keep the seed fixed too. Changing the model or quantization
 
 Run on a GPU under **Windows 10 or 11 x64** or **Linux x86-64** (glibc 2.34+). Use CUDA on NVIDIA or Vulkan 1.3 on compatible GPUs including AMD and Intel. A CUDA fallback covers compute capability 7.x, including the V100. macOS and CPU-only inference are unsupported.
 
-Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.9**. Vulkan memory figures refer to shared memory per workgroup.
+Choose a GGUF format at the intersection of your model and GPU. This table describes **release v1.0.10**. Vulkan memory figures refer to shared memory per workgroup.
 
 | Model | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -89,6 +89,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | LFM2 · 350M / 700M / 1.2B | Q4_K_M · Q8_0 | — | — |
 | LFM2.5 · 350M / 1.2B Instruct / 2.6B | Q4_K_M · Q8_0 | — | — |
 | LFM2.5 · 8B-A1B (MoE) | Q4_K_M · Q8_0 | — | — |
+| Spark-X2.5 · X2.6 4B | Q4_K_M | — | — |
 | Gemma 2 IT · 2B / 9B | Q4_K_M · Q8_0 | — | — |
 | Gemma 3 · 270M / 1B | Q8_0 · K | — | — |
 | Gemma 3 · 4B / 12B / 27B | Q8_0 · K | — | — |
@@ -103,7 +104,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 - **¹** Vulkan with 32 KB requires a head size of 128 and RoPE over the whole head.
 - **²** Inkling 2 takes Q8_0 or Q4_K_M with Q8_0 attention, embeddings and output.
 
-### Development · Spark-X 4B
+### v1.0.10 · Spark-X 4B
 
 CUDA exact mode passed 36-layer generation and repeated chat.
 

@@ -1,7 +1,7 @@
 # The contract — what is lost, and only where
 
-<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.5.0 2026-10-18 e6e6ce9dd8d29451 -->
-<p><sub>Doc version <b>v1.0.9+dev</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
+<!-- geulpu-doc v1.0.10 2027-01-02 v0.5.0 2026-10-18 c68322947f2dc5b8 -->
+<p><sub>Doc version <b>v1.0.10</b> · 2027-01-02 · <a href="../docs/versions.md">Version index</a> · First seen v0.5.0 (2026-10-18)</sub></p>
 
 *English version of [`문서/계약.md`](계약.md). Terms follow the [glossary](../docs/glossary.md).*
 
@@ -756,7 +756,7 @@ the reason short prompt chunks at long contexts became fast. Accuracy is unchang
     - Apply SwiGLU and the down projection in each expert. Combine the four weighted outputs in the order
       specified in item 11, step 6 and add the residual. There is no shared expert.
 
-25. **Spark-X2.5 and X2.6 4B** (development, `spark2_5`). The [CPU reference](../시험/참조spark.py) and
+25. **Spark-X2.5 and X2.6 4B** (v1.0.10, `spark2_5`). The [CPU reference](../시험/참조spark.py) and
     [head gate kernel](../커널/생성Spark.gl) use the following order.
 
     - All 36 layers use RMSNorm with ε = 10⁻⁶. Project the same normalized input to QKV and to 16 gates.

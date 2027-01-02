@@ -14,8 +14,8 @@ GGUF 모델로 대화하거나 OpenAI 호환 API를 사용하세요.<br>디버�
 
 [최신 버전 받기](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[변경 이력](문서/바뀐것.md)　·　[English](README.md)
 
-<!-- geulpu-doc v1.0.9+dev 2027-01-02 v0.7.0 2026-10-20 d06cc7aeae9670a4 -->
-<p align="center"><sub>문서 기준 <b>v1.0.9+dev</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
+<!-- geulpu-doc v1.0.10 2027-01-02 v0.7.0 2026-10-20 b6ea1a2231d3921e -->
+<p align="center"><sub>문서 기준 <b>v1.0.10</b> · 2027-01-02 · <a href="docs/versions.md">버전 현황</a></sub></p>
 
 </div>
 
@@ -68,7 +68,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 
 **Windows 10·11 x64**와 **Linux x86-64**(glibc 2.34 이상)에서 GPU로 실행합니다. NVIDIA는 CUDA를, AMD·Intel 등은 Vulkan 1.3을 사용합니다. V100 등 계산 능력 7.x에서는 CUDA 대체 명령을 쓸 수 있습니다. macOS와 CPU 단독 추론은 지원하지 않습니다.
 
-아래 표는 **v1.0.9 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
+아래 표는 **v1.0.10 배포판** 기준입니다. 모델과 GPU가 만나는 칸에서 받을 GGUF 형식을 찾으세요. Vulkan 열의 KB는 GPU의 작업 그룹당 공유 메모리입니다.
 
 | 모델 | CUDA | Vulkan ≥ 48 KB | Vulkan 32 KB ¹ |
 |:--|:--|:--|:--|
@@ -89,6 +89,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 | LFM2 · 350M / 700M / 1.2B | Q4_K_M · Q8_0 | — | — |
 | LFM2.5 · 350M / 1.2B Instruct / 2.6B | Q4_K_M · Q8_0 | — | — |
 | LFM2.5 · 8B-A1B (MoE) | Q4_K_M · Q8_0 | — | — |
+| Spark-X2.5 · X2.6 4B | Q4_K_M | — | — |
 | Gemma 2 IT · 2B / 9B | Q4_K_M · Q8_0 | — | — |
 | Gemma 3 · 270M / 1B | Q8_0 · K | — | — |
 | Gemma 3 · 4B / 12B / 27B | Q8_0 · K | — | — |
@@ -103,7 +104,7 @@ python 도구/same_bits.py --url http://127.0.0.1:44544/v1 --label GeulPU --stri
 - **¹** Vulkan 32 KB에서는 헤드 크기가 128이고 헤드 전체에 RoPE를 적용하는 모델만 됩니다.
 - **²** Inkling 2는 Q8_0 또는 어텐션·임베딩·출력이 Q8_0인 Q4_K_M을 받습니다.
 
-### 개발판 · Spark-X 4B
+### v1.0.10 · Spark-X 4B
 
 CUDA 정밀 모드에서 36층 생성과 반복 대화를 확인했습니다.
 

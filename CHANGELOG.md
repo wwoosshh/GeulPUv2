@@ -1,13 +1,18 @@
 # Changelog
 
-<!-- geulpu-doc v1.0.9 2027-01-02 v0.7.0 2026-10-20 dab3f0077c592d05 -->
-<p><sub>Doc version <b>v1.0.9</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
+<!-- geulpu-doc v1.0.10 2027-01-02 v0.7.0 2026-10-20 be902894e31e307c -->
+<p><sub>Doc version <b>v1.0.10</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a> · First seen v0.7.0 (2026-10-20)</sub></p>
 
 All notable changes to GeulPU. Version numbers follow the [versioning rules](docs/versioning.md) (from 0.7.0). The Korean changelog,
 with more measurement detail, is [문서/바뀐것.md](문서/바뀐것.md).
 
 Versions up to 0.5.0 were released from the research repository [GeulPU](https://github.com/wwoosshh/GeulPU); this repository
 (GeulPUv2) continues the same app from 0.5.1 on.
+
+## 1.0.10 — Spark-X2.5 and X2.6 4B (2027-01-02)
+
+- Added CUDA exact mode for the two XHToken Q4_K_M files. On a 16 GB V100, all 3,145,728 logits per file matched the independent CPU reference bit for bit.
+- Repeated chat and streaming tests covered thinking on and off. Generation and KV checks also crossed the 512-token window and 1,024-token reduction boundary. See [file checks and limits](docs/support.md).
 
 ## 1.0.9 — LiquidAI LFM2.5-8B-A1B (2027-01-02)
 
