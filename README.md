@@ -14,7 +14,7 @@ Chat with GGUF models or use the OpenAI-compatible API.<br>Record a run, branch 
 
 [Download](https://github.com/wwoosshh/GeulPUv2/releases/latest)　·　[Release notes](CHANGELOG.md)　·　[한국어](README.ko.md)
 
-<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 ddb5f72fed5792b1 -->
+<!-- geulpu-doc v1.0.4+dev 2027-01-02 v0.5.0 2026-10-18 37cdce579ef4faa3 -->
 <p align="center"><sub>Doc version <b>v1.0.4+dev</b> · 2027-01-02 · <a href="docs/versions.md">Version index</a></sub></p>
 
 </div>
@@ -107,7 +107,7 @@ Choose a GGUF format at the intersection of your model and GPU. This table descr
 | LFM2.5 350M | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 | LFM2.5 1.2B Instruct · LiquidAI | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
 | LFM2.5 1.2B Instruct · bartowski | Q4_K_M · Q8_0 | V100 · 16 layers · 실파일 16층 · CPU ✓ |
-| LFM2.5 2.6B | Q4_K_M | V100 · 30 layers · 실파일 30층 · CPU ✓ |
+| LFM2.5 2.6B | Q4_K_M · Q8_0 | V100 · 30 layers · 실파일 30층 · CPU ✓ |
 
 [Verification log](문서/모델지원작업.md) · This change comes after v1.0.4. Some files repeated an incorrect sum. [Results by format](docs/support.md)
 
